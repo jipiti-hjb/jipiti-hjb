@@ -60,7 +60,7 @@ offline embedding model and can take several minutes.
 Check services:
 
 ```bash
-docker compose ps
+docker compose ps -a
 ```
 
 Expected:
