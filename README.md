@@ -18,7 +18,8 @@ frontend implementation.
 - **Zero egress:** the core makes only explicitly configured IRIS FHIR HTTP calls. The optional
   local E5 embedder uses `local_files_only=True`; it never downloads models implicitly.
 
-See `GLOSSARY.md`, `docs/adr/`, and `docs/IMPLEMENTATION_STATUS.md`.
+See `GLOSSARY.md`, `docs/adr/`, `docs/IMPLEMENTATION_STATUS.md`, and the
+[frontend/Docker handoff](docs/FRONTEND_DEMO.md).
 
 ## Local Docker: IRIS FHIR + API + automatic XML ingestion
 

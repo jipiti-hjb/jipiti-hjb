@@ -54,6 +54,16 @@ class ApiVectorTests(unittest.TestCase):
         client = TestClient(create_app(repository=InMemoryFhirRepository(), vector_service=None))
         self.assertEqual(client.get("/api/v1/cases/CASE-001/similar").status_code, 503)
 
+    def test_browser_preflight_is_allowed_for_local_frontend(self):
+        response = self.client.options("/api/v1/cases/assess", headers={
+            "Origin": "http://localhost:3000",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "content-type,x-case-id",
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.headers["access-control-allow-origin"], "http://localhost:3000")
+        self.assertIn("x-case-id", response.headers["access-control-allow-headers"].lower())
+
 
 if __name__ == "__main__":
     unittest.main()

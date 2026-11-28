@@ -8,6 +8,7 @@ from typing import Any, Callable
 
 import httpx
 from fastapi import FastAPI, Query, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from .service import AssessmentService, ClinicianSignOff, revise_assessment
@@ -69,6 +70,18 @@ def create_app(*, repository: AssessmentRepository | None = None, parser: Callab
     )
     application.state.repository = repository
     application.state.vector_service = vector_service
+    origins = [
+        origin.strip()
+        for origin in os.getenv("JIPITI_CORS_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000,http://localhost:3050,http://localhost:5173,http://127.0.0.1:5173").split(",")
+        if origin.strip()
+    ]
+    application.add_middleware(
+        CORSMiddleware,
+        allow_origins=origins,
+        allow_credentials=False,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
 
     @application.exception_handler(LookupError)
     async def missing(_request, error):
