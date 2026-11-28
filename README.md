@@ -20,6 +20,44 @@ frontend implementation.
 
 See `GLOSSARY.md`, `docs/adr/`, and `docs/IMPLEMENTATION_STATUS.md`.
 
+## Local Docker: IRIS FHIR + API + automatic XML ingestion
+
+Requires Docker with Compose support. Configure the local IRIS credential once, then start the
+complete stack including the idempotent ingestion job:
+
+```bash
+cp .env.example .env
+# Edit .env locally: set JIPITI_IRIS_PASSWORD for the IRIS SuperUser account.
+# The unmodified demo image uses its documented initial local credential.
+docker compose --profile ingest up --build -d
+```
+
+Do not commit `.env` or real credentials. This is a **demo/developer setup**, not a production
+hardened deployment. Ports intentionally avoid the original hackjakbrno Docker stack:
+
+| Service | URL |
+| --- | --- |
+| Backend and interactive docs | http://localhost:8060/docs |
+| Health | http://localhost:8060/health |
+| IRIS FHIR R4 | http://localhost:52774/fhir/r4 |
+| IRIS Management Portal | http://localhost:52774/csp/sys/UtilHome.csp |
+| IRIS SuperServer | localhost:1973 |
+
+Synthetic `data/cases/SYN-DEMO.xml` is ingested automatically on first startup. Add more NIS
+`*_documents_content.xml` or `SYN-*.xml` files to `data/cases/`; they remain read-only inside the
+ingestion container. To process newly added files, run:
+
+```bash
+docker compose --profile ingest up ingest --no-deps
+```
+
+The job skips an already persisted case by default, preserving clinician-owned work across
+restarts. Invalid files are reported individually and a record failure makes the job exit
+non-zero. Existing drafts are recomputed only when explicitly requested with `--force`. IRIS contents live in a dedicated
+named volume, so `docker compose down` does not delete them.
+
+For API + IRIS without ingestion, omit the profile: `docker compose up --build -d`.
+
 ## Test
 
 Python 3.11+:
