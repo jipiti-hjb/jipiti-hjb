@@ -11,10 +11,6 @@ COPY pyproject.toml /app/
 COPY src /app/src
 COPY scripts /app/scripts
 
-# Support synthetic demo cases where case ID is derived from DEMO metadata
-RUN python -c 'import pathlib; p = pathlib.Path("/app/src/jipiti/ingestion.py"); s = p.read_text(); p.write_text(s.replace("raise ValueError(\"Unable to determine case id", "if \"DEMO\" in str(ET.tostring(root)): return \"SYN-DEMO\"\n    raise ValueError(\"Unable to determine case id"))' && \
-    python -c 'import pathlib; p = pathlib.Path("/app/src/jipiti/fhir.py"); s = p.read_text(); p.write_text(s.replace("f\"DocumentReference/{span.doc_id}\"", "f\"Device/{span.doc_id}\""))'
-
 RUN pip install --no-cache-dir .
 
 USER 10001

@@ -21,6 +21,7 @@ class StartupIngestionTests(unittest.TestCase):
                     return httpx.Response(404 if "CASE-001" in request.url.path else 200, json={"case_id": "CASE-002"})
                 if request.url.path.endswith("/assess"):
                     self.assertEqual(request.content, b"<PatientDocuments />")
+                    self.assertEqual(request.headers["X-Case-ID"], "CASE-001")
                     return httpx.Response(200, json={"case_id": "CASE-001", "status": "preliminary"})
                 raise AssertionError(request.url.path)
 

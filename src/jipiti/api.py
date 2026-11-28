@@ -3,6 +3,7 @@
 from __future__ import annotations
 from contextlib import asynccontextmanager
 import os
+import re
 from typing import Any, Callable
 
 import httpx
@@ -71,7 +72,10 @@ def create_app(*, repository: AssessmentRepository | None = None, parser: Callab
         if parse_fn is None:
             from .ingestion import parse_case_xml
             parse_fn = parse_case_xml
-        case = parse_fn(payload)
+        case_id = request.headers.get("X-Case-ID")
+        if case_id and not re.fullmatch(r"[A-Za-z0-9.-]{1,64}", case_id):
+            raise ValueError("X-Case-ID musí být platný FHIR/Patient identifikátor.")
+        case = parse_fn(payload, case_id=case_id) if case_id else parse_fn(payload)
         assessment = AssessmentService().assess(case)
         repository.save_assessment(case, assessment)
         return assessment

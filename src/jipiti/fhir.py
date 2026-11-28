@@ -161,14 +161,13 @@ def build_assessment_resources(assessment: QualityAssessment) -> list[dict[str, 
                     {"url": "anesthesia", "valueString": intervention.anesthesia},
                     {"url": "organ-systems", "valueInteger": intervention.organ_systems},
                 ]} for intervention in event.interventions],
+                *[{"url": "urn:jipiti:evidence-document", "extension": [
+                    {"url": "document", "valueReference": {"reference": f"DocumentReference/{span.doc_id}"}},
+                    {"url": "text", "valueString": span.text[:4000]},
+                    *([{"url": "char-start", "valueInteger": span.char_start}] if span.char_start is not None else []),
+                    *([{"url": "char-end", "valueInteger": span.char_end}] if span.char_end is not None else []),
+                ]} for span in event.evidence],
             ],
-            "suspectEntity": [{"instance": {"reference": f"DocumentReference/{span.doc_id}"},
-                "causality": [{"assessment": {"text": span.text[:4000]}}],
-                "extension": [
-                    *([{"url": "urn:jipiti:char-start", "valueInteger": span.char_start}] if span.char_start is not None else []),
-                    *([{"url": "urn:jipiti:char-end", "valueInteger": span.char_end}] if span.char_end is not None else []),
-                ],
-            } for span in event.evidence],
         })
     comp["section"] = [
         {"title": "Quality metrics and triage", "entry": [{"reference": f"Observation/{obs['id']}"} for obs in metrics]},

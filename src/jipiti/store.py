@@ -62,12 +62,15 @@ def assessment_from_bundle(bundle: dict[str, Any]) -> QualityAssessment:
                 organ_systems=fields.get("organ-systems", {}).get("valueInteger", 0),
             ))
         evidence = []
-        for entity in resource.get("suspectEntity", []):
-            text = entity.get("causality", [{}])[0].get("assessment", {}).get("text", "Nedostupná citace")
+        for item in resource.get("extension", []):
+            if item.get("url") != "urn:jipiti:evidence-document":
+                continue
+            fields = {nested["url"]: nested for nested in item.get("extension", [])}
+            reference = fields["document"].get("valueReference", {}).get("reference", "")
             evidence.append(EvidenceSpan(
-                doc_id=entity["instance"]["reference"].split("/")[-1], text=text,
-                char_start=(extension(entity, "urn:jipiti:char-start") or {}).get("valueInteger"),
-                char_end=(extension(entity, "urn:jipiti:char-end") or {}).get("valueInteger"),
+                doc_id=reference.split("/")[-1], text=fields["text"]["valueString"],
+                char_start=fields.get("char-start", {}).get("valueInteger"),
+                char_end=fields.get("char-end", {}).get("valueInteger"),
             ))
         if not evidence:
             evidence = [EvidenceSpan(doc_id="unknown", text="Událost obnovena z FHIR bez navázané citace.")]

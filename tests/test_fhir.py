@@ -47,6 +47,10 @@ class FhirAssessmentTests(unittest.TestCase):
         self.assertEqual(composition["author"][0]["reference"], "Device/cdc-ai-pipeline")
         self.assertEqual(composition["meta"]["security"][0]["code"], "AIAST")
         self.assertEqual(by_type["Provenance"][0]["agent"][0]["who"]["reference"], "Device/cdc-ai-pipeline")
+        adverse_event = by_type["AdverseEvent"][0]
+        self.assertNotIn("suspectEntity", adverse_event)
+        evidence = next(item for item in adverse_event["extension"] if item["url"] == "urn:jipiti:evidence-document")
+        self.assertEqual(evidence["extension"][0], {"url": "document", "valueReference": {"reference": "DocumentReference/CASE-DOC-001"}})
         self.assertEqual(len(by_type["AdverseEvent"]), 1)
         self.assertEqual(by_type["DocumentReference"][0]["content"][0]["attachment"]["contentType"], "text/plain; charset=utf-8")
         self.assertNotIn("Clinical.Episode", repr(resources))

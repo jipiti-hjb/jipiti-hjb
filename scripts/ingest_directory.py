@@ -20,11 +20,12 @@ class IngestSummary:
     errors: list[str] = field(default_factory=list)
 
 
-def request_with_retry(client: httpx.Client, method: str, path: str, *, content: bytes | None = None, retries: int = 3, retry_delay: float = 2.0) -> httpx.Response:
+def request_with_retry(client: httpx.Client, method: str, path: str, *, content: bytes | None = None, retries: int = 3, retry_delay: float = 2.0, case_id: str | None = None) -> httpx.Response:
     last_error = None
+    headers = {"Content-Type": "application/xml", "X-Case-ID": case_id} if content and case_id else {"Content-Type": "application/xml"} if content else None
     for attempt in range(max(1, retries)):
         try:
-            response = client.request(method, path, content=content, headers={"Content-Type": "application/xml"} if content else None)
+            response = client.request(method, path, content=content, headers=headers)
             if method == "GET" and response.status_code == 404:
                 return response
             response.raise_for_status()
@@ -51,8 +52,10 @@ def ingest_directory(directory: Path | str, *, client: httpx.Client, force: bool
                     print(f"SKIP {case_id}: already exists (clinician-owned work is preserved)")
                     continue
             payload = path.read_bytes()
-            response = request_with_retry(client, "POST", "/api/v1/cases/assess", content=payload, retries=retries, retry_delay=retry_delay)
+            response = request_with_retry(client, "POST", "/api/v1/cases/assess", content=payload, retries=retries, retry_delay=retry_delay, case_id=case_id)
             returned = response.json()
+            if returned.get("case_id") != case_id:
+                raise RuntimeError("API case identity does not match the source filename")
             if returned.get("status") != "preliminary":
                 raise RuntimeError(f"Unexpected assessment status: {returned.get('status')}")
             summary.ingested += 1

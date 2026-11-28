@@ -103,15 +103,24 @@ No frontend is included.
 ```http
 POST /api/v1/cases/assess
 Content-Type: application/xml
+X-Case-ID: SYN-DEMO
 
 <PatientDocuments>...</PatientDocuments>
 ```
 
 The XML adapter follows the prior project's robust `PatientDocuments`/`Operation`/`Document`
-approach. The response is a `QualityAssessment`: preliminary status, overall grade and candidate
+approach. `X-Case-ID` is an optional explicit pseudonymous case identifier (FHIR-safe characters,
+maximum 64); it is required when the XML itself has no `SYN-XXXX` marker. The ingestion service
+sends it from the source filename and verifies that the API returns the same identity. The response is a `QualityAssessment`: preliminary status, overall grade and candidate
 set, CCI, Czech triage explanation, evidence spans, and individual complication events.
 The transaction stores source `Patient`, `Encounter`, `Procedure`, `DocumentReference`, plus
 `Composition`, metric `Observation`, grade ≥ I `AdverseEvent`, and AI `Provenance` resources.
+
+Source evidence uses the `urn:jipiti:evidence-document` extension on `AdverseEvent`, with the
+real `DocumentReference`, verbatim text, and original character offsets. FHIR R4 restricts
+`AdverseEvent.suspectEntity.instance` to other resource types, so that field is not abused to
+model source documents. This has also been submitted to and accepted by the local IRIS FHIR R4
+endpoint during development.
 
 ### Read current assessment or immutable history
 

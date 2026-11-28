@@ -49,6 +49,28 @@ class ApiTests(unittest.TestCase):
     def test_unowned_missing_case_is_404(self):
         self.assertEqual(self.client.get("/api/v1/cases/UNKNOWN").status_code, 404)
 
+    def test_demo_xml_accepts_explicit_case_id_from_ingest_service(self):
+        from pathlib import Path
+        from jipiti.api import create_app
+        from jipiti.store import InMemoryFhirRepository
+
+        repo = InMemoryFhirRepository()
+        client = TestClient(create_app(repository=repo))
+        xml = (Path(__file__).parents[1] / "data/cases/SYN-DEMO.xml").read_bytes()
+        response = client.post("/api/v1/cases/assess", content=xml, headers={
+            "Content-Type": "application/xml", "X-Case-ID": "SYN-DEMO",
+        })
+
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(response.json()["case_id"], "SYN-DEMO")
+        self.assertEqual(repo.get_assessment("SYN-DEMO").grade.value, "IIIb")
+
+    def test_invalid_explicit_case_id_is_rejected(self):
+        response = self.client.post("/api/v1/cases/assess", content=b"<PatientDocuments />", headers={
+            "Content-Type": "application/xml", "X-Case-ID": "../../etc/passwd",
+        })
+        self.assertEqual(response.status_code, 422)
+
 
 if __name__ == "__main__":
     unittest.main()
