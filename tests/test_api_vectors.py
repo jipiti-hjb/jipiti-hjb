@@ -82,14 +82,15 @@ class ApiVectorTests(unittest.TestCase):
         self.assertEqual(self.vectors.updated, [("CASE-001", "IIIa", response.json()["cci"])])
 
     def test_browser_preflight_is_allowed_for_local_frontend(self):
-        response = self.client.options("/api/v1/cases/assess", headers={
-            "Origin": "http://localhost:3000",
-            "Access-Control-Request-Method": "POST",
-            "Access-Control-Request-Headers": "content-type,x-case-id",
-        })
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.headers["access-control-allow-origin"], "http://localhost:3000")
-        self.assertIn("x-case-id", response.headers["access-control-allow-headers"].lower())
+        for origin in ("http://localhost:3000", "http://localhost:5174"):
+            response = self.client.options("/api/v1/cases/assess", headers={
+                "Origin": origin,
+                "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "content-type,x-case-id",
+            })
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.headers["access-control-allow-origin"], origin)
+            self.assertIn("x-case-id", response.headers["access-control-allow-headers"].lower())
 
 
 if __name__ == "__main__":

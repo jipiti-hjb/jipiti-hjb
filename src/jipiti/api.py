@@ -75,7 +75,7 @@ def create_app(*, repository: AssessmentRepository | None = None, parser: Callab
     application.state.vector_service = vector_service
     origins = [
         origin.strip()
-        for origin in os.getenv("JIPITI_CORS_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000,http://localhost:3050,http://localhost:5173,http://127.0.0.1:5173").split(",")
+        for origin in os.getenv("JIPITI_CORS_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000,http://localhost:3050,http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,http://127.0.0.1:5174").split(",")
         if origin.strip()
     ]
     application.add_middleware(
