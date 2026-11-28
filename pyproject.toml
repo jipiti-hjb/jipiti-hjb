@@ -16,7 +16,7 @@ dependencies = [
 
 [project.optional-dependencies]
 vectors = ["fastembed>=0.4,<1", "hnswlib>=0.8,<1"]
-test = ["pytest>=8,<10"]
+test = ["pytest>=8,<10", "fhir.resources>=8,<9"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PatientDocuments>
+  <Operation op_start="D+0 08:00:00" op_end="D+0 12:00:00" DTPrijeti="D-1 10:00:00" DTPropusteni="D+7 10:00:00">
+    <REDCap dg="D136" />
+    <Document TypDokumentu="OPE.Protokol" DateStart="D+0 08:00:00" DateEnd="D+0 12:00:00" Reason="same CisloPripadu">
+      <Metadata><Item Key="Dokument">DEMO-OP-001</Item></Metadata>
+      <Note>Synthetic demonstration only; no real patient.</Note>
+      <Content>Pacient [muž, 64 let]. Název operace: Pankreatoduodenektomie. Průběh v celkové anestézii, peroperačně bez komplikací. Profylaxe ATB podána.</Content>
+    </Document>
+    <Document TypDokumentu="INP.Epikriza" DateStart="D+1 08:00:00" Reason="same CisloPripadu">
+      <Note>Synthetic daily note.</Note>
+      <Content>Pobyt: standardní oddělení. Pacient je stabilní, afebrilní.</Content>
+    </Document>
+    <Document TypDokumentu="INP.Epikriza" DateStart="D+5 14:00:00" Reason="same CisloPripadu">
+      <Metadata><Item Key="Dokument">DEMO-OP-005</Item></Metadata>
+      <Note>Synthetic reoperation note.</Note>
+      <Content>Pro kolekci v prostoru anastomózy indikována revize. Provedena relaparotomie v celkové anestézii s drenáží.</Content>
+    </Document>
+    <Document TypDokumentu="INP.ZaverecnaZprava" DateStart="D+7 10:00:00" Reason="same CisloPripadu">
+      <Metadata><Item Key="DTPropusteni">D+7 10:00:00</Item></Metadata>
+      <Note>Synthetic discharge note.</Note>
+      <Content>PRŮBĚH HOSPITALIZACE: D+5 relaparotomie v celkové anestézii, další průběh bez komplikací. Stav: pacient propuštěn.</Content>
+    </Document>
+  </Operation>
+</PatientDocuments>

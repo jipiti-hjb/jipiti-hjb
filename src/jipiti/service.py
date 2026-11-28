@@ -9,7 +9,8 @@ from pydantic import BaseModel, Field, field_validator
 
 from .extraction import extract_dual_perspectives
 from .grading import aggregate_grades, cci, grade_event
-from .models import CDGrade, CandidateEvent, ComplicationEvent, EvidenceSpan, GRADE_RANK, QualityAssessment
+from .models import CDGrade, CandidateEvent, EvidenceSpan, QualityAssessment
+from .triage import TriageFeatures
 
 
 class ClinicianSignOff(BaseModel):
@@ -30,15 +31,14 @@ class ClinicianSignOff(BaseModel):
 def collapse_cascades(candidates: list[CandidateEvent]) -> list[CandidateEvent]:
     """One independent cascade is represented once at its most invasive intervention."""
     unique = {event.event_id: event for event in candidates}
-    groups: dict[tuple[str, int | None], list[CandidateEvent]] = {}
+    groups: dict[str, list[CandidateEvent]] = {}
     for event in unique.values():
-        group = event.causal_group or "deviation"
-        key = (group, None if group in {"infection", "organ_failure", "mortality"} else event.day_offset)
+        key = event.causal_group or "deviation"
         groups.setdefault(key, []).append(event)
     collapsed = []
-    for key, events in sorted(groups.items(), key=lambda item: (min(e.day_offset for e in item[1]), item[0])):
+    for key, events in sorted(groups.items(), key=lambda item: min(e.day_offset for e in item[1])):
         first = events[0]
-        event_id = "EV-" + hashlib.sha256(str(key).encode()).hexdigest()[:20]
+        event_id = "EV-" + hashlib.sha256(key.encode()).hexdigest()[:20]
         evidence: list[EvidenceSpan] = []
         seen = set()
         for event in events:
@@ -77,12 +77,27 @@ class AssessmentService:
             explanation.append(f"Nalezeno {ungrounded} důkazů bez jednoznačného mapování offsetů; událost nebyla odstraněna.")
         probability, conformal, traffic = None, None, None
         if self.triage is not None:
-            outcome = self.triage.assess(
-                passes_agree=extraction.passes_agree,
-                ungrounded_spans=ungrounded,
-                unknown_anesthesia=sum(i.category == "procedure" and i.anesthesia == "UNKNOWN" for event in events for i in event.interventions),
-                extracted_events=len(events),
-                candidate_grades=tuple(g.value for g in grades),
+            def perspective_grade(candidates):
+                perspective_grades = aggregate_grades([grade_event(event) for event in collapse_cascades(candidates)])
+                return perspective_grades[-1].value
+
+            grade_distribution = {grade.value: 0.0 for grade in CDGrade}
+            for grade in grades:
+                grade_distribution[grade.value] = 1.0 / len(grades)
+            outcome = self.triage.predict(
+                TriageFeatures(
+                    dual_perspective_agreement=float(extraction.passes_agree),
+                    ungrounded_evidence_count=ungrounded,
+                    unknown_anesthesia_count=sum(i.category == "procedure" and i.anesthesia == "UNKNOWN" for event in events for i in event.interventions),
+                    extracted_event_count=len(events),
+                ),
+                candidate_grade=grades[-1].value,
+                candidate_set=tuple(grade.value for grade in grades),
+                pass_a_grade=perspective_grade(extraction.full_events),
+                pass_b_grade=perspective_grade(extraction.masked_events),
+                # The high-recall false-negative safety-net model is not fitted in this increment.
+                safety_net_agrees=False,
+                grade_probabilities=grade_distribution,
             )
             probability = getattr(outcome, "correctness_probability", getattr(outcome, "probability", None))
             conformal = getattr(outcome, "conformal_cluster", None)

@@ -49,6 +49,21 @@ class AssessmentWorkflowTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "kandid"):
             revise_assessment(draft, ClinicianSignOff(action="confirm", practitioner="Practitioner/surgeon"))
 
+    def test_follow_up_sentences_do_not_create_new_reoperations(self):
+        case = SimpleNamespace(episode_id="CASE-FOLLOWUP", documents=[
+            Document("D5", "INP.Epikriza", 5, "Indikována relaparotomie v celkové anestézii."),
+            Document("D6", "INP.Epikriza", 6, "Po relaparotomii a resutuře anastomózy ATB (Meronem)."),
+            Document("D7", "INP.Epikriza", 7, "Po relaparotomii a resutuře anastomózy ATB (Meronem)."),
+        ])
+        result = AssessmentService().assess(case)
+
+        procedures = [i for e in result.events for i in e.interventions if i.category == "procedure"]
+        medications = [e for e in result.events if any(i.category == "medication" for i in e.interventions)]
+        self.assertEqual(len(procedures), 1)
+        self.assertEqual(len(medications), 1)
+        self.assertEqual(len(result.events), 2)
+        self.assertEqual(result.grade, CDGrade.IIIB)
+
 
 if __name__ == "__main__":
     unittest.main()

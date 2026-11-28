@@ -66,7 +66,7 @@ def assessment_from_bundle(bundle: dict[str, Any]) -> QualityAssessment:
             ))
         if not evidence:
             evidence = [EvidenceSpan(doc_id="unknown", text="Událost obnovena z FHIR bez navázané citace.")]
-        event_id = resource.get("identifier", [{}])[0].get("value", resource["id"])
+        event_id = resource.get("identifier", {}).get("value", resource["id"])
         events.append(ComplicationEvent(
             event_id=event_id, day_offset=day, deviation=Deviation(description=resource["event"]["text"]),
             interventions=interventions, evidence=evidence, grade=grade,

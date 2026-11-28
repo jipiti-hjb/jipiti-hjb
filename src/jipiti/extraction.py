@@ -79,6 +79,14 @@ def _has_prophylaxis_context(text: str) -> bool:
     return bool(re.search(r"profylax|prevenc[ei]", text))
 
 
+def _is_postoperative_history(text: str) -> bool:
+    """Follow-up wording is not a fresh operation, even when repeated in later daily notes."""
+    return bool(re.match(
+        r"^\s*(?:(?:obj|subj|stav)\.?\s*:?\s*)?(?:po|s\.?\s*p\.?|st\.?\s*p\.?)\s+(?:relaparotom|reviz|operac)",
+        text,
+    ))
+
+
 def _extract_pass(documents: Iterable[Any], *, masked: bool) -> list[CandidateEvent]:
     events: list[CandidateEvent] = []
     for doc in sorted(documents, key=lambda d: (d.day_offset, d.hour_offset, d.index)):
@@ -105,7 +113,7 @@ def _extract_pass(documents: Iterable[Any], *, masked: bool) -> list[CandidateEv
                 events.append(_event(doc, doc.day_offset, "organ_support", sentence, Intervention(description=sentence, category="organ_support", organ_systems=2), "organ_failure"))
             elif re.search(r"hemodialyz|mechanick\w*\s+ventilac|kardiopulmonalni\s+resuscit", bent):
                 events.append(_event(doc, doc.day_offset, "organ_support", sentence, Intervention(description=sentence, category="organ_support", organ_systems=1), "organ_failure"))
-            elif re.search(r"relaparotom|reviz[ei]|laparotom", bent) and doc.day_offset >= 0:
+            elif re.search(r"relaparotom|reviz[ei]|laparotom", bent) and doc.day_offset >= 0 and not _is_postoperative_history(bent):
                 modality = "CA" if re.search(r"celkov\w*\s+anestez|\bv\s+ca\b", bent) else "LA" if re.search(r"lokalni\s+anestez|\bv\s+la\b", bent) else "UNKNOWN"
                 group = "infection" if re.search(r"fistul|absces|kolekc", bent) else "reintervention"
                 events.append(_event(doc, doc.day_offset, "procedure", sentence, Intervention(description=sentence, category="procedure", anesthesia=modality), group))

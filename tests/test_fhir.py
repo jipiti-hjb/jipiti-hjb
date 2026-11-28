@@ -41,6 +41,7 @@ class FhirAssessmentTests(unittest.TestCase):
             by_type.setdefault(resource["resourceType"], []).append(resource)
 
         self.assertIn("Composition", by_type)
+        self.assertIn("Device", by_type)
         composition = by_type["Composition"][0]
         self.assertEqual(composition["status"], "preliminary")
         self.assertEqual(composition["author"][0]["reference"], "Device/cdc-ai-pipeline")
@@ -56,6 +57,13 @@ class FhirAssessmentTests(unittest.TestCase):
         })
         resources = build_assessment_resources(assessment)
         self.assertNotIn("AdverseEvent", {resource["resourceType"] for resource in resources})
+
+    def test_bundle_has_r4b_structural_shape(self):
+        from fhir.resources.R4B.bundle import Bundle
+        from jipiti.fhir import build_case_resources, transaction
+        resources = build_case_resources(case()) + build_assessment_resources(draft())
+        validated = Bundle.model_validate(transaction(resources))
+        self.assertEqual(validated.type, "transaction")
 
     def test_final_version_replaces_draft_with_clinician_provenance(self):
         final = draft().model_copy(update={

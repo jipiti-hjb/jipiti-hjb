@@ -104,6 +104,7 @@ def observation(resource_type_id: str, status: str, patient_ref: dict[str, str],
 def build_assessment_resources(assessment: QualityAssessment) -> list[dict[str, Any]]:
     patient_ref = {"reference": f"Patient/{assessment.case_id}"}
     comp_id, status = assessment.assessment_id, assessment.status
+    device = [{"resourceType": "Device", "id": "cdc-ai-pipeline", "status": "active", "type": {"text": "Surgical Quality Assessment AI pipeline"}}] if status == "preliminary" else []
     comp: dict[str, Any] = {
         "resourceType": "Composition", "id": comp_id, "status": status,
         "identifier": {"system": CASE_SYSTEM, "value": assessment.case_id},
@@ -145,7 +146,7 @@ def build_assessment_resources(assessment: QualityAssessment) -> list[dict[str, 
             continue
         aevents.append({
             "resourceType": "AdverseEvent", "id": resource_id(comp_id, event.event_id),
-            "identifier": [{"system": "urn:jipiti:complication-event", "value": event.event_id}],
+            "identifier": {"system": "urn:jipiti:complication-event", "value": event.event_id},
             "actuality": "actual", "subject": patient_ref, "encounter": source_case_ref,
             "date": fhir_datetime(event.day_offset), "recordedDate": utc_now(),
             "event": {"text": event.deviation.description},
@@ -180,7 +181,7 @@ def build_assessment_resources(assessment: QualityAssessment) -> list[dict[str, 
         "agent": [{"type": coding("author"), "who": {"reference": assessment.signed_by or "Device/cdc-ai-pipeline"}}],
         "entity": [{"role": "source", "what": {"reference": f"DocumentReference/{doc_id}"}} for doc_id in sorted(evidence_docs)],
     }
-    return [comp, *metrics, *aevents, provenance]
+    return [*device, comp, *metrics, *aevents, provenance]
 
 
 def transaction(resources: Iterable[dict[str, Any]]) -> dict[str, Any]:
