@@ -58,6 +58,11 @@ services:
       JIPITI_HOST: "0.0.0.0"
       JIPITI_PORT: "8050"
       JIPITI_CORS_ORIGINS: ${JIPITI_CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000,http://localhost:3050,http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,http://127.0.0.1:5174}
+      JIPITI_AI_BASE_URL: ${JIPITI_AI_BASE_URL:-}
+      JIPITI_AI_API_KEY: ${JIPITI_AI_API_KEY:-}
+      JIPITI_AI_MODELS: ${JIPITI_AI_MODELS:-}
+      JIPITI_AI_MODEL: ${JIPITI_AI_MODEL:-}
+      JIPITI_AI_TIMEOUT_SECONDS: ${JIPITI_AI_TIMEOUT_SECONDS:-90}
       JIPITI_VECTOR_ENABLED: "1"
       IRIS_HOST: iris-fhir
       IRIS_PORT: "1972"
