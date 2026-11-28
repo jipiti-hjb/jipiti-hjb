@@ -49,6 +49,16 @@ class AssessmentWorkflowTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "kandid"):
             revise_assessment(draft, ClinicianSignOff(action="confirm", practitioner="Practitioner/surgeon"))
 
+    def test_manual_grade_correction_caps_higher_event_grades(self):
+        draft = AssessmentService().assess(parsed_case("Provedena revize v celkové anestézii."))
+        final = revise_assessment(draft, ClinicianSignOff(
+            action="correct", practitioner="Practitioner/surgeon", grade="IIIa"
+        ))
+
+        self.assertEqual(final.grade, CDGrade.IIIA)
+        self.assertEqual([event.grade for event in final.events], [CDGrade.IIIA])
+        self.assertEqual(final.cci, 26.2)
+
     def test_follow_up_sentences_do_not_create_new_reoperations(self):
         case = SimpleNamespace(episode_id="CASE-FOLLOWUP", documents=[
             Document("D5", "INP.Epikriza", 5, "Indikována relaparotomie v celkové anestézii."),

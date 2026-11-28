@@ -206,7 +206,7 @@ class IrisFhirGateway:
 
     def history(self, case_id: str) -> dict[str, Any]:
         response = self.client.get("/Composition", params={
-            "identifier": f"{CASE_SYSTEM}|{case_id}", "_include": "Composition:entry", "_revinclude": "Provenance:target",
+            "identifier": f"{CASE_SYSTEM}|{case_id}", "_include": ["Composition:entry", "Composition:author"], "_revinclude": "Provenance:target",
         }, headers={"Accept": "application/fhir+json"})
         response.raise_for_status()
         return response.json()

@@ -25,9 +25,14 @@ def assessment_from_bundle(bundle: dict[str, Any]) -> QualityAssessment:
         item = extension(composition, "urn:jipiti:assessment-version") or {}
         return item.get("valueInteger", 1)
     composition = max(compositions, key=version)
+    linked_resources = {
+        entry["reference"]
+        for section in composition.get("section", [])
+        for entry in section.get("entry", [])
+    }
     observations = {}
     for resource in resources:
-        if resource.get("resourceType") != "Observation":
+        if resource.get("resourceType") != "Observation" or f"Observation/{resource['id']}" not in linked_resources:
             continue
         for coding in resource.get("code", {}).get("coding", []):
             observations[coding.get("code")] = resource
@@ -41,7 +46,7 @@ def assessment_from_bundle(bundle: dict[str, Any]) -> QualityAssessment:
     replacement = (composition.get("relatesTo") or [{}])[0].get("targetReference", {}).get("reference")
     events = []
     for resource in resources:
-        if resource.get("resourceType") != "AdverseEvent":
+        if resource.get("resourceType") != "AdverseEvent" or f"AdverseEvent/{resource['id']}" not in linked_resources:
             continue
         grade = CDGrade(resource["severity"]["coding"][0]["code"])
         day = (extension(resource, "urn:jipiti:day-offset") or {}).get("valueInteger", 0)
@@ -117,9 +122,20 @@ class InMemoryFhirRepository:
                 for entry in section.get("entry", []):
                     rtype, rid = entry["reference"].split("/", 1)
                     references.add((rtype, rid))
+        def include_reference(reference):
+            if not reference:
+                return
+            parts = reference.split("/", 1)
+            if len(parts) == 2 and tuple(parts) in self.resources:
+                references.add(tuple(parts))
+        for composition in compositions:
+            for author in composition.get("author", []):
+                include_reference(author.get("reference"))
         for (rtype, rid), resource in self.resources.items():
             if rtype == "Provenance" and any(tuple(target["reference"].split("/", 1)) in references for target in resource.get("target", [])):
                 references.add((rtype, rid))
+                for agent in resource.get("agent", []):
+                    include_reference(agent.get("who", {}).get("reference"))
         return {"resourceType": "Bundle", "type": "searchset", "entry": [
             {"resource": deepcopy(self.resources[key])} for key in sorted(references)
         ]}

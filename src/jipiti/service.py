@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field, field_validator
 
 from .extraction import extract_dual_perspectives
 from .grading import aggregate_grades, cci, grade_event
-from .models import CDGrade, CandidateEvent, EvidenceSpan, QualityAssessment
+from .models import CDGrade, GRADE_RANK, CandidateEvent, EvidenceSpan, QualityAssessment
 from .triage import TriageFeatures
 
 
@@ -149,6 +149,8 @@ def revise_assessment(previous: QualityAssessment, signoff: ClinicianSignOff) ->
                 selected = grade
             else:
                 raise ValueError("Více nejednoznačných událostí vyžaduje explicitní výběr stupně pro každou událost.")
+        if selected is None and signoff.action in {"correct", "amend"} and grade is not None and event.grade is not None and GRADE_RANK[event.grade] > GRADE_RANK[grade]:
+            selected = grade
         if selected is not None:
             if signoff.action == "select" and selected not in event.candidate_set:
                 raise ValueError("Stupeň události musí být z její kandidátní množiny.")

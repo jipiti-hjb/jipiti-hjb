@@ -22,6 +22,27 @@ class FhirRepositoryTests(unittest.TestCase):
         self.assertEqual(restored.events[0].evidence[0].char_start, 0)
         self.assertEqual(restored.explanation_cs, "Chybí kalibrační model.")
 
+    def test_current_version_does_not_leak_old_metrics_or_events(self):
+        from jipiti.service import ClinicianSignOff, revise_assessment
+
+        repo = InMemoryFhirRepository()
+        original = draft()
+        repo.save_assessment(case(), original)
+        repo.save_assessment(None, revise_assessment(original, ClinicianSignOff(
+            action="correct", practitioner="Practitioner/surgeon", grade="IIIa"
+        )))
+
+        current = repo.get_assessment("CASE-001")
+        history = repo.history("CASE-001")
+        types = {entry["resource"]["resourceType"] for entry in history["entry"]}
+
+        self.assertEqual(current.version, 2)
+        self.assertEqual(current.traffic_light, "Green")
+        self.assertEqual(current.grade.value, "IIIa")
+        self.assertEqual(len(current.events), 1)
+        self.assertEqual(current.events[0].grade.value, "IIIa")
+        self.assertIn("Device", types)
+
     def test_iris_repository_uses_fhir_http_and_reconstructs_current_version(self):
         resources = build_assessment_resources(draft())
         requests = []
