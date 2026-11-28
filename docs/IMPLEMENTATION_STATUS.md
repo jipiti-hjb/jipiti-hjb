@@ -22,6 +22,11 @@ mechanisms from capabilities that require clinical data, trained artifacts, or e
   case-to-case vector similarity.
 - Strict-offline local E5 embeddings with an IRIS-managed, derived HNSW vector cache populated
   automatically after ingestion and rebuildable from canonical FHIR documents.
+- Optional OpenAI-compatible AI second read with provider/model comparison, strict JSON output,
+  verbatim quote grounding, ungrounded-quote rejection, a deterministic baseline, and server-only
+  credentials. AI findings are presentation-only and never mutate the clinical assessment.
+- Dockerized React clinical review frontend with evidence highlighting, sign-off, similar cases,
+  and an AI comparison panel.
 
 ## Contract for future backend work
 
@@ -30,7 +35,9 @@ architecture end-to-end; it is **not** a claim that regex extraction is sufficie
 surgical complication detection. The eventual DSPy/Pydantic-AI extractor must use the same
 `CandidateEvent` output boundary and preserve the same full/masked disagreement signals.
 Any hosted provider, including an offline Dev-split prompt optimizer, requires an explicit
-privacy/zero-egress decision and approval before clinical text is sent anywhere.
+privacy/zero-egress decision and approval before clinical text is sent anywhere. The optional AI
+second read is inert unless an operator explicitly sets `JIPITI_AI_BASE_URL`; it sends only
+synthetic/de-identified document text and never writes an AI grade to FHIR.
 
 A calibration artifact must record its calibration cohort and split provenance. The API does
 not invent a reasonable-looking default model or a benchmark score. Severe grades require
@@ -62,5 +69,6 @@ Community/Enterprise configuration.
 6. **Authoritative security/privacy work:** DPIA-equivalent assessment, retention/deletion
    policy, access logging, applicable clinical-safety and MDR review before diagnostic claims.
 
-Store authentication, security headers, production analytics, DSPy optimization, trained local
-language models, and frontend presentation are deliberately not claimed by this backend PR.
+Store authentication, security headers, production analytics, DSPy optimization, and trained local
+language models are deliberately not claimed. The included AI comparison is an evidence-marking
+demonstrator, not a validated diagnostic model.

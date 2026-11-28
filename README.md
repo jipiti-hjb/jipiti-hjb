@@ -11,15 +11,18 @@ frontend implementation.
 - **Security status:** demo practitioner references only, not authentication. This API is not
   ready for patient data, external exposure, or a hospital pilot without the security follow-up
   in `docs/IMPLEMENTATION_STATUS.md`.
-- **AI status:** a deterministic local reference extractor and rule engine are runnable. No
-  claim of DSPy prompt optimization, trained model performance, or clinical validity is made.
+- **AI status:** a deterministic local reference extractor and rule engine are runnable. An optional
+  OpenAI-compatible AI second read can mark grounded findings and compare models, but never changes
+  the deterministic grade. No claim of trained model performance or clinical validity is made.
   Without a real calibration artifact, assessment requires clinician review instead of
-  pretending to be calibrated.
-- **Zero egress:** the core makes only explicitly configured IRIS FHIR HTTP calls. The optional
-  local E5 embedder uses `local_files_only=True`; it never downloads models implicitly.
+  automatic signing.
+- **Zero egress by default:** the core makes only explicitly configured IRIS FHIR HTTP calls. The
+  optional local E5 embedder uses `local_files_only=True`. If an operator explicitly configures
+  `JIPITI_AI_BASE_URL`, only that AI endpoint receives synthetic document text.
 
-See `GLOSSARY.md`, `docs/adr/`, `docs/IMPLEMENTATION_STATUS.md`, and the
-[frontend/Docker handoff](docs/FRONTEND_DEMO.md).
+See `GLOSSARY.md`, `docs/adr/`, `docs/IMPLEMENTATION_STATUS.md`, the
+[frontend/Docker handoff](docs/FRONTEND_DEMO.md), and the
+[AI second-read guide](docs/AI_REVIEW.md).
 
 ## Local Docker: IRIS FHIR + API + automatic XML ingestion
 
@@ -40,6 +43,7 @@ hardened deployment. Ports intentionally avoid the original hackjakbrno Docker s
 | --- | --- |
 | Backend and interactive docs | http://localhost:8060/docs |
 | Health | http://localhost:8060/health |
+| Clinical review frontend | http://localhost:5173 |
 | IRIS FHIR R4 | http://localhost:52774/fhir/r4 |
 | IRIS Management Portal | http://localhost:52774/csp/sys/UtilHome.csp |
 | IRIS SuperServer | localhost:1973 |
@@ -95,7 +99,9 @@ export JIPITI_FHIR_PASSWORD=...
 python -m jipiti.api
 ```
 
-No frontend is included.
+No separate frontend setup is required for Docker: `docker compose up --build -d` starts the React
+review app at http://localhost:5173 and proxies API requests to the backend. For standalone frontend
+development see `docs/FRONTEND_DEMO.md`.
 
 ## Backend contracts
 
@@ -159,6 +165,31 @@ Actions are `confirm`, `select`, `correct`, and `amend`.
 Each action creates a new version, links `Composition.relatesTo: replaces`, retains the original
 AI draft reference, and adds a clinician `Provenance` record. It never mutates the original
 preliminary Composition or deletes the source adjudication trail.
+
+## AI second read and model comparison
+
+An optional OpenAI-compatible AI layer marks verbatim complication findings and compares up to four
+models against the deterministic rule-engine baseline. It is non-authoritative: it does not change
+the Clavien-Dindo grade, CCI, FHIR resources, or sign-off. Ungrounded or hallucinated quotes are
+discarded. The API token stays server-side.
+
+```http
+GET /api/v1/ai/config
+POST /api/v1/cases/{case_id}/ai-review
+
+{"models": ["model-a", "model-b"], "include_baseline": true}
+```
+
+Configure it in `.env`:
+
+```dotenv
+JIPITI_AI_BASE_URL=https://api.openai.com/v1
+JIPITI_AI_API_KEY=your-token
+JIPITI_AI_MODELS=model-a,model-b
+```
+
+Any compatible provider can be used. See `docs/AI_REVIEW.md` for provider examples, grounding
+rules, response fields, and safety boundaries.
 
 ## IRIS vector similarity
 
