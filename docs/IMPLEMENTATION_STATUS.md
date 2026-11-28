@@ -1,46 +1,56 @@
 # Core implementation status
 
-This records exactly what the first backend increment implements. It distinguishes executable
+This records exactly what the current backend increment implements. It distinguishes executable
 mechanisms from capabilities that require clinical data, trained artifacts, or extra hardening.
 
 ## Implemented and tested
 
 - Czech NIS ingestion with stable document ids, relative offsets, duplicate/metadata handling,
   and source-text preservation.
-- Layer 0/1 reference path: section quarantine, full and discharge-masked perspectives,
-  disagreement reporting, post-hoc fuzzy evidence-span alignment, and no `ModelRetry` loop.
-- Specialty-independent deterministic rules for therapeutic escalation, CA/LA/intrinsics,
-  ambiguity `{IIIa, IIIb}`, mortality, organ support, causal-cascade consolidation, and CCI.
-- Fail-closed workflow without a calibration artifact; no bogus probability is produced.
+- A decision-model boundary: one Pydantic-AI call returns a `DocumentAnalysis` containing typed
+  findings and an `Assessment` (`grade`, `candidate_grades`, `why`, `missing_information`).
+  The core imports without the optional agent dependency; the model is enabled only by explicit
+  `JIPITI_AGENT_*` configuration and the API fails closed with `503` otherwise.
+- Structured output uses prompted JSON (`PromptedOutput`), not provider-native JSON schema: the
+  configured DeepSeek reasoning model rejects `response_format` json_schema and forced tool
+  choice. The same `DocumentAnalysis` schema and evidence validator still apply.
+- Preliminary draft ids include a content hash, so a changed forced re-assessment creates a new
+  draft instead of rewriting the v1 draft that a final may reference.
+- Three finding kinds only: `deviation`, `intervention`, and `context`. Content is freetext;
+  there are no clinical sub-kind enums.
+- `target_finding_ids` links each finding to earlier findings, so the chain is a DAG by
+  construction. Context findings may attach to a deviation/intervention or float freely.
+- Verbatim evidence quotes are resolved against the cited `DocumentReference` text. Unresolved
+  quotes raise `ModelRetry` in the agent validator; after the retry cap the finding is kept and
+  flagged as ungrounded, never silently dropped. `QualityAssessment.ungrounded_evidence` exposes
+  that flag, and the Czech explanation says citations could not be verified.
 - FHIR R4 source bundles and immutable preliminary/final/amended Quality Assessment resources.
-- Metric Observations, no AdverseEvent for overall grade `0`, AIAST on the draft, standard
-  Composition replacement links, and separate AI/clinician Provenance.
-- Reconstruction of the current assessment from FHIR itself (including evidence and procedure
-  metadata) for sign-off. The in-memory test repository likewise stores FHIR resources, not a
-  parallel clinical object model.
+  A deviation maps to `AdverseEvent`, an intervention to `Procedure`, and a context finding to
+  `Observation`; links use `urn:jipiti:target-finding` and evidence uses
+  `urn:jipiti:evidence-document`.
+- Metric Observations for the overall grade, CCI, traffic light, explanation, `why`, and each
+  `missing_information` item. AIAST on the draft, standard Composition replacement links, and
+  separate AI/clinician Provenance.
+- Reconstruction of the current assessment from FHIR itself, including findings and evidence,
+  for sign-off. The in-memory test repository likewise stores FHIR resources, not a parallel
+  clinical object model.
 - Typed FastAPI endpoints for assessment, current state, history, and clinician sign-off.
-- Strict-offline local E5 boundaries and derived exact/optional-HNSW similarity index.
 
 ## Contract for future backend work
 
-The reference extractor is intentionally deterministic and conservative. It demonstrates the
-architecture end-to-end; it is **not** a claim that regex extraction is sufficient for real-world
-surgical complication detection. The eventual DSPy/Pydantic-AI extractor must use the same
-`CandidateEvent` output boundary and preserve the same full/masked disagreement signals.
-Any hosted provider, including an offline Dev-split prompt optimizer, requires an explicit
-privacy/zero-egress decision and approval before clinical text is sent anywhere.
+The decision model is the only grading path. There is no keyword rule engine to fall back on.
+Any new provider or prompt version must preserve the `DocumentAnalysis` boundary and the
+evidence-retry behavior, and must be recorded in provenance before clinical use. Sending
+clinical text to a hosted provider requires explicit privacy and data-processing approval.
+Document text is untrusted input: the model has no tools, but injected text can still steer the
+grade, and clinician review is the only guard.
 
-A calibration artifact must record its calibration cohort and split provenance. The API does
-not invent a reasonable-looking default model or a benchmark score. Severe grades require
-pass agreement, grounded evidence, and deterministic safety-net agreement before Green is
-permitted. Validate Red-rate and final clinician workload on the calibration cohort before
-deploying any green threshold.
+CCI is currently computed from the overall grade because the findings schema does not carry a
+per-deviation grade. Multi-event CCI needs an explicit per-deviation grade field and a new
+decision-model contract; do not infer it from the finding order.
 
-Similarity vectors and HNSW indexes are derived from canonical FHIR state. They must not become
-a separate clinical source of truth. Before choosing production persistence/index rebuild
-semantics, load-test dual-pass FHIR HTTP volume on the actual IRIS licence and record latency,
-connection limits, and endpoint behavior. An in-process HNSW index requires rebuild after a
-restart and should not be represented as IRIS-managed HNSW persistence.
+Without a calibration artifact the service deliberately returns `Red` for a single grade and
+`Yellow` for an unresolved or ambiguous grade.
 
 ## Mandatory before a hospital pilot
 
@@ -50,15 +60,20 @@ restart and should not be represented as IRIS-managed HNSW persistence.
 2. **Transport/deployment:** TLS termination, restricted network binding, security headers,
    IRIS secrets management, and no demo IRIS superuser credentials in application config.
 3. **Clinical validation:** real Dev/Calibration/Blind-Test performance and error analysis by
-   surgical specialty and grade, especially sparse IVa/IVb/V. Verify the cascade/negation and
-   missing-anesthesia logic against clinician-adjudicated cases.
+   surgical specialty and grade, especially sparse IVa/IVb/V. Verify the model's findings,
+   negation handling, missing-information behavior, and evidence grounding against
+   clinician-adjudicated cases.
 4. **FHIR and interoperability verification:** validate the exact profiles/extensions against
-   the target IRIS FHIR R4 version. Add and load-test the production FHIR SQL Builder projection
-   for `/analytics/summary`; do not treat the in-memory repository as durable storage.
+   the target IRIS FHIR R4 version. The test suite validates the FHIR R4B model from
+   `fhir.resources`; a manual Docker/IRIS smoke test of the synthetic demo passed, but CI has
+   no live IRIS test. Add and load-test the production FHIR SQL Builder projection for
+   `/analytics/summary`; do not treat the in-memory repository as durable storage.
 5. **Automated leakage gate:** fail CI when Blind-Test ids appear in prompt examples, fitting
-   inputs, calibration artifacts, rules fixtures, or derived vector indexes.
+   inputs, calibration artifacts, or derived vector indexes.
 6. **Authoritative security/privacy work:** DPIA-equivalent assessment, retention/deletion
    policy, access logging, applicable clinical-safety and MDR review before diagnostic claims.
+7. **Model provenance:** store the model identifier, prompt version, and provider endpoint in
+   the AI `Provenance` record so a draft can be reproduced or audited.
 
 Store authentication, security headers, production analytics, DSPy optimization, trained local
 language models, and frontend presentation are deliberately not claimed by this backend PR.

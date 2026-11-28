@@ -1,20 +1,14 @@
 """Unit tests for jipiti.ingestion."""
 
+import tempfile
 import unittest
 from pathlib import Path
-import tempfile
 
 from jipiti.ingestion import (
-    parse_relative_timestamp,
-    strip_accents,
-    normalize_anamneza,
-    doc_content_hash,
     make_doc_id,
-    ParsedCase,
-    ParsedDocument,
-    WardSegment,
-    parse_case_xml,
     parse_case_file,
+    parse_case_xml,
+    parse_relative_timestamp,
 )
 
 
@@ -65,6 +59,13 @@ class TestTimestampParsing(unittest.TestCase):
         self.assertIsNone(parse_relative_timestamp(""))
         self.assertIsNone(parse_relative_timestamp(None))
         self.assertIsNone(parse_relative_timestamp("INVALID_TIMESTAMP"))
+
+
+class TestDocumentIdentity(unittest.TestCase):
+    def test_document_id_fits_fhir_limit_for_long_case_ids(self):
+        doc_id = make_doc_id("X" * 64, 12, "INP.Epikriza", "obsah", "D+3 08:00:00")
+        self.assertLessEqual(len(doc_id), 64)
+        self.assertIn("-D012-", doc_id)
 
 
 class TestXmlIngestion(unittest.TestCase):

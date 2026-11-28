@@ -57,6 +57,10 @@ services:
       JIPITI_FHIR_PASSWORD: ${JIPITI_IRIS_PASSWORD:?Set JIPITI_IRIS_PASSWORD environment variable}
       JIPITI_HOST: "0.0.0.0"
       JIPITI_PORT: "8050"
+      JIPITI_AGENT_BASE: ${JIPITI_AGENT_BASE:-}
+      JIPITI_AGENT_KEY: ${JIPITI_AGENT_KEY:-}
+      JIPITI_AGENT_MODEL: ${JIPITI_AGENT_MODEL:-deepseek-flash}
+      JIPITI_AGENT_TIMEOUT_SECONDS: ${JIPITI_AGENT_TIMEOUT_SECONDS:-120}
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8050/health', timeout=3).read()"]
       interval: 5s

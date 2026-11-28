@@ -16,9 +16,9 @@ import hashlib
 import re
 import unicodedata
 import xml.etree.ElementTree as ET
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Iterable, Sequence
 
 # Regex matching relative NIS timestamp strings:
 # e.g., 'D+10 06:29:00', 'D+10T10:22:00', 'D+7-09:39', 'D-3 08:41:00', 'D-1', 'D+0'
@@ -82,14 +82,15 @@ def normalize_anamneza(content: str) -> str:
 def doc_content_hash(content: str, typ: str) -> str:
     """Generate stable content hash for document deduplication."""
     body = normalize_anamneza(content) if typ == "PAC.Anamneza" else (content or "").strip()
-    payload = f"{typ}|{body}".encode("utf-8")
+    payload = f"{typ}|{body}".encode()
     return hashlib.sha1(payload).hexdigest()[:10]
 
 
 def make_doc_id(case_id: str, index: int, typ: str, content: str, date_start: str) -> str:
     """Deterministic document id based on case id, position index, type, start time, and content."""
-    digest = hashlib.sha1(f"{typ}|{date_start}|{(content or '').strip()}".encode("utf-8")).hexdigest()[:8]
-    return f"{case_id}-D{index:03d}-{digest}"
+    digest = hashlib.sha1(f"{typ}|{date_start}|{(content or '').strip()}".encode()).hexdigest()[:8]
+    prefix = case_id[:48].rstrip("-.")
+    return f"{prefix}-D{index:03d}-{digest}"
 
 
 @dataclass
@@ -128,7 +129,11 @@ class WardSegment:
 
 @dataclass
 class ParsedCase:
-    """A single surgical episode / patient case parsed from PatientDocuments XML."""
+    """A single surgical episode / patient case parsed from PatientDocuments XML.
+
+    Export/audit fields such as `source_path`, `split`, raw timestamps, LOS, and ward segments
+    are retained by the parser for traceability. The assessment/FHIR path does not read them.
+    """
 
     case_id: str
     source_path: str = ""
@@ -170,9 +175,9 @@ class ParsedCase:
         """Return the primary operation protocol document (day_offset <= 0 preferred)."""
         ops = [d for d in self.docs_of("OPE.Protokol") if d.day_offset <= 0]
         if ops:
-            return sorted(ops, key=lambda d: (d.day_offset, d.hour_offset))[0]
+            return min(ops, key=lambda d: (d.day_offset, d.hour_offset))
         all_ops = self.docs_of("OPE.Protokol")
-        return sorted(all_ops, key=lambda d: (d.day_offset, d.hour_offset))[0] if all_ops else None
+        return min(all_ops, key=lambda d: (d.day_offset, d.hour_offset)) if all_ops else None
 
     def reoperation_docs(self) -> list[ParsedDocument]:
         """Return any re-operation protocol documents occurring after initial surgery (day_offset > 0)."""
@@ -389,10 +394,9 @@ def parse_case_xml(
         resolved_id = _guess_case_id(root)
 
     documents: list[ParsedDocument] = []
-    index = 0
     seen_anamneza_hashes: set[str] = set()
 
-    for doc_el in operation.findall("Document"):
+    for index, doc_el in enumerate(operation.findall("Document")):
         typ = doc_el.attrib.get("TypDokumentu", "").strip()
         date_start_raw = doc_el.attrib.get("DateStart", "").strip()
         date_end_raw = doc_el.attrib.get("DateEnd", "").strip()
@@ -435,7 +439,6 @@ def parse_case_xml(
                 is_duplicate=is_duplicate,
             )
         )
-        index += 1
 
     admit_day, discharge_day = _resolve_stay_bounds(operation, documents)
     true_los_days = max(0, discharge_day - admit_day + 1) if discharge_day >= admit_day else 0

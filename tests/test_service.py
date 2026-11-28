@@ -1,37 +1,87 @@
-from types import SimpleNamespace
 import unittest
+from types import SimpleNamespace
 
+from pydantic import ValidationError
+
+from jipiti.decision import DecisionModelUnavailable
 from jipiti.models import CDGrade
-from jipiti.service import AssessmentService, ClinicianSignOff, revise_assessment
-from tests.test_extraction import Document
+from jipiti.service import AssessmentService, ClinicianSignOff, assessment_id, revise_assessment
+from tests.support import Document, FakeDecisionModel, analysis_for
 
 
 def parsed_case(content="Dnes provedena revize v celkové anestézii."):
     return SimpleNamespace(episode_id="CASE-001", documents=[Document("D5", "INP.Epikriza", 5, content)])
 
 
+def assessed(content="Dnes provedena revize v celkové anestézii."):
+    case = parsed_case(content)
+    model = FakeDecisionModel(analysis_for(case.documents[0]))
+    return AssessmentService(decision_model=model).assess(case)
+
+
 class AssessmentWorkflowTests(unittest.TestCase):
-    def test_pipeline_fails_closed_without_calibration_artifact(self):
-        result = AssessmentService().assess(parsed_case())
+    def test_pipeline_fails_closed_without_a_decision_model(self):
+        with self.assertRaises(DecisionModelUnavailable):
+            AssessmentService().assess(parsed_case())
+
+    def test_pipeline_uses_decision_model_and_fails_closed_to_red(self):
+        result = assessed()
 
         self.assertEqual(result.grade, CDGrade.IIIB)
         self.assertEqual(result.traffic_light, "Red")
-        self.assertIsNone(result.correctness_probability)
         self.assertEqual(result.cci, 33.7)
-        self.assertEqual(result.events[0].evidence[0].char_start, 0)
+        self.assertEqual(len(result.findings), 3)
+        self.assertEqual(result.findings[1].target_finding_ids, ["F1"])
+        self.assertTrue(result.findings[0].evidence[0].grounded)
+        self.assertFalse(result.ungrounded_evidence)
 
-    def test_missing_anesthesia_returns_iiia_iiib_candidate_set(self):
-        result = AssessmentService().assess(parsed_case("Provedena revize, anestezie není uvedena."))
+    def test_ungrounded_evidence_is_kept_and_flagged(self):
+        case = parsed_case("Dnes provedena revize v celkové anestézii.")
+        model_output = analysis_for(case.documents[0])
+        for finding in model_output.findings:
+            for span in finding.evidence:
+                span.char_start = None
+                span.char_end = None
+
+        result = AssessmentService(decision_model=FakeDecisionModel(model_output)).assess(case)
+
+        self.assertTrue(result.ungrounded_evidence)
+        self.assertEqual(len(result.findings), 3)
+        self.assertIn("neukotvená", result.explanation_cs)
+
+    def test_missing_anesthesia_returns_candidate_set_and_yellow(self):
+        case = parsed_case("Provedena revize, anestezie není uvedena.")
+        model = FakeDecisionModel(
+            analysis_for(
+                case.documents[0],
+                grade=CDGrade.IIIA,
+                candidates=(CDGrade.IIIA, CDGrade.IIIB),
+                missing=("anestezie",),
+            )
+        )
+        result = AssessmentService(decision_model=model).assess(case)
 
         self.assertEqual(result.candidate_set, (CDGrade.IIIA, CDGrade.IIIB))
         self.assertEqual(result.traffic_light, "Yellow")
-        self.assertEqual(result.events[0].candidate_set, (CDGrade.IIIA, CDGrade.IIIB))
+        self.assertEqual(result.missing_information, ["anestezie"])
 
     def test_clinician_selection_creates_new_version_and_preserves_ai_draft(self):
-        draft = AssessmentService().assess(parsed_case("Provedena revize, anestezie není uvedena."))
-        final = revise_assessment(draft, ClinicianSignOff(
-            action="select", practitioner="Practitioner/surgeon", grade="IIIa", comment_cs="Drenáž v LA."
-        ))
+        case = parsed_case("Provedena revize, anestezie není uvedena.")
+        model = FakeDecisionModel(
+            analysis_for(
+                case.documents[0],
+                grade=CDGrade.IIIA,
+                candidates=(CDGrade.IIIA, CDGrade.IIIB),
+                missing=("anestezie",),
+            )
+        )
+        draft = AssessmentService(decision_model=model).assess(case)
+        final = revise_assessment(
+            draft,
+            ClinicianSignOff(
+                action="select", practitioner="Practitioner/surgeon", grade="IIIa", comment_cs="Drenáž v LA."
+            ),
+        )
 
         self.assertEqual(draft.version, 1)
         self.assertEqual(draft.status, "preliminary")
@@ -43,36 +93,156 @@ class AssessmentWorkflowTests(unittest.TestCase):
         self.assertEqual(final.signed_by, "Practitioner/surgeon")
         self.assertEqual(final.grade, CDGrade.IIIA)
         self.assertEqual(final.cci, 26.2)
+        self.assertEqual(final.findings, draft.findings)
 
-    def test_yellow_assessment_cannot_be_confirmed_without_selection(self):
-        draft = AssessmentService().assess(parsed_case("Provedena revize, anestezie není uvedena."))
-        with self.assertRaisesRegex(ValueError, "kandid"):
-            revise_assessment(draft, ClinicianSignOff(action="confirm", practitioner="Practitioner/surgeon"))
+    def test_practitioner_id_rejects_path_traversal(self):
+        with self.assertRaises(ValidationError):
+            ClinicianSignOff(action="select", practitioner="Practitioner/..")
 
-    def test_manual_grade_correction_caps_higher_event_grades(self):
-        draft = AssessmentService().assess(parsed_case("Provedena revize v celkové anestézii."))
-        final = revise_assessment(draft, ClinicianSignOff(
-            action="correct", practitioner="Practitioner/surgeon", grade="IIIa"
-        ))
+    def test_singleton_candidate_can_be_selected(self):
+        case = parsed_case("Provedena revize, anestezie není uvedena.")
+        model = FakeDecisionModel(
+            analysis_for(
+                case.documents[0],
+                grade=None,
+                candidates=(CDGrade.IIIA,),
+                missing=("anestezie",),
+            )
+        )
+        draft = AssessmentService(decision_model=model).assess(case)
+        final = revise_assessment(
+            draft,
+            ClinicianSignOff(action="select", practitioner="Practitioner/surgeon", grade="IIIa"),
+        )
+
+        self.assertIsNone(draft.grade)
+        self.assertEqual(draft.candidate_set, (CDGrade.IIIA,))
+        self.assertEqual(final.grade, CDGrade.IIIA)
+        self.assertEqual(final.status, "final")
+
+    def test_signoff_replaces_stale_explanation_and_clears_missing_information(self):
+        case = parsed_case("Provedena revize, anestezie není uvedena.")
+        model = FakeDecisionModel(
+            analysis_for(
+                case.documents[0],
+                grade=CDGrade.IIIA,
+                candidates=(CDGrade.IIIA, CDGrade.IIIB),
+                missing=("anestezie",),
+            )
+        )
+        draft = AssessmentService(decision_model=model).assess(case)
+        self.assertIn("Vyberte", draft.explanation_cs)
+
+        final = revise_assessment(
+            draft,
+            ClinicianSignOff(action="select", practitioner="Practitioner/surgeon", grade="IIIa"),
+        )
+
+        self.assertNotIn("Vyberte", final.explanation_cs)
+        self.assertIn("vybral", final.explanation_cs)
+        self.assertEqual(final.missing_information, [])
+
+    def test_signoff_requires_a_comment_for_ungrounded_evidence(self):
+        draft = assessed()
+        for finding in draft.findings:
+            for span in finding.evidence:
+                span.char_start = None
+                span.char_end = None
+        self.assertTrue(draft.ungrounded_evidence)
+
+        with self.assertRaisesRegex(ValueError, "Neukotvené"):
+            revise_assessment(
+                draft,
+                ClinicianSignOff(action="correct", practitioner="Practitioner/surgeon", grade="IIIa"),
+            )
+
+        final = revise_assessment(
+            draft,
+            ClinicianSignOff(
+                action="correct",
+                practitioner="Practitioner/surgeon",
+                grade="IIIa",
+                comment_cs="Citace ověřeny proti dokumentaci.",
+            ),
+        )
+        self.assertEqual(final.explanation_cs, "Citace ověřeny proti dokumentaci.")
+
+    def test_long_why_does_not_truncate_the_missing_information_warning(self):
+        case = parsed_case("Provedena revize, anestezie není uvedena.")
+        model = FakeDecisionModel(
+            analysis_for(
+                case.documents[0],
+                grade=CDGrade.IIIA,
+                candidates=(CDGrade.IIIA, CDGrade.IIIB),
+                missing=("anestezie",),
+                why="x" * 8000,
+            )
+        )
+        result = AssessmentService(decision_model=model).assess(case)
+
+        self.assertIn("Chybí: anestezie", result.explanation_cs)
+        self.assertLessEqual(len(result.explanation_cs), 8000)
+
+    def test_amend_after_final_creates_a_new_version(self):
+        final = revise_assessment(
+            assessed(),
+            ClinicianSignOff(action="correct", practitioner="Practitioner/surgeon", grade="IIIa"),
+        )
+        amended = revise_assessment(
+            final, ClinicianSignOff(action="amend", practitioner="Practitioner/surgeon", grade="II")
+        )
+
+        self.assertEqual(amended.version, 3)
+        self.assertEqual(amended.status, "amended")
+        self.assertEqual(amended.replaces_assessment_id, final.assessment_id)
+        self.assertEqual(amended.grade, CDGrade.II)
+        self.assertEqual(amended.original_ai_draft_id, final.original_ai_draft_id)
+
+    def test_long_case_id_still_yields_fhir_safe_assessment_ids(self):
+        content = "Dnes provedena revize v celkové anestézii."
+        case = SimpleNamespace(
+            episode_id="C" * 64,
+            documents=[Document("D5", "INP.Epikriza", 5, content)],
+        )
+        draft = AssessmentService(decision_model=FakeDecisionModel(analysis_for(case.documents[0]))).assess(
+            case
+        )
+        final = revise_assessment(
+            draft, ClinicianSignOff(action="correct", practitioner="Practitioner/surgeon", grade="IIIa")
+        )
+
+        self.assertLessEqual(len(draft.assessment_id), 64)
+        self.assertLessEqual(len(final.assessment_id), 64)
+        self.assertNotEqual(draft.assessment_id, final.assessment_id)
+        self.assertNotEqual(
+            assessment_id("C" * 64, 1, "preliminary"),
+            assessment_id("C" * 63 + "D", 1, "preliminary"),
+        )
+
+    def test_reassessment_with_changed_analysis_creates_a_new_draft_id(self):
+        case = parsed_case()
+        first = AssessmentService(decision_model=FakeDecisionModel(analysis_for(case.documents[0]))).assess(
+            case
+        )
+        same = AssessmentService(decision_model=FakeDecisionModel(analysis_for(case.documents[0]))).assess(
+            case
+        )
+        changed = AssessmentService(
+            decision_model=FakeDecisionModel(analysis_for(case.documents[0], why="Jiné odůvodnění."))
+        ).assess(case)
+
+        self.assertEqual(first.assessment_id, same.assessment_id)
+        self.assertNotEqual(first.assessment_id, changed.assessment_id)
+
+    def test_manual_grade_correction_recomputes_cci_and_keeps_findings(self):
+        draft = assessed()
+        final = revise_assessment(
+            draft, ClinicianSignOff(action="correct", practitioner="Practitioner/surgeon", grade="IIIa")
+        )
 
         self.assertEqual(final.grade, CDGrade.IIIA)
-        self.assertEqual([event.grade for event in final.events], [CDGrade.IIIA])
         self.assertEqual(final.cci, 26.2)
-
-    def test_follow_up_sentences_do_not_create_new_reoperations(self):
-        case = SimpleNamespace(episode_id="CASE-FOLLOWUP", documents=[
-            Document("D5", "INP.Epikriza", 5, "Indikována relaparotomie v celkové anestézii."),
-            Document("D6", "INP.Epikriza", 6, "Po relaparotomii a resutuře anastomózy ATB (Meronem)."),
-            Document("D7", "INP.Epikriza", 7, "Po relaparotomii a resutuře anastomózy ATB (Meronem)."),
-        ])
-        result = AssessmentService().assess(case)
-
-        procedures = [i for e in result.events for i in e.interventions if i.category == "procedure"]
-        medications = [e for e in result.events if any(i.category == "medication" for i in e.interventions)]
-        self.assertEqual(len(procedures), 1)
-        self.assertEqual(len(medications), 1)
-        self.assertEqual(len(result.events), 2)
-        self.assertEqual(result.grade, CDGrade.IIIB)
+        self.assertEqual(final.findings, draft.findings)
 
 
 if __name__ == "__main__":
