@@ -135,6 +135,10 @@ def create_app(*, repository: AssessmentRepository | None = None, parser: Callab
     def current_assessment(case_id: str):
         return repository.get_assessment(case_id)
 
+    @application.get("/api/v1/cases/{case_id}/context")
+    def case_context(case_id: str):
+        return repository.get_case_context(case_id)
+
     @application.get("/api/v1/cases/{case_id}/history")
     def history(case_id: str):
         return repository.history(case_id)
