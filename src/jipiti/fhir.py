@@ -212,6 +212,27 @@ class IrisFhirGateway:
         response.raise_for_status()
         return response.json()
 
+    def case_context(self, case_id: str) -> dict[str, Any]:
+        entries: list[dict[str, Any]] = []
+        headers = {"Accept": "application/fhir+json"}
+        patient_resp = self.client.get(f"/Patient/{case_id}", headers=headers)
+        if patient_resp.status_code == 404:
+            raise LookupError("Case not found.")
+        patient_resp.raise_for_status()
+        entries.append({"resource": patient_resp.json()})
+        for resource_type in ("Encounter", "Procedure", "DocumentReference"):
+            resp = self.client.get(
+                f"/{resource_type}",
+                params={"patient": f"Patient/{case_id}", "_count": "200"},
+                headers=headers,
+            )
+            resp.raise_for_status()
+            bundle = resp.json()
+            for item in bundle.get("entry", []):
+                if "resource" in item:
+                    entries.append({"resource": item["resource"]})
+        return {"resourceType": "Bundle", "type": "searchset", "entry": entries}
+
     def close(self) -> None:
         if self.owns_client:
             self.client.close()

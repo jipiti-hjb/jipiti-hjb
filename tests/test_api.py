@@ -34,6 +34,15 @@ class ApiTests(unittest.TestCase):
         self.assertIn("Composition", resource_types)
         self.assertIn("Provenance", resource_types)
 
+        context = self.client.get("/api/v1/cases/CASE-001/context").json()
+        self.assertEqual(context["case_id"], "CASE-001")
+        self.assertEqual(context["sex"], "žena")
+        self.assertEqual(context["age"], 64)
+        self.assertEqual(context["operation_titles"], ["PD"])
+        self.assertEqual(len(context["documents"]), 1)
+        self.assertEqual(context["documents"][0]["doc_id"], "D5")
+        self.assertIn("Revize", context["documents"][0]["content"])
+
     def test_signoff_response_is_owned_by_clinician(self):
         self.repo.save_assessment(None, draft())
         response = self.client.post("/api/v1/cases/CASE-001/sign-off", json={
