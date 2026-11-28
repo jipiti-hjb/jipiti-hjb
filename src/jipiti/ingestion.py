@@ -132,6 +132,7 @@ class ParsedCase:
 
     case_id: str
     source_path: str = ""
+    split: str = "UNKNOWN"
     sex: str = "UNKNOWN"
     age: int | None = None
     diagnosis_code: str = "UNKNOWN"
@@ -202,8 +203,8 @@ def _extract_sex_age(root: ET.Element) -> tuple[str, int | None]:
 
 def _extract_operation_title(root: ET.Element, operation: ET.Element) -> list[str]:
     titles: list[str] = []
-    # Check Operation element attributes first if present (e.g. name, title, Split)
-    for attr in ("nazev", "title", "name", "Split"):
+    # Operation labels and split metadata are separate clinical/export dimensions.
+    for attr in ("nazev", "title", "name"):
         val = operation.attrib.get(attr)
         if val and val.strip() and val.strip() not in titles:
             titles.append(val.strip())
@@ -444,6 +445,7 @@ def parse_case_xml(
     return ParsedCase(
         case_id=resolved_id,
         source_path=source_path,
+        split=operation.attrib.get("Split", "UNKNOWN"),
         sex=sex,
         age=age,
         diagnosis_code=diagnosis_code,

@@ -222,7 +222,8 @@ NBSP test: 100\u00a0mg a 5\u00a0ml.
             </Operation>
         </PatientDocuments>"""
         case = parse_case_xml(xml, case_id="CASE-REOP")
-        self.assertIn("TRAIN", case.operation_titles)
+        self.assertNotIn("TRAIN", case.operation_titles)
+        self.assertEqual(case.split, "TRAIN")
         self.assertIn("Primární resekce", case.operation_titles)
         self.assertIn("Revize a laváž", case.operation_titles)
 
