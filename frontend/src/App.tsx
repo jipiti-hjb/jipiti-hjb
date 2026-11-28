@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { buildSignOffRequest } from './api/adapter';
 import { fetchCase, resolveInitialCaseId, submitClinicianSignOff } from './api/client';
+import { AiReviewPanel } from './components/AiReviewPanel';
 import { CaseCheckBanner } from './components/CaseCheckBanner';
 import { CaseHeader } from './components/CaseHeader';
 import { ClosedScreen } from './components/ClosedScreen';
@@ -614,6 +615,8 @@ export function App({ initialCaseId }: { initialCaseId?: string }) {
 
       <div className="kmr-feed-shell">
         <main className="kmr-feed" id="feed">
+          <AiReviewPanel caseId={caseData.caseId} onOpenDoc={handleJumpToDoc} />
+
           {caseChecks.map((check) => (
             <CaseCheckBanner
               key={check.id}
