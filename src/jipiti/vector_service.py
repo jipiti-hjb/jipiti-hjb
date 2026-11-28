@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 from typing import Any, Protocol, Sequence
 
 from .models import QualityAssessment
@@ -16,6 +17,7 @@ class Embedder(Protocol):
 class VectorStorePort(Protocol):
     def upsert(self, case_id: str, vector: Sequence[float], grade: str, cci: float, digest: str) -> None: ...
     def nearest(self, case_id: str, k: int = 5) -> list[Any]: ...
+    def update_metadata(self, case_id: str, grade: str, cci: float) -> None: ...
     def count(self) -> int: ...
 
 
@@ -50,10 +52,13 @@ class CaseVectorService:
         if len(vector) != 384:
             raise ValueError(f"Expected 384-dim embedding, got {len(vector)}")
         # The cache is derived and must not become a second copy of source documents.
-        digest = f"{case.episode_id} | {assessment.grade.value} | {len(case.documents)} documents"
+        digest = hashlib.sha256(text.strip().encode("utf-8")).hexdigest()
         self.store.upsert(
             case.episode_id, vector, assessment.grade.value, assessment.cci, digest
         )
+
+    def update_metadata(self, case_id: str, grade: str, cci: float) -> None:
+        self.store.update_metadata(case_id, grade, cci)
 
     def similar(self, case_id: str, k: int = 5) -> list[dict[str, Any]]:
         if not 1 <= k <= 50:

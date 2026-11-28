@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 from contextlib import asynccontextmanager
+import logging
 import os
 import re
 from typing import Any, Callable
@@ -14,6 +15,8 @@ from fastapi.responses import JSONResponse
 from .service import AssessmentService, ClinicianSignOff, revise_assessment
 from .store import AssessmentRepository, InMemoryFhirRepository, IrisFhirRepository
 from .vector_service import CaseVectorService
+
+logger = logging.getLogger(__name__)
 
 
 def _default_vector_service() -> CaseVectorService | None:
@@ -122,7 +125,10 @@ def create_app(*, repository: AssessmentRepository | None = None, parser: Callab
         assessment = AssessmentService().assess(case)
         repository.save_assessment(case, assessment)
         if vector_service is not None:
-            vector_service.index_case(case, assessment)
+            try:
+                vector_service.index_case(case, assessment)
+            except Exception as error:
+                logger.warning("Derived vector indexing failed for %s: %s", case.episode_id, error)
         return assessment
 
     @application.get("/api/v1/cases/{case_id}")
@@ -144,6 +150,11 @@ def create_app(*, repository: AssessmentRepository | None = None, parser: Callab
         previous = repository.get_assessment(case_id)
         revised = revise_assessment(previous, decision)
         repository.save_assessment(None, revised)
+        if vector_service is not None and hasattr(vector_service, "update_metadata"):
+            try:
+                vector_service.update_metadata(case_id, revised.grade.value, revised.cci)
+            except Exception as error:
+                logger.warning("Derived vector metadata refresh failed for %s: %s", case_id, error)
         return revised
 
     return application
