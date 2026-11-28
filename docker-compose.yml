@@ -1,0 +1,89 @@
+services:
+  iris-fhir:
+    container_name: jipiti-iris-fhir
+    build:
+      context: ./docker/iris
+      dockerfile: Dockerfile
+    image: jipiti-iris:latest
+    ports:
+      - "127.0.0.1:1973:1972"
+      - "127.0.0.1:52774:52773"
+    environment:
+      ISC_DATA_DIRECTORY: /durable
+    volumes:
+      - jipiti-iris-data:/durable
+    healthcheck:
+      test: ["CMD-SHELL", "iris session IRIS -U %SYS 'write \"ready\",!' >/dev/null 2>&1"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+    networks:
+      - jipiti-net
+
+  iris-init:
+    container_name: jipiti-iris-init
+    image: docker:cli
+    restart: "no"
+    depends_on:
+      iris-fhir:
+        condition: service_healthy
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    command: >
+      sh -c '
+        until docker exec -u irisowner jipiti-iris-fhir /usr/irissys/bin/irispython /home/irisowner/dev/bootstrap_iris.py; do
+          echo "[iris-init] Waiting for IRIS to complete bootstrap...";
+          sleep 2;
+        done
+      '
+    networks:
+      - jipiti-net
+
+  backend:
+    container_name: jipiti-backend
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: jipiti-backend:latest
+    ports:
+      - "127.0.0.1:8060:8050"
+    depends_on:
+      iris-init:
+        condition: service_completed_successfully
+    environment:
+      JIPITI_FHIR_URL: http://iris-fhir:52773/fhir/r4
+      JIPITI_FHIR_USER: ${JIPITI_FHIR_USER:-SuperUser}
+      JIPITI_FHIR_PASSWORD: ${JIPITI_IRIS_PASSWORD:?Set JIPITI_IRIS_PASSWORD environment variable}
+      JIPITI_HOST: "0.0.0.0"
+      JIPITI_PORT: "8050"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8050/health', timeout=3).read()"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+    networks:
+      - jipiti-net
+
+  ingest:
+    profiles: ["ingest"]
+    container_name: jipiti-ingest
+    image: jipiti-backend:latest
+    command: ["python", "scripts/ingest_directory.py", "/data/cases"]
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      JIPITI_API_URL: http://backend:8050
+    volumes:
+      - ./data/cases:/data/cases:ro
+    networks:
+      - jipiti-net
+
+volumes:
+  jipiti-iris-data: {}
+
+networks:
+  jipiti-net:
+    driver: bridge
