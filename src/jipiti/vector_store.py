@@ -25,7 +25,7 @@ class IrisVectorConfig:
     port: int = 1972
     namespace: str = "FHIRSERVER"
     username: str = "SuperUser"
-    password: str = "SYS"
+    password: str = ""
     dimension: int = DEFAULT_EMBED_DIM
 
     def as_connect_kwargs(self) -> dict[str, Any]:
@@ -46,7 +46,7 @@ class IrisVectorConfig:
             port=int(os.environ.get("IRIS_PORT", "1972")),
             namespace=os.environ.get("IRIS_NAMESPACE", "FHIRSERVER"),
             username=os.environ.get("IRIS_USERNAME", os.environ.get("JIPITI_IRIS_USER", "SuperUser")),
-            password=os.environ.get("IRIS_PASSWORD", os.environ.get("JIPITI_IRIS_PASSWORD", "SYS")),
+            password=os.environ.get("IRIS_PASSWORD", os.environ.get("JIPITI_IRIS_PASSWORD", "")),
             dimension=int(os.environ.get("IRIS_VECTOR_DIM", str(DEFAULT_EMBED_DIM))),
         )
 
@@ -413,7 +413,7 @@ class IrisVectorStore:
     def count(self) -> int:
         """Return total number of cached vector records."""
         with self.connection() as cursor:
-            cursor.execute("SELECT COUNT(*) FROM Jipiti.VectorCache")
+            cursor.execute("SELECT COUNT(*) FROM Jipiti.VectorCache WHERE CaseID IS NOT NULL")
             row = cursor.fetchone()
             if not row:
                 return 0

@@ -76,7 +76,6 @@ def run_backfill(
         iris_password
         or os.getenv("IRIS_PASSWORD")
         or fhir_password
-        or "SYS"
     )
     model_name = model_name or os.getenv("JIPITI_VECTOR_MODEL", "intfloat/multilingual-e5-small")
     model_cache = model_cache or os.getenv("JIPITI_MODEL_CACHE")

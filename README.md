@@ -159,14 +159,32 @@ Each action creates a new version, links `Composition.relatesTo: replaces`, reta
 AI draft reference, and adds a clinician `Provenance` record. It never mutates the original
 preliminary Composition or deletes the source adjudication trail.
 
-## Optional local vectors
+## IRIS vector similarity
 
-```bash
-pip install -e ".[vectors]"
+The backend lazily loads the offline 384-dimensional `intfloat/multilingual-e5-small` model and
+indexes each ingested case automatically. IRIS stores the derived index in
+`Jipiti.VectorCache` with a cosine HNSW index (`M=16`, `efConstruction=200`). FHIR remains the
+canonical source of truth; the cache can be rebuilt from FHIR at any time.
+
+```http
+GET /api/v1/cases/{case_id}/similar?k=5
 ```
 
-`similarity.py` supplies the strict-offline E5 adapter, validated cosine scoring, an exact
-small-cohort index, and an optional derived `hnswlib` index (`M=16`, `efConstruction=200`).
-Indexes are derived accelerators, not a second clinical source of truth. E5 prefixes are
-`query: ` and `passage: `; vectors default to the 384-dimensional
-`intfloat/multilingual-e5-small` model. No cloud embedding provider is configured.
+The Compose ingestion job automatically ingests `data/cases/*.xml` and then backfills vectors
+from canonical FHIR documents:
+
+```bash
+docker compose --profile ingest up ingest --no-deps
+```
+
+For an existing stack, the same operation runs standalone inside the backend image:
+
+```bash
+docker compose --profile ingest run --rm ingest \
+  python scripts/backfill_vectors.py --fhir-url http://iris-fhir:52773/fhir/r4
+```
+
+The vector cache deliberately stores only the vector, case identifier, grade, CCI, a SHA-256
+digest, and timestamp—not a second copy of clinical documents. `GET /health` reports whether the
+cache is enabled and how many cases are indexed. There is no cloud embedding provider: the model
+is cached into the backend image at build time and inference is forced offline at runtime.
