@@ -1,0 +1,64 @@
+# Core implementation status
+
+This records exactly what the first backend increment implements. It distinguishes executable
+mechanisms from capabilities that require clinical data, trained artifacts, or extra hardening.
+
+## Implemented and tested
+
+- Czech NIS ingestion with stable document ids, relative offsets, duplicate/metadata handling,
+  and source-text preservation.
+- Layer 0/1 reference path: section quarantine, full and discharge-masked perspectives,
+  disagreement reporting, post-hoc fuzzy evidence-span alignment, and no `ModelRetry` loop.
+- Specialty-independent deterministic rules for therapeutic escalation, CA/LA/intrinsics,
+  ambiguity `{IIIa, IIIb}`, mortality, organ support, causal-cascade consolidation, and CCI.
+- Fail-closed workflow without a calibration artifact; no bogus probability is produced.
+- FHIR R4 source bundles and immutable preliminary/final/amended Quality Assessment resources.
+- Metric Observations, no AdverseEvent for overall grade `0`, AIAST on the draft, standard
+  Composition replacement links, and separate AI/clinician Provenance.
+- Reconstruction of the current assessment from FHIR itself (including evidence and procedure
+  metadata) for sign-off. The in-memory test repository likewise stores FHIR resources, not a
+  parallel clinical object model.
+- Typed FastAPI endpoints for assessment, current state, history, and clinician sign-off.
+- Strict-offline local E5 boundaries and derived exact/optional-HNSW similarity index.
+
+## Contract for future backend work
+
+The reference extractor is intentionally deterministic and conservative. It demonstrates the
+architecture end-to-end; it is **not** a claim that regex extraction is sufficient for real-world
+surgical complication detection. The eventual DSPy/Pydantic-AI extractor must use the same
+`CandidateEvent` output boundary and preserve the same full/masked disagreement signals.
+Any hosted provider, including an offline Dev-split prompt optimizer, requires an explicit
+privacy/zero-egress decision and approval before clinical text is sent anywhere.
+
+A calibration artifact must record its calibration cohort and split provenance. The API does
+not invent a reasonable-looking default model or a benchmark score. Severe grades require
+pass agreement, grounded evidence, and deterministic safety-net agreement before Green is
+permitted. Validate Red-rate and final clinician workload on the calibration cohort before
+deploying any green threshold.
+
+Similarity vectors and HNSW indexes are derived from canonical FHIR state. They must not become
+a separate clinical source of truth. Before choosing production persistence/index rebuild
+semantics, load-test dual-pass FHIR HTTP volume on the actual IRIS licence and record latency,
+connection limits, and endpoint behavior. An in-process HNSW index requires rebuild after a
+restart and should not be represented as IRIS-managed HNSW persistence.
+
+## Mandatory before a hospital pilot
+
+1. **Authentication and authorization:** replace persona selection with OIDC/OAuth2 and
+   Practitioner-scoped permission checks. Do not accept posted practitioner strings as proof
+   of identity. Add role/ward audit policies and clinician-amendment concurrency control.
+2. **Transport/deployment:** TLS termination, restricted network binding, security headers,
+   IRIS secrets management, and no demo IRIS superuser credentials in application config.
+3. **Clinical validation:** real Dev/Calibration/Blind-Test performance and error analysis by
+   surgical specialty and grade, especially sparse IVa/IVb/V. Verify the cascade/negation and
+   missing-anesthesia logic against clinician-adjudicated cases.
+4. **FHIR and interoperability verification:** validate the exact profiles/extensions against
+   the target IRIS FHIR R4 version. Add and load-test the production FHIR SQL Builder projection
+   for `/analytics/summary`; do not treat the in-memory repository as durable storage.
+5. **Automated leakage gate:** fail CI when Blind-Test ids appear in prompt examples, fitting
+   inputs, calibration artifacts, rules fixtures, or derived vector indexes.
+6. **Authoritative security/privacy work:** DPIA-equivalent assessment, retention/deletion
+   policy, access logging, applicable clinical-safety and MDR review before diagnostic claims.
+
+Store authentication, security headers, production analytics, DSPy optimization, trained local
+language models, and frontend presentation are deliberately not claimed by this backend PR.

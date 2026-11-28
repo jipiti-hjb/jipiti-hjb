@@ -1,1 +1,172 @@
 # jipiti-hjb
+
+FHIR-native backend for retrospective surgical quality assessment from Czech NIS XML.
+The API grades postoperative complication events using Clavien–Dindo, computes CCI,
+keeps an immutable AI-to-clinician audit trail, and exposes typed contracts for a separate
+frontend implementation.
+
+## Boundaries
+
+- **Source of truth:** IRIS FHIR R4 over HTTP. No custom `Clinical.*` SQL shadow tables.
+- **Security status:** demo practitioner references only, not authentication. This API is not
+  ready for patient data, external exposure, or a hospital pilot without the security follow-up
+  in `docs/IMPLEMENTATION_STATUS.md`.
+- **AI status:** a deterministic local reference extractor and rule engine are runnable. No
+  claim of DSPy prompt optimization, trained model performance, or clinical validity is made.
+  Without a real calibration artifact, assessment requires clinician review instead of
+  pretending to be calibrated.
+- **Zero egress:** the core makes only explicitly configured IRIS FHIR HTTP calls. The optional
+  local E5 embedder uses `local_files_only=True`; it never downloads models implicitly.
+
+See `GLOSSARY.md`, `docs/adr/`, and `docs/IMPLEMENTATION_STATUS.md`.
+
+## Local Docker: IRIS FHIR + API + automatic XML ingestion
+
+Requires Docker with Compose support. Configure the local IRIS credential once, then start the
+complete stack including the idempotent ingestion job:
+
+```bash
+cp .env.example .env
+# Edit .env locally: set JIPITI_IRIS_PASSWORD for the IRIS SuperUser account.
+# The unmodified demo image uses its documented initial local credential.
+docker compose --profile ingest up --build -d
+```
+
+Do not commit `.env` or real credentials. This is a **demo/developer setup**, not a production
+hardened deployment. Ports intentionally avoid the original hackjakbrno Docker stack:
+
+| Service | URL |
+| --- | --- |
+| Backend and interactive docs | http://localhost:8060/docs |
+| Health | http://localhost:8060/health |
+| IRIS FHIR R4 | http://localhost:52774/fhir/r4 |
+| IRIS Management Portal | http://localhost:52774/csp/sys/UtilHome.csp |
+| IRIS SuperServer | localhost:1973 |
+
+Synthetic `data/cases/SYN-DEMO.xml` is ingested automatically on first startup. Add more NIS
+`*_documents_content.xml` or `SYN-*.xml` files to `data/cases/`; they remain read-only inside the
+ingestion container. To process newly added files, run:
+
+```bash
+docker compose --profile ingest up ingest --no-deps
+```
+
+The job skips an already persisted case by default, preserving clinician-owned work across
+restarts. Invalid files are reported individually and a record failure makes the job exit
+non-zero. Existing drafts are recomputed only when explicitly requested with `--force`. IRIS contents live in a dedicated
+named volume, so `docker compose down` does not delete them.
+
+For API + IRIS without ingestion, omit the profile: `docker compose up --build -d`.
+
+## Test
+
+Python 3.11+:
+
+```bash
+python -m venv .venv
+# Windows: .venv\Scripts\activate
+# Unix: source .venv/bin/activate
+pip install -e ".[test]"
+pytest -q
+```
+
+The suite also runs without pytest when runtime dependencies are available:
+
+```bash
+PYTHONPATH=src python -m unittest discover -s tests -t . -v
+```
+
+## Run the API
+
+The default is a non-production in-memory **FHIR resource** repository:
+
+```bash
+python -m jipiti.api
+# http://127.0.0.1:8050/docs
+```
+
+To use IRIS, provide configuration through the environment, never in committed files:
+
+```bash
+export JIPITI_FHIR_URL=http://localhost:52773/fhir/r4
+export JIPITI_FHIR_USER=...
+export JIPITI_FHIR_PASSWORD=...
+python -m jipiti.api
+```
+
+No frontend is included.
+
+## Backend contracts
+
+### Create a preliminary assessment
+
+```http
+POST /api/v1/cases/assess
+Content-Type: application/xml
+X-Case-ID: SYN-DEMO
+
+<PatientDocuments>...</PatientDocuments>
+```
+
+The XML adapter follows the prior project's robust `PatientDocuments`/`Operation`/`Document`
+approach. `X-Case-ID` is an optional explicit pseudonymous case identifier (FHIR-safe characters,
+maximum 64); it is required when the XML itself has no `SYN-XXXX` marker. The ingestion service
+sends it from the source filename and verifies that the API returns the same identity. The response is a `QualityAssessment`: preliminary status, overall grade and candidate
+set, CCI, Czech triage explanation, evidence spans, and individual complication events.
+The transaction stores source `Patient`, `Encounter`, `Procedure`, `DocumentReference`, plus
+`Composition`, metric `Observation`, grade ≥ I `AdverseEvent`, and AI `Provenance` resources.
+
+Source evidence uses the `urn:jipiti:evidence-document` extension on `AdverseEvent`, with the
+real `DocumentReference`, verbatim text, and original character offsets. FHIR R4 restricts
+`AdverseEvent.suspectEntity.instance` to other resource types, so that field is not abused to
+model source documents. This has also been submitted to and accepted by the local IRIS FHIR R4
+endpoint during development.
+
+### Read current assessment or immutable history
+
+```http
+GET /api/v1/cases/{case_id}
+GET /api/v1/cases/{case_id}/history
+```
+
+The current representation is reconstructed from FHIR resources. The history is a FHIR search
+bundle with composition versions, included metrics/events, and provenance records.
+
+### Clinician sign-off
+
+```http
+POST /api/v1/cases/{case_id}/sign-off
+Content-Type: application/json
+
+{
+  "action": "select",
+  "practitioner": "Practitioner/surgeon",
+  "grade": "IIIa",
+  "comment_cs": "Drenáž v lokální anestézii.",
+  "event_grades": {}
+}
+```
+
+Actions are `confirm`, `select`, `correct`, and `amend`.
+
+- `confirm` accepts an unambiguous Green draft.
+- `select` requires a grade in the candidate set; ambiguous independent events may require
+  explicit `event_grades` keyed by event id.
+- `correct` manually resolves Red or changes the grade, requiring `grade`.
+- `amend` revises an already clinician-owned assessment and also requires `grade`.
+
+Each action creates a new version, links `Composition.relatesTo: replaces`, retains the original
+AI draft reference, and adds a clinician `Provenance` record. It never mutates the original
+preliminary Composition or deletes the source adjudication trail.
+
+## Optional local vectors
+
+```bash
+pip install -e ".[vectors]"
+```
+
+`similarity.py` supplies the strict-offline E5 adapter, validated cosine scoring, an exact
+small-cohort index, and an optional derived `hnswlib` index (`M=16`, `efConstruction=200`).
+Indexes are derived accelerators, not a second clinical source of truth. E5 prefixes are
+`query: ` and `passage: `; vectors default to the 384-dimensional
+`intfloat/multilingual-e5-small` model. No cloud embedding provider is configured.
