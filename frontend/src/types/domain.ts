@@ -182,3 +182,51 @@ export interface BackendCaseContextDto {
   operation_titles: string[];
   documents: BackendCaseContextDocumentDto[];
 }
+
+export interface AiReviewFindingDto {
+  finding_id: string;
+  doc_id: string;
+  day_offset: number;
+  quote: string;
+  label: string;
+  proposed_grade: string | null;
+  confidence: number;
+  rationale_cs: string;
+  char_start: number | null;
+  char_end: number | null;
+  grounded: boolean;
+  matched_event_id: string | null;
+}
+
+export interface AiModelReviewResultDto {
+  model: string;
+  source: string;
+  summary_cs: string;
+  findings: AiReviewFindingDto[];
+  rejected_ungrounded: number;
+  duration_ms: number;
+  matched_event_ids: string[];
+  usage?: Record<string, unknown> | null;
+  error: string | null;
+}
+
+export interface AiReviewResponseDto {
+  case_id: string;
+  generated_at: string;
+  provider_configured: boolean;
+  note_cs: string;
+  models: AiModelReviewResultDto[];
+}
+
+export interface AiReviewConfigDto {
+  configured: boolean;
+  default_models: string[];
+  max_models: number;
+  note_cs: string;
+}
+
+export interface AiReviewRequestDto {
+  models: string[];
+  include_baseline: boolean;
+}
+
