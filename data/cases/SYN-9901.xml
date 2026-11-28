@@ -1,0 +1,54 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<PatientDocuments rc="">
+  <Operation op_start="D+0 08:00:00" op_end="D+0 12:30:00" window_start="D-1 08:00:00" window_end="D+30 12:30:00" DTPrijeti="D-1 08:00:00" DTPropusteni="D+2 12:00:00">
+    <REDCap dg="C250" op_date_start="D+0" op_time_start="08:00" op_date_end="D+0" op_time_end="12:30"/>
+    <Document TypDokumentu="OPE.Protokol" Reason="child of hospitalisation" DateStart="D+0 08:00:00" DateEnd="D+0 12:30:00">
+      <Metadata>
+        <Item Key="DGOperacni">C250</Item>
+        <Item Key="DTOperace">D+0 08:00:00</Item>
+        <Item Key="DTOperaceKonec">D+0 12:30:00</Item>
+        <Item Key="DateTimeofDocument">D+0 12:30:00</Item>
+        <Item Key="MimeType">text/html</Item>
+      </Metadata>
+      <Note>decoded utf-8</Note>
+      <Content>                       O P E R A Č N Í   P R O T O K O L
+Příjmení a jméno pacienta      : SYN-9901 [ID]
+              Rodné číslo      : [muž, 62 let]
+Operační diagnóza : C250
+Krev. ztráta: 300 ml
+Operační nález:
+V celkové anestezii horní střední laparotomie.
+Charakter pankreatu: tuhý
+Průměr Wirsungu (mm): 5
+Pancreatoduodenectomia - pylorus preserving.</Content>
+    </Document>
+    <Document TypDokumentu="INP.Epikriza" Reason="child of hospitalisation" DateStart="D+0 08:00:00" DateEnd="D+0 08:00:00">
+      <Metadata>
+        <Item Key="DG">C250</Item>
+        <Item Key="DateTimeofDocument">D+0 08:00:00</Item>
+        <Item Key="MimeType">text/plain</Item>
+      </Metadata>
+      <Note>decoded utf-8</Note>
+      <Content>EPIKRÍZA: D+0
+Přivezen z COS po pylorus šetřící pankreatoduodenektomii.</Content>
+    </Document>
+    <Document TypDokumentu="INP.Epikriza" Reason="child of hospitalisation" DateStart="D+1 08:00:00" DateEnd="D+1 08:00:00">
+      <Metadata>
+        <Item Key="DG">C250</Item>
+        <Item Key="DateTimeofDocument">D+1 08:00:00</Item>
+        <Item Key="MimeType">text/plain</Item>
+      </Metadata>
+      <Note>decoded utf-8</Note>
+      <Content>EPIKRÍZA: Průběh stabilní, pacient afebrilní, břicho měkké, bez peritoneálního dráždění, rána klidná, drény s minimální serózní sekrecí, perorální příjem toleruje dobře, mobilizován.</Content>
+    </Document>
+    <Document TypDokumentu="INP.Epikriza" Reason="child of hospitalisation" DateStart="D+2 08:00:00" DateEnd="D+2 08:00:00">
+      <Metadata>
+        <Item Key="DG">C250</Item>
+        <Item Key="DateTimeofDocument">D+2 08:00:00</Item>
+        <Item Key="MimeType">text/plain</Item>
+      </Metadata>
+      <Note>decoded utf-8</Note>
+      <Content>EPIKRÍZA: Průběh stabilní, pacient afebrilní, břicho měkké, bez peritoneálního dráždění, rána klidná, drény s minimální serózní sekrecí, perorální příjem toleruje dobře, mobilizován.</Content>
+    </Document>
+  </Operation>
+</PatientDocuments>

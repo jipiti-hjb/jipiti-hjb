@@ -57,6 +57,14 @@ services:
       JIPITI_FHIR_PASSWORD: ${JIPITI_IRIS_PASSWORD:?Set JIPITI_IRIS_PASSWORD environment variable}
       JIPITI_HOST: "0.0.0.0"
       JIPITI_PORT: "8050"
+      JIPITI_CORS_ORIGINS: ${JIPITI_CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000,http://localhost:3050,http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,http://127.0.0.1:5174}
+      JIPITI_VECTOR_ENABLED: "1"
+      IRIS_HOST: iris-fhir
+      IRIS_PORT: "1972"
+      IRIS_NAMESPACE: FHIRSERVER
+      IRIS_USERNAME: ${JIPITI_FHIR_USER:-SuperUser}
+      IRIS_PASSWORD: ${JIPITI_IRIS_PASSWORD:?Set JIPITI_IRIS_PASSWORD environment variable}
+      FASTEMBED_CACHE_PATH: /app/models/fastembed
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8050/health', timeout=3).read()"]
       interval: 5s
@@ -70,12 +78,27 @@ services:
     profiles: ["ingest"]
     container_name: jipiti-ingest
     image: jipiti-backend:latest
-    command: ["python", "scripts/ingest_directory.py", "/data/cases"]
+    command:
+      - sh
+      - -c
+      - |
+        python scripts/ingest_directory.py /data/cases &&
+        python scripts/backfill_vectors.py --fhir-url http://iris-fhir:52773/fhir/r4
     depends_on:
       backend:
         condition: service_healthy
     environment:
       JIPITI_API_URL: http://backend:8050
+      JIPITI_FHIR_URL: http://iris-fhir:52773/fhir/r4
+      JIPITI_FHIR_USER: ${JIPITI_FHIR_USER:-SuperUser}
+      JIPITI_FHIR_PASSWORD: ${JIPITI_IRIS_PASSWORD:?Set JIPITI_IRIS_PASSWORD environment variable}
+      IRIS_HOST: iris-fhir
+      IRIS_PORT: "1972"
+      IRIS_NAMESPACE: FHIRSERVER
+      IRIS_USERNAME: ${JIPITI_FHIR_USER:-SuperUser}
+      IRIS_PASSWORD: ${JIPITI_IRIS_PASSWORD:?Set JIPITI_IRIS_PASSWORD environment variable}
+      FASTEMBED_CACHE_PATH: /app/models/fastembed
+      JIPITI_MODEL_CACHE: /app/models/fastembed
     volumes:
       - ./data/cases:/data/cases:ro
     networks:

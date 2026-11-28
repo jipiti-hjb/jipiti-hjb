@@ -2,16 +2,41 @@
 
 from __future__ import annotations
 from contextlib import asynccontextmanager
+import logging
 import os
 import re
 from typing import Any, Callable
 
 import httpx
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Query, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from .service import AssessmentService, ClinicianSignOff, revise_assessment
 from .store import AssessmentRepository, InMemoryFhirRepository, IrisFhirRepository
+from .vector_service import CaseVectorService
+
+logger = logging.getLogger(__name__)
+
+
+def _default_vector_service() -> CaseVectorService | None:
+    if os.getenv("JIPITI_VECTOR_ENABLED", "").strip() not in {"1", "true", "yes"}:
+        return None
+    from .similarity import LocalE5Embedder
+    from .vector_store import IrisVectorStore, IrisVectorConfig
+    config = IrisVectorConfig(
+        host=os.getenv("IRIS_HOST", "localhost"),
+        port=int(os.getenv("IRIS_PORT", "1972")),
+        namespace=os.getenv("IRIS_NAMESPACE", "FHIRSERVER"),
+        username=os.getenv("IRIS_USERNAME", os.getenv("JIPITI_FHIR_USER", "SuperUser")),
+        password=os.getenv("IRIS_PASSWORD", os.getenv("JIPITI_FHIR_PASSWORD", "")),
+    )
+    store = IrisVectorStore(config)
+    store.ensure_schema()
+    return CaseVectorService(
+        embedder=LocalE5Embedder(cache_dir=os.getenv("FASTEMBED_CACHE_PATH")),
+        store=store,
+    )
 
 
 def _default_repository() -> tuple[AssessmentRepository, httpx.Client | None]:
@@ -26,10 +51,12 @@ def _default_repository() -> tuple[AssessmentRepository, httpx.Client | None]:
     return IrisFhirRepository(client), client
 
 
-def create_app(*, repository: AssessmentRepository | None = None, parser: Callable[..., Any] | None = None) -> FastAPI:
+def create_app(*, repository: AssessmentRepository | None = None, parser: Callable[..., Any] | None = None, vector_service: CaseVectorService | None = None) -> FastAPI:
     client = None
     if repository is None:
         repository, client = _default_repository()
+    if vector_service is None:
+        vector_service = _default_vector_service()
     parse_fn = parser
 
     @asynccontextmanager
@@ -45,6 +72,19 @@ def create_app(*, repository: AssessmentRepository | None = None, parser: Callab
         lifespan=lifespan,
     )
     application.state.repository = repository
+    application.state.vector_service = vector_service
+    origins = [
+        origin.strip()
+        for origin in os.getenv("JIPITI_CORS_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000,http://localhost:3050,http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,http://127.0.0.1:5174").split(",")
+        if origin.strip()
+    ]
+    application.add_middleware(
+        CORSMiddleware,
+        allow_origins=origins,
+        allow_credentials=False,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
 
     @application.exception_handler(LookupError)
     async def missing(_request, error):
@@ -56,11 +96,17 @@ def create_app(*, repository: AssessmentRepository | None = None, parser: Callab
 
     @application.get("/health")
     def health():
-        service = AssessmentService()
+        vector_status: dict[str, Any] = {"enabled": vector_service is not None}
+        if vector_service is not None:
+            try:
+                vector_status["indexed_cases"] = vector_service.count()
+            except Exception as error:  # health must report, not crash
+                vector_status["error"] = str(error)
         return {
             "status": "ok", "repository": type(repository).__name__,
             "extraction": "deterministic-local-reference", "calibration": "not-configured",
             "persistence": "FHIR R4 resources" if isinstance(repository, IrisFhirRepository) else "in-memory FHIR resources (non-production)",
+            "vectors": vector_status,
         }
 
     @application.post("/api/v1/cases/assess")
@@ -78,6 +124,11 @@ def create_app(*, repository: AssessmentRepository | None = None, parser: Callab
         case = parse_fn(payload, case_id=case_id) if case_id else parse_fn(payload)
         assessment = AssessmentService().assess(case)
         repository.save_assessment(case, assessment)
+        if vector_service is not None:
+            try:
+                vector_service.index_case(case, assessment)
+            except Exception as error:
+                logger.warning("Derived vector indexing failed for %s: %s", case.episode_id, error)
         return assessment
 
     @application.get("/api/v1/cases/{case_id}")
@@ -88,11 +139,22 @@ def create_app(*, repository: AssessmentRepository | None = None, parser: Callab
     def history(case_id: str):
         return repository.history(case_id)
 
+    @application.get("/api/v1/cases/{case_id}/similar")
+    def similar(case_id: str, k: int = Query(default=5, ge=1, le=50)):
+        if vector_service is None:
+            return JSONResponse(status_code=503, content={"detail": "IRIS vector cache is not configured."})
+        return {"case_id": case_id, "k": k, "items": vector_service.similar(case_id, k)}
+
     @application.post("/api/v1/cases/{case_id}/sign-off")
     def signoff(case_id: str, decision: ClinicianSignOff):
         previous = repository.get_assessment(case_id)
         revised = revise_assessment(previous, decision)
         repository.save_assessment(None, revised)
+        if vector_service is not None and hasattr(vector_service, "update_metadata"):
+            try:
+                vector_service.update_metadata(case_id, revised.grade.value, revised.cci)
+            except Exception as error:
+                logger.warning("Derived vector metadata refresh failed for %s: %s", case_id, error)
         return revised
 
     return application

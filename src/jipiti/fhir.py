@@ -171,15 +171,17 @@ def build_assessment_resources(assessment: QualityAssessment) -> list[dict[str, 
         })
     comp["section"] = [
         {"title": "Quality metrics and triage", "entry": [{"reference": f"Observation/{obs['id']}"} for obs in metrics]},
-        {"title": "Complication events", "entry": [{"reference": f"AdverseEvent/{event['id']}"} for event in aevents]},
     ]
+    if aevents:
+        comp["section"].append({"title": "Complication events", "entry": [{"reference": f"AdverseEvent/{event['id']}"} for event in aevents]})
     provenance = {
         "resourceType": "Provenance", "id": resource_id(comp_id, "provenance"),
         "target": [{"reference": f"{r['resourceType']}/{r['id']}"} for r in [comp, *metrics, *aevents]],
         "recorded": utc_now(), "activity": coding("clinician-attestation" if status != "preliminary" else "ai-assessment"),
         "agent": [{"type": coding("author"), "who": {"reference": assessment.signed_by or "Device/cdc-ai-pipeline"}}],
-        "entity": [{"role": "source", "what": {"reference": f"DocumentReference/{doc_id}"}} for doc_id in sorted(evidence_docs)],
     }
+    if evidence_docs:
+        provenance["entity"] = [{"role": "source", "what": {"reference": f"DocumentReference/{doc_id}"}} for doc_id in sorted(evidence_docs)]
     return [*device, comp, *metrics, *aevents, provenance]
 
 

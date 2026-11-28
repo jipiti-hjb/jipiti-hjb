@@ -61,6 +61,10 @@ class FhirAssessmentTests(unittest.TestCase):
         })
         resources = build_assessment_resources(assessment)
         self.assertNotIn("AdverseEvent", {resource["resourceType"] for resource in resources})
+        composition = next(resource for resource in resources if resource["resourceType"] == "Composition")
+        self.assertTrue(all(section.get("entry") for section in composition["section"]))
+        provenance = next(resource for resource in resources if resource["resourceType"] == "Provenance")
+        self.assertNotIn("entity", provenance)
 
     def test_bundle_has_r4b_structural_shape(self):
         from fhir.resources.R4B.bundle import Bundle

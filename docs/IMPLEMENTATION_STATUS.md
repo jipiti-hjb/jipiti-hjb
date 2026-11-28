@@ -18,8 +18,10 @@ mechanisms from capabilities that require clinical data, trained artifacts, or e
 - Reconstruction of the current assessment from FHIR itself (including evidence and procedure
   metadata) for sign-off. The in-memory test repository likewise stores FHIR resources, not a
   parallel clinical object model.
-- Typed FastAPI endpoints for assessment, current state, history, and clinician sign-off.
-- Strict-offline local E5 boundaries and derived exact/optional-HNSW similarity index.
+- Typed FastAPI endpoints for assessment, current state, history, clinician sign-off, and
+  case-to-case vector similarity.
+- Strict-offline local E5 embeddings with an IRIS-managed, derived HNSW vector cache populated
+  automatically after ingestion and rebuildable from canonical FHIR documents.
 
 ## Contract for future backend work
 
@@ -36,11 +38,11 @@ pass agreement, grounded evidence, and deterministic safety-net agreement before
 permitted. Validate Red-rate and final clinician workload on the calibration cohort before
 deploying any green threshold.
 
-Similarity vectors and HNSW indexes are derived from canonical FHIR state. They must not become
-a separate clinical source of truth. Before choosing production persistence/index rebuild
-semantics, load-test dual-pass FHIR HTTP volume on the actual IRIS licence and record latency,
-connection limits, and endpoint behavior. An in-process HNSW index requires rebuild after a
-restart and should not be represented as IRIS-managed HNSW persistence.
+The `Jipiti.VectorCache` HNSW cache is derived from canonical FHIR DocumentReference state and
+is never a separate clinical source of truth. It stores no raw clinical document text. A
+backfill is idempotent and can rebuild the cache after model or index changes. Production-like
+volume testing and explicit model-version migration still need to run on the target IRIS
+Community/Enterprise configuration.
 
 ## Mandatory before a hospital pilot
 
