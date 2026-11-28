@@ -1,0 +1,54 @@
+import unittest
+from types import SimpleNamespace
+
+from fastapi.testclient import TestClient
+
+from jipiti.api import create_app
+from jipiti.store import InMemoryFhirRepository
+from tests.test_extraction import Document
+from tests.test_fhir import draft
+
+
+class ApiTests(unittest.TestCase):
+    def setUp(self):
+        self.repo = InMemoryFhirRepository()
+        parsed = SimpleNamespace(
+            episode_id="CASE-001", sex="žena", age=64, diagnosis_code="C250",
+            admit_day=-1, discharge_day=6, operation_titles=["PD"],
+            documents=[Document("D5", "INP.Epikriza", 5, "Revize v celkové anestézii.")],
+        )
+        self.client = TestClient(create_app(repository=self.repo, parser=lambda xml: parsed))
+
+    def test_xml_assessment_and_audit_history_are_available_to_frontend(self):
+        response = self.client.post("/api/v1/cases/assess", content=b"<PatientDocuments />", headers={"Content-Type": "application/xml"})
+        self.assertEqual(response.status_code, 200, response.text)
+        body = response.json()
+        self.assertEqual(body["status"], "preliminary")
+        self.assertEqual(body["grade"], "IIIb")
+        self.assertEqual(body["traffic_light"], "Red")
+        self.assertEqual(self.client.get("/api/v1/cases/CASE-001").json()["assessment_id"], "CASE-001-qa-v1-preliminary")
+
+        history = self.client.get("/api/v1/cases/CASE-001/history").json()
+        self.assertEqual(history["resourceType"], "Bundle")
+        resource_types = {entry["resource"]["resourceType"] for entry in history["entry"]}
+        self.assertIn("Composition", resource_types)
+        self.assertIn("Provenance", resource_types)
+
+    def test_signoff_response_is_owned_by_clinician(self):
+        self.repo.save_assessment(None, draft())
+        response = self.client.post("/api/v1/cases/CASE-001/sign-off", json={
+            "action": "correct", "practitioner": "Practitioner/surgeon",
+            "grade": "IIIa", "comment_cs": "Odborná kontrola dokumentace.",
+        })
+        self.assertEqual(response.status_code, 200, response.text)
+        body = response.json()
+        self.assertEqual(body["version"], 2)
+        self.assertEqual(body["signed_by"], "Practitioner/surgeon")
+        self.assertEqual(self.repo.get_assessment("CASE-001").status, "final")
+
+    def test_unowned_missing_case_is_404(self):
+        self.assertEqual(self.client.get("/api/v1/cases/UNKNOWN").status_code, 404)
+
+
+if __name__ == "__main__":
+    unittest.main()
