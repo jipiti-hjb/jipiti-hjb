@@ -38,8 +38,8 @@ JIPITI_IRIS_PASSWORD=<local IRIS password>
 
 `.env` is ignored by Git. Do not commit or share it.
 
-Optional: if the frontend does not run on `localhost:3000`, `localhost:3050`, or
-`localhost:5173`, add its exact origin before starting:
+Optional: if the frontend does not run on `localhost:3000`, `localhost:3050`, `localhost:5173`, or
+`localhost:5174`, add its exact origin before starting:
 
 ```dotenv
 JIPITI_CORS_ORIGINS=http://localhost:4000
@@ -60,7 +60,7 @@ offline embedding model and can take several minutes.
 Check services:
 
 ```bash
-docker compose ps
+docker compose ps -a
 ```
 
 Expected:

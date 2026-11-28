@@ -78,7 +78,7 @@ def run_backfill(
         or fhir_password
     )
     model_name = model_name or os.getenv("JIPITI_VECTOR_MODEL", "intfloat/multilingual-e5-small")
-    model_cache = model_cache or os.getenv("JIPITI_MODEL_CACHE")
+    model_cache = model_cache or os.getenv("JIPITI_MODEL_CACHE") or os.getenv("FASTEMBED_CACHE_PATH")
 
     # 1. Initialize VectorSink
     if store_factory is None or config_factory is None:

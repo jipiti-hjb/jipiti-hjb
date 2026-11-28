@@ -423,6 +423,17 @@ class IrisVectorStore:
                 val = row[0]
             return int(val or 0)
 
+    def update_metadata(self, case_id: str, grade: str | CDGrade, cci: float) -> None:
+        valid_cid = _validate_case_id(case_id)
+        grade_str = _validate_grade(grade)
+        cci_val = _validate_cci(cci)
+        updated_at = datetime.now(timezone.utc).isoformat()
+        with self.connection() as cursor:
+            cursor.execute(
+                "UPDATE Jipiti.VectorCache SET Grade = ?, CCIScore = ?, UpdatedAt = ? WHERE CaseID = ?",
+                [grade_str, cci_val, updated_at, valid_cid],
+            )
+
     def delete(self, case_id: str) -> bool:
         """Delete a vector cache record by case_id."""
         valid_cid = _validate_case_id(case_id)

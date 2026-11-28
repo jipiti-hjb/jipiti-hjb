@@ -153,6 +153,14 @@ class FakeIrisDB:
             }
             return [], 1
 
+        if upper_sql.startswith("UPDATE JIPITI.VECTORCACHE"):
+            grade, cci, updated_at, cid = params
+            if cid in self.records:
+                self.records[cid]["Grade"] = grade
+                self.records[cid]["CCIScore"] = float(cci)
+                self.records[cid]["UpdatedAt"] = updated_at
+            return [], 1
+
         if upper_sql.startswith("SELECT COUNT(*) FROM JIPITI.VECTORCACHE"):
             return [(len(self.records),)], 1
 
@@ -482,6 +490,16 @@ class TestSearchAndNearest(unittest.TestCase):
         matches = self.store.nearest("C-01", k=5)
         self.assertEqual(len(matches), 1)
         self.assertEqual(matches[0].case_id, "C-03")
+
+    def test_signoff_metadata_update_preserves_vector(self):
+        before = list(self.db.records["C-02"]["Embedding"])
+        self.store.update_metadata("C-02", "IIIa", 26.2)
+
+        record = self.db.records["C-02"]
+        self.assertEqual(record["Grade"], "IIIa")
+        self.assertEqual(record["CCIScore"], 26.2)
+        self.assertEqual(record["Embedding"], before)
+        self.assertTrue(any(q[0].upper().startswith("UPDATE JIPITI.VECTORCACHE") for q in self.db.queries))
 
 
 class TestAliasIrisVectorCache(unittest.TestCase):

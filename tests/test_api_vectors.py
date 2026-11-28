@@ -12,9 +12,16 @@ class FakeVectors:
     def __init__(self):
         self.indexed = []
         self.calls = []
+        self.updated = []
+        self.index_fail = False
 
     def index_case(self, case, assessment):
+        if self.index_fail:
+            raise RuntimeError("vector cache unavailable")
         self.indexed.append((case.episode_id, assessment.grade.value))
+
+    def update_metadata(self, case_id, grade, cci):
+        self.updated.append((case_id, grade, cci))
 
     def similar(self, case_id, k=5):
         self.calls.append((case_id, k))
@@ -54,15 +61,36 @@ class ApiVectorTests(unittest.TestCase):
         client = TestClient(create_app(repository=InMemoryFhirRepository(), vector_service=None))
         self.assertEqual(client.get("/api/v1/cases/CASE-001/similar").status_code, 503)
 
-    def test_browser_preflight_is_allowed_for_local_frontend(self):
-        response = self.client.options("/api/v1/cases/assess", headers={
-            "Origin": "http://localhost:3000",
-            "Access-Control-Request-Method": "POST",
-            "Access-Control-Request-Headers": "content-type,x-case-id",
+    def test_vector_failure_does_not_abort_saved_clinical_assessment(self):
+        self.vectors.index_fail = True
+        response = self.client.post(
+            "/api/v1/cases/assess", content=b"<PatientDocuments />",
+            headers={"Content-Type": "application/xml"},
+        )
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(response.json()["case_id"], "CASE-001")
+
+    def test_signoff_refreshes_derived_vector_metadata(self):
+        self.client.post(
+            "/api/v1/cases/assess", content=b"<PatientDocuments />",
+            headers={"Content-Type": "application/xml"},
+        )
+        response = self.client.post("/api/v1/cases/CASE-001/sign-off", json={
+            "action": "correct", "practitioner": "Practitioner/surgeon", "grade": "IIIa"
         })
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.headers["access-control-allow-origin"], "http://localhost:3000")
-        self.assertIn("x-case-id", response.headers["access-control-allow-headers"].lower())
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(self.vectors.updated, [("CASE-001", "IIIa", response.json()["cci"])])
+
+    def test_browser_preflight_is_allowed_for_local_frontend(self):
+        for origin in ("http://localhost:3000", "http://localhost:5174"):
+            response = self.client.options("/api/v1/cases/assess", headers={
+                "Origin": origin,
+                "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "content-type,x-case-id",
+            })
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.headers["access-control-allow-origin"], origin)
+            self.assertIn("x-case-id", response.headers["access-control-allow-headers"].lower())
 
 
 if __name__ == "__main__":

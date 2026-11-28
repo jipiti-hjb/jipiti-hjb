@@ -57,7 +57,7 @@ services:
       JIPITI_FHIR_PASSWORD: ${JIPITI_IRIS_PASSWORD:?Set JIPITI_IRIS_PASSWORD environment variable}
       JIPITI_HOST: "0.0.0.0"
       JIPITI_PORT: "8050"
-      JIPITI_CORS_ORIGINS: ${JIPITI_CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000,http://localhost:3050,http://localhost:5173,http://127.0.0.1:5173}
+      JIPITI_CORS_ORIGINS: ${JIPITI_CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000,http://localhost:3050,http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,http://127.0.0.1:5174}
       JIPITI_VECTOR_ENABLED: "1"
       IRIS_HOST: iris-fhir
       IRIS_PORT: "1972"
