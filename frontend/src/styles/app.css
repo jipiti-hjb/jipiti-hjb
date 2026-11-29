@@ -769,17 +769,15 @@ th[aria-sort='ascending'] .worklist-sort__icon {
   align-items: baseline;
   gap: 6px;
   margin: 0;
-  color: var(--gov-text-sec);
-  font-size: 12px;
+  color: var(--gov-text);
+  font-size: 17px;
+  font-weight: 600;
   white-space: nowrap;
 }
 
 .findings-rail__score strong {
   color: var(--gov-primary-900);
-  font-family: var(--font-grade);
-  font-size: 20px;
-  font-weight: 700;
-  line-height: 1;
+  font: inherit;
 }
 
 .findings-progress {
