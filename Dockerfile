@@ -10,6 +10,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 COPY pyproject.toml /app/
 COPY src /app/src
 COPY scripts /app/scripts
+COPY data/split_manifest.json /app/data/split_manifest.json
 
 RUN pip install --no-cache-dir ".[agent,iris]"
 
@@ -29,7 +30,8 @@ RUN chown -R 10001:10001 /app/models
 ENV HF_HUB_OFFLINE=1 \
     TRANSFORMERS_OFFLINE=1 \
     FASTEMBED_CACHE_PATH=/app/models/fastembed \
-    HF_HOME=/app/models/huggingface
+    HF_HOME=/app/models/huggingface \
+    JIPITI_SPLIT_MANIFEST=/app/data/split_manifest.json
 
 USER 10001
 

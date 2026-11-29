@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import inspect
 from datetime import UTC, datetime
 from typing import Any, Literal
 
@@ -91,7 +92,14 @@ class AssessmentService:
         documents = citable_documents(case.documents)
         if not documents:
             raise ValueError("Případ neobsahuje žádné použitelné dokumenty.")
-        analysis = self.decision_model.analyze(documents)
+        analyze_fn: Any = self.decision_model.analyze
+        params = inspect.signature(analyze_fn).parameters
+        accepts_case_id = "case_id" in params or any(
+            param.kind == inspect.Parameter.VAR_KEYWORD for param in params.values()
+        )
+        analysis = (
+            analyze_fn(documents, case_id=case.episode_id) if accepts_case_id else analyze_fn(documents)
+        )
         events = analysis.events
         structural = structural_grade(documents)
         reconciled = reconcile(analysis=analysis, structural=structural)
@@ -120,12 +128,25 @@ class AssessmentService:
                 "Kalibrovaný model není nastaven; automatické potvrzení je bezpečně zakázáno. "
                 "Vyžadována klinická kontrola."
             )
+        if analysis.rag_precedents:
+            rag_summary = ", ".join(
+                f"{p.case_id}: {p.clinician_grade or p.decision} ({p.similarity:.2f})"
+                for p in analysis.rag_precedents[:3]
+            )
+            explanation.append(
+                f"RAG kontext (IRIS): využity podobné lékařem ověřené případy ({rag_summary})."
+            )
         why = (
             " ".join(f"{event.event_id}: {event.assessment.why}" for event in events)
             or "Bez pooperační komplikace."
         )
-        why = why[:7500]
-        explanation.append(why)
+        max_explanation_chars = 8000
+        prefix = " ".join(explanation)[:max_explanation_chars]
+        remaining = max_explanation_chars - len(prefix) - (1 if prefix else 0)
+        if remaining > 0:
+            explanation_cs = f"{prefix} {why[:remaining]}" if prefix else why[:remaining]
+        else:
+            explanation_cs = prefix
         draft_key = hashlib.sha256(analysis.model_dump_json().encode("utf-8")).hexdigest()[:8]
         try:
             return QualityAssessment(
@@ -133,7 +154,7 @@ class AssessmentService:
                 case_id=case.episode_id,
                 status="preliminary",
                 traffic_light=reconciled.traffic_light,
-                explanation_cs=" ".join(explanation),
+                explanation_cs=explanation_cs,
                 grade=reconciled.grade,
                 candidate_set=reconciled.candidates,
                 cci=cci(reconciled.resolved_grades) if reconciled.resolved_grades else None,
@@ -142,6 +163,7 @@ class AssessmentService:
                 missing_information=list(reconciled.missing_information),
                 structural_check=reconciled.structural_check,
                 provenance=self.decision_model.descriptor,
+                rag_precedents=list(analysis.rag_precedents),
             )
         except ValidationError as error:
             raise DecisionModelError("Model output could not form a valid Quality Assessment.") from error

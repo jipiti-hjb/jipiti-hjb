@@ -370,3 +370,24 @@ The vector cache deliberately stores only the vector, case identifier, grade, CC
 digest, and timestamp—not a second copy of clinical documents. `GET /health` reports whether the
 cache is enabled and how many cases are indexed. There is no cloud embedding provider: the model
 is cached into the backend image at build time and inference is forced offline at runtime.
+
+## Automatic clinician feedback RAG loop
+
+When IRIS vector search is enabled (`JIPITI_VECTOR_ENABLED=1`, and `JIPITI_RAG_ENABLED` is not
+explicitly set to `0`), the backend maintains a second derived, rebuildable IRIS HNSW table
+(`Jipiti.FeedbackRagCache`, `FeedbackRagHNSWIdx`, cosine distance, `M=16`, `efConstruction=200`)
+for clinician-verified precedents:
+
+- **Indexing on sign-off:** every `POST /api/v1/cases/{case_id}/sign-off` (both approvals and
+  disagreements/overrides) stays canonical in FHIR R4 and is automatically indexed into
+  `Jipiti.FeedbackRagCache` without blocking sign-off on vector store failures.
+- **Stage 2 retrieval:** Stage 1 finding extraction stays unchanged. Before Stage 2 classifies each
+  complication event, the pipeline queries `Jipiti.FeedbackRagCache` (excluding the current
+  `case_id`, zero-event `CASE` records, and `BLIND` split entries by default via
+  `JIPITI_RAG_EXCLUDE_BLIND=1` and `JIPITI_SPLIT_MANIFEST`) and passes matching clinician-verified
+  cases in `similar_clinician_verified_cases`. Retrieved precedents are returned on
+  `QualityAssessment.rag_precedents` and summarized in `explanation_cs`.
+- **Inspection & rebuild:** `GET /health` reports `feedback_rag` status and indexed count,
+  `GET /api/v1/rag/feedback` lists indexed precedents, and
+  `python scripts/backfill_vectors.py --include-feedback [--split-manifest ...]` rebuilds
+  `Jipiti.FeedbackRagCache` from canonical `final` and `amended` FHIR `Composition` resources.

@@ -78,6 +78,7 @@ services:
       IRIS_USERNAME: ${JIPITI_FHIR_USER:-SuperUser}
       IRIS_PASSWORD: ${JIPITI_IRIS_PASSWORD:?Set JIPITI_IRIS_PASSWORD environment variable}
       FASTEMBED_CACHE_PATH: /app/models/fastembed
+      JIPITI_SPLIT_MANIFEST: /app/data/split_manifest.json
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8050/health', timeout=3).read()"]
       interval: 5s
@@ -111,6 +112,7 @@ services:
       IRIS_USERNAME: ${JIPITI_FHIR_USER:-SuperUser}
       IRIS_PASSWORD: ${JIPITI_IRIS_PASSWORD:?Set JIPITI_IRIS_PASSWORD environment variable}
       FASTEMBED_CACHE_PATH: /app/models/fastembed
+      JIPITI_SPLIT_MANIFEST: /app/data/split_manifest.json
       JIPITI_MODEL_CACHE: /app/models/fastembed
     volumes:
       - ./data/cases:/data/cases:ro
