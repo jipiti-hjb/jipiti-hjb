@@ -11,27 +11,30 @@ from pydantic import BaseModel, Field, ValidationError, field_validator, model_v
 from .decision import DecisionModel, DecisionModelError, DecisionModelUnavailable
 from .grading import cci
 from .models import (
+    AssessmentStatus,
     CDGrade,
-    FindingKind,
-    FindingReview,
-    FindingReviewDecision,
-    FindingTriage,
+    EventReview,
+    EventReviewDecision,
     QualityAssessment,
+    event_needs_review,
+    grade_rank,
+    has_ungrounded_evidence,
+    overall_grade,
     validate_fhir_id,
 )
 
 
-class FindingReviewInput(BaseModel):
-    """The clinician's decision for one finding, before the service stamps identity and time."""
+class EventReviewInput(BaseModel):
+    """The clinician's decision for one event, before the service stamps identity and time."""
 
-    finding_id: str = Field(min_length=1, max_length=64)
-    decision: FindingReviewDecision
+    event_id: str = Field(min_length=1, max_length=64)
+    decision: EventReviewDecision
     comment: str = Field(default="", max_length=4000)
 
-    @field_validator("finding_id")
+    @field_validator("event_id")
     @classmethod
-    def safe_finding_id(cls, value: str) -> str:
-        return validate_fhir_id(value, field="finding_id")
+    def safe_event_id(cls, value: str) -> str:
+        return validate_fhir_id(value, field="event_id")
 
     @field_validator("comment")
     @classmethod
@@ -39,8 +42,8 @@ class FindingReviewInput(BaseModel):
         return value.strip()
 
     @model_validator(mode="after")
-    def decision_needs_a_reason(self) -> FindingReviewInput:
-        if self.decision != FindingReviewDecision.CONFIRMED and not self.comment:
+    def decision_needs_a_reason(self) -> EventReviewInput:
+        if self.decision != EventReviewDecision.CONFIRMED and not self.comment:
             raise ValueError("dismissed and needs_information reviews require a comment")
         return self
 
@@ -50,7 +53,7 @@ class ClinicianSignOff(BaseModel):
     practitioner: str = Field(pattern=r"^Practitioner/[A-Za-z0-9][A-Za-z0-9.-]{0,63}$")
     grade: CDGrade | None = None
     comment_cs: str = Field(default="", max_length=4000)
-    finding_reviews: list[FindingReviewInput] = Field(default_factory=list)
+    event_reviews: list[EventReviewInput] = Field(default_factory=list)
 
     @field_validator("practitioner")
     @classmethod
@@ -60,7 +63,9 @@ class ClinicianSignOff(BaseModel):
         return f"{prefix}/{identifier}"
 
 
-def assessment_id(case_id: str, version: int, status: str, *, draft_key: str | None = None) -> str:
+def assessment_id(
+    case_id: str, version: int, status: AssessmentStatus, *, draft_key: str | None = None
+) -> str:
     """Build a FHIR-safe id that stays within the 64-character resource limit."""
     suffix = f"-qa-{draft_key}-{status}" if draft_key else f"-qa-v{version}-{status}"
     prefix = case_id
@@ -90,21 +95,38 @@ class AssessmentService:
         if not documents:
             raise ValueError("Případ neobsahuje žádné použitelné dokumenty.")
         analysis = self.decision_model.analyze(documents)
-        verdict = analysis.assessment
-        candidates = tuple(verdict.candidate_grades) or (
-            (verdict.grade,) if verdict.grade is not None else ()
+        events = analysis.events
+        case_grade = overall_grade(events)
+        missing = sorted({item for event in events for item in event.assessment.missing_information})
+        resolved_grades = [event.assessment.grade for event in events if event.assessment.grade]
+        # Candidate set: union of per-event candidate sets when any event is ambiguous.
+        ambiguous = any(
+            event.assessment.grade is None or len(event.assessment.candidate_grades) > 1 for event in events
         )
-        if verdict.grade is None and not candidates:
-            raise ValueError("Rozhodovací model nevrátil stupeň ani kandidátní množinu.")
-        ambiguous = len(candidates) > 1 or verdict.grade is None or bool(verdict.missing_information)
-        traffic = "Yellow" if ambiguous else "Red"
-        ungrounded = any(not span.grounded for finding in analysis.findings for span in finding.evidence)
+        if ambiguous:
+            candidates = tuple(
+                sorted(
+                    {c for event in events for c in event.assessment.candidate_grades},
+                    key=grade_rank,
+                )
+            )
+        else:
+            candidates = (case_grade,)
+        unresolved = any(event.assessment.grade is None for event in events)
+        traffic = "Yellow" if ambiguous or missing else "Red"
+        ungrounded = has_ungrounded_evidence(analysis.findings)
         # Put hard warnings first so a very long model rationale cannot truncate them.
         explanation = []
-        if verdict.missing_information:
-            explanation.append("Chybí: " + "; ".join(verdict.missing_information))
+        if missing:
+            explanation.append("Chybí: " + "; ".join(missing))
         if ungrounded:
             explanation.append("Některé citace nebylo možné ověřit; zjištění jsou označena jako neukotvená.")
+        if len(events) > 1:
+            summary = "; ".join(
+                f"{event.event_id}={event.assessment.grade.value if event.assessment.grade else '?'}"
+                for event in events
+            )
+            explanation.append(f"Eventy: {summary}. Celkový stupeň je maximum přes eventy.")
         if traffic == "Yellow":
             explanation.append(
                 "Vyberte jednu z kandidátních hodnot po doplnění chybějícího klinického rozlišovacího údaje."
@@ -114,7 +136,12 @@ class AssessmentService:
                 "Kalibrovaný model není nastaven; automatické potvrzení je bezpečně zakázáno. "
                 "Vyžadována klinická kontrola."
             )
-        explanation.append(verdict.why[:6000])
+        why = (
+            " ".join(f"{event.event_id}: {event.assessment.why}" for event in events)
+            or "Bez pooperační komplikace."
+        )
+        why = why[:7500]
+        explanation.append(why)
         draft_key = hashlib.sha256(analysis.model_dump_json().encode("utf-8")).hexdigest()[:8]
         try:
             return QualityAssessment(
@@ -123,12 +150,12 @@ class AssessmentService:
                 status="preliminary",
                 traffic_light=traffic,
                 explanation_cs=" ".join(explanation),
-                grade=verdict.grade,
+                grade=case_grade if not unresolved else None,
                 candidate_set=candidates,
-                cci=cci([verdict.grade]) if verdict.grade is not None else None,
+                cci=cci(resolved_grades) if resolved_grades else None,
                 findings=analysis.findings,
-                why=verdict.why,
-                missing_information=verdict.missing_information,
+                events=events,
+                missing_information=missing,
             )
         except ValidationError as error:
             raise DecisionModelError("Model output could not form a valid Quality Assessment.") from error
@@ -150,35 +177,39 @@ def revise_assessment(previous: QualityAssessment, signoff: ClinicianSignOff) ->
     if previous.ungrounded_evidence and not signoff.comment_cs.strip():
         raise ValueError("Neukotvené citace vyžadují při převzetí klinický komentář.")
 
-    findings_by_id = {finding.finding_id: finding for finding in previous.findings}
-    input_ids = [review.finding_id for review in signoff.finding_reviews]
+    known_events = {event.event_id: event for event in previous.events}
+    input_ids = [review.event_id for review in signoff.event_reviews]
     if len(input_ids) != len(set(input_ids)):
-        raise ValueError("Každé zjištění lze zkontrolovat jen jednou.")
-    unknown = sorted(set(input_ids) - set(findings_by_id))
+        raise ValueError("Každou událost lze zkontrolovat jen jednou.")
+    unknown = sorted(set(input_ids) - set(known_events))
     if unknown:
-        raise ValueError(f"Kontrola odkazuje na neznámá zjištění: {', '.join(unknown)}.")
+        raise ValueError(f"Kontrola odkazuje na neznámé události: {', '.join(unknown)}.")
 
-    reviews = {review.finding_id: review for review in previous.finding_reviews}
+    reviews = {review.event_id: review for review in previous.event_reviews}
     reviewed_at = datetime.now(UTC)
-    for review in signoff.finding_reviews:
-        reviews[review.finding_id] = FindingReview(
-            finding_id=review.finding_id,
+    for review in signoff.event_reviews:
+        reviews[review.event_id] = EventReview(
+            event_id=review.event_id,
             decision=review.decision,
             comment=review.comment,
             practitioner=signoff.practitioner,
             reviewed_at=reviewed_at,
         )
     missing_reviews = sorted(
-        finding.finding_id
-        for finding in previous.findings
-        if finding.triage == FindingTriage.YELLOW
-        and finding.kind != FindingKind.CONTEXT
-        and finding.finding_id not in reviews
+        event.event_id
+        for event in previous.events
+        if event_needs_review(event) and event.event_id not in reviews
     )
     if missing_reviews:
-        raise ValueError("Nejistá zjištění vyžadují rozhodnutí: " + ", ".join(missing_reviews) + ".")
+        raise ValueError("Události vyžadují rozhodnutí: " + ", ".join(missing_reviews) + ".")
     ordered_reviews = [
-        reviews[finding.finding_id] for finding in previous.findings if finding.finding_id in reviews
+        *[review for review in previous.event_reviews if review.event_id in reviews],
+        *[
+            reviews[event.event_id]
+            for event in previous.events
+            if event.event_id in reviews
+            and event.event_id not in {review.event_id for review in previous.event_reviews}
+        ],
     ]
 
     version = previous.version + 1
@@ -193,8 +224,12 @@ def revise_assessment(previous: QualityAssessment, signoff: ClinicianSignOff) ->
             "grade": grade,
             "candidate_set": (grade,),
             "cci": cci([grade]),
+            # Per-event grades are AI reasoning, preserved in the immutable draft. The
+            # clinician-owned version carries the case-level grade only, so clear the
+            # event verdicts instead of returning ones that contradict it.
+            "events": [],
             "missing_information": [],
-            "finding_reviews": ordered_reviews,
+            "event_reviews": ordered_reviews,
             "signed_by": signoff.practitioner,
             "original_ai_draft_id": previous.original_ai_draft_id or previous.assessment_id,
             "replaces_assessment_id": previous.assessment_id,
@@ -205,7 +240,7 @@ def revise_assessment(previous: QualityAssessment, signoff: ClinicianSignOff) ->
 __all__ = [
     "AssessmentService",
     "ClinicianSignOff",
-    "FindingReviewInput",
+    "EventReviewInput",
     "assessment_id",
     "revise_assessment",
 ]

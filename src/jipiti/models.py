@@ -31,6 +31,7 @@ class CDGrade(StrEnum):
 
 
 TrafficLight = Literal["Green", "Yellow", "Red"]
+AssessmentStatus = Literal["preliminary", "final", "amended"]
 
 
 class FindingKind(StrEnum):
@@ -39,13 +40,6 @@ class FindingKind(StrEnum):
     DEVIATION = "deviation"
     INTERVENTION = "intervention"
     CONTEXT = "context"
-
-
-class FindingTriage(StrEnum):
-    """Whether the model is sure enough to leave a finding alone or a clinician must review it."""
-
-    GREEN = "green"
-    YELLOW = "yellow"
 
 
 class EvidenceSpan(BaseModel):
@@ -74,7 +68,6 @@ class Finding(BaseModel):
     content: str = Field(min_length=1, max_length=4000)
     why: str = Field(min_length=1, max_length=4000)
     day_offset: int | None = Field(default=None, ge=-3650, le=3650)
-    triage: FindingTriage = FindingTriage.YELLOW
     evidence: list[EvidenceSpan] = Field(min_length=1)
     target_finding_ids: list[str] = Field(default_factory=list)
 
@@ -99,27 +92,53 @@ class Finding(BaseModel):
         return value
 
 
-class FindingReviewDecision(StrEnum):
-    """The clinician's resolution of an ambiguous finding."""
+GRADE_ORDER: tuple[CDGrade, ...] = (
+    CDGrade.NONE,
+    CDGrade.I,
+    CDGrade.II,
+    CDGrade.IIIA,
+    CDGrade.IIIB,
+    CDGrade.IVA,
+    CDGrade.IVB,
+    CDGrade.V,
+)
+"""Canonical Clavien-Dindo severity ordering, least to most severe."""
+
+EVENT_FINDING_KINDS: frozenset[FindingKind] = frozenset({FindingKind.DEVIATION, FindingKind.INTERVENTION})
+"""The finding kinds that constitute a complication event."""
+
+
+def grade_rank(grade: CDGrade) -> int:
+    """Return the position of a grade in the canonical severity order."""
+    return GRADE_ORDER.index(grade)
+
+
+def has_ungrounded_evidence(findings: list[Finding]) -> bool:
+    """True when at least one citation has no resolved source offset."""
+    return any(not span.grounded for finding in findings for span in finding.evidence)
+
+
+class EventReviewDecision(StrEnum):
+    """The clinician's acknowledgment of one AI complication-event suggestion."""
 
     CONFIRMED = "confirmed"
     DISMISSED = "dismissed"
     NEEDS_INFORMATION = "needs_information"
 
 
-class FindingReview(BaseModel):
-    """A clinician's auditable decision about one finding. It never mutates the AI draft."""
+class EventReview(BaseModel):
+    """A clinician's auditable decision about one event. It never mutates the AI draft."""
 
-    finding_id: str = Field(min_length=1, max_length=64)
-    decision: FindingReviewDecision
+    event_id: str = Field(min_length=1, max_length=64)
+    decision: EventReviewDecision
     comment: str = Field(default="", max_length=4000)
     practitioner: str = Field(pattern=r"^Practitioner/[A-Za-z0-9][A-Za-z0-9.-]{0,63}$")
     reviewed_at: datetime
 
-    @field_validator("finding_id")
+    @field_validator("event_id")
     @classmethod
-    def safe_finding_id(cls, value: str) -> str:
-        return validate_fhir_id(value, field="finding_id")
+    def safe_event_id(cls, value: str) -> str:
+        return validate_fhir_id(value, field="event_id")
 
     @field_validator("practitioner")
     @classmethod
@@ -134,14 +153,14 @@ class FindingReview(BaseModel):
         return value.strip()
 
     @model_validator(mode="after")
-    def decision_needs_a_reason(self) -> FindingReview:
-        if self.decision != FindingReviewDecision.CONFIRMED and not self.comment:
+    def decision_needs_a_reason(self) -> EventReview:
+        if self.decision != EventReviewDecision.CONFIRMED and not self.comment:
             raise ValueError("dismissed and needs_information reviews require a comment")
         return self
 
 
 class Assessment(BaseModel):
-    """The decision-model verdict for one case."""
+    """The decision-model verdict for one complication event."""
 
     grade: CDGrade | None = None
     candidate_grades: list[CDGrade] = Field(default_factory=list)
@@ -201,40 +220,149 @@ def validate_grade_support(grade: CDGrade | None, findings: list[Finding]) -> No
     if grade is None:
         return
     kinds = {finding.kind for finding in findings}
-    has_event = bool(kinds & {FindingKind.DEVIATION, FindingKind.INTERVENTION})
+    has_event = bool(kinds & EVENT_FINDING_KINDS)
     if grade == CDGrade.NONE and has_event:
         raise ValueError("grade 0 cannot contain deviation or intervention findings")
     if grade != CDGrade.NONE and not has_event:
         raise ValueError("a non-zero grade requires a deviation or intervention finding")
 
 
-class DocumentAnalysis(BaseModel):
-    """One decision-model pass: the findings and the assessment derived from them."""
+class FindingsOnly(BaseModel):
+    """Extraction-stage output: findings without any grade."""
 
     findings: list[Finding] = Field(default_factory=list)
-    assessment: Assessment
 
     @model_validator(mode="after")
-    def acyclic_chain(self) -> DocumentAnalysis:
+    def valid_chain(self) -> FindingsOnly:
         validate_finding_chain(self.findings)
-        validate_grade_support(self.assessment.grade, self.findings)
         return self
+
+
+class EventAssessment(BaseModel):
+    """One complication event: its findings and the decision-model verdict for it."""
+
+    event_id: str = Field(min_length=1, max_length=64)
+    finding_ids: list[str] = Field(min_length=1)
+    assessment: Assessment
+
+    @field_validator("event_id")
+    @classmethod
+    def safe_event_id(cls, value: str) -> str:
+        return validate_fhir_id(value, field="event_id")
+
+    @field_validator("finding_ids")
+    @classmethod
+    def unique_findings(cls, value: list[str]) -> list[str]:
+        if len(value) != len(set(value)):
+            raise ValueError("finding_ids must be unique")
+        return value
+
+
+def event_needs_review(event: EventAssessment) -> bool:
+    """An event is open when its grade or evidence leaves a clinical choice."""
+    return (
+        event.assessment.grade is None
+        or len(event.assessment.candidate_grades) > 1
+        or bool(event.assessment.missing_information)
+    )
+
+
+def assemble_events(findings: list[Finding]) -> list[EventAssessment]:
+    """Group findings into complication events without a model call.
+
+    An event is a connected component of deviation and intervention findings linked through
+    `target_finding_ids` (ADR-0002 cascade collapse: fistula -> abscess -> septic shock is one
+    event because the chain links them). Context findings never create an event; the event's
+    assessment is filled by the decision model, not this function.
+    """
+    event_findings = [f for f in findings if f.kind in EVENT_FINDING_KINDS]
+    parent: dict[str, str] = {f.finding_id: f.finding_id for f in event_findings}
+
+    def find(x: str) -> str:
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    def union(a: str, b: str) -> None:
+        ra, rb = find(a), find(b)
+        if ra != rb:
+            parent[rb] = ra
+
+    for finding in event_findings:
+        for target in finding.target_finding_ids:
+            if target in parent:
+                union(finding.finding_id, target)
+
+    components: dict[str, list[str]] = {}
+    for finding in event_findings:
+        components.setdefault(find(finding.finding_id), []).append(finding.finding_id)
+
+    events: list[EventAssessment] = []
+    for index, (_, ids) in enumerate(sorted(components.items()), start=1):
+        events.append(
+            EventAssessment(
+                event_id=f"E{index}",
+                finding_ids=sorted(ids),
+                assessment=Assessment(
+                    grade=None,
+                    candidate_grades=[CDGrade.NONE],
+                    why=f"Automaticky sestavená událost {index}. Čeká na klasifikaci.",
+                    missing_information=["Rozhodovací model nebyl spuštěn."],
+                ),
+            )
+        )
+    return events
+
+
+class CaseAnalysis(BaseModel):
+    """Extraction for one case: findings plus assembled, per-event assessments."""
+
+    findings: list[Finding] = Field(default_factory=list)
+    events: list[EventAssessment] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def consistent_events(self) -> CaseAnalysis:
+        validate_finding_chain(self.findings)
+        known = {f.finding_id for f in self.findings}
+        seen: set[str] = set()
+        for event in self.events:
+            if event.event_id in seen:
+                raise ValueError(f"duplicate event_id: {event.event_id}")
+            seen.add(event.event_id)
+            unknown = sorted(set(event.finding_ids) - known)
+            if unknown:
+                raise ValueError(f"{event.event_id} references unknown findings: {unknown}")
+        if not self.events:
+            implied = assemble_events(self.findings)
+            if implied:
+                raise ValueError(f"findings imply {len(implied)} event(s) but events is empty")
+        return self
+
+
+def overall_grade(events: list[EventAssessment]) -> CDGrade:
+    """CDC case grade: the highest grade across events, or 0 when no event has one."""
+    grades = [e.assessment.grade for e in events if e.assessment.grade is not None]
+    if not grades:
+        return CDGrade.NONE
+    return max(grades, key=grade_rank)
 
 
 class QualityAssessment(BaseModel):
     assessment_id: str = Field(min_length=1, max_length=64)
     case_id: str = Field(min_length=1, max_length=64)
     version: int = Field(default=1, ge=1)
-    status: Literal["preliminary", "final", "amended"]
+    status: AssessmentStatus
     traffic_light: TrafficLight
     explanation_cs: str = Field(min_length=1, max_length=8000)
     grade: CDGrade | None = None
     candidate_set: tuple[CDGrade, ...] = ()
     cci: float | None = Field(default=None, ge=0, le=100)
     findings: list[Finding] = Field(default_factory=list)
-    why: str = Field(default="", max_length=8000)
+    events: list[EventAssessment] = Field(default_factory=list)
     missing_information: list[str] = Field(default_factory=list)
-    finding_reviews: list[FindingReview] = Field(default_factory=list)
+    why: str = Field(default="", max_length=8000)
+    event_reviews: list[EventReview] = Field(default_factory=list)
     signed_by: str | None = None
     original_ai_draft_id: str | None = None
     replaces_assessment_id: str | None = None
@@ -257,19 +385,29 @@ class QualityAssessment(BaseModel):
         if self.grade is None and not self.missing_information:
             raise ValueError("an unresolved grade requires missing_information")
         validate_grade_support(self.grade, self.findings)
-        review_ids = [review.finding_id for review in self.finding_reviews]
+        if self.events:
+            covered = [finding_id for event in self.events for finding_id in event.finding_ids]
+            if len(covered) != len(set(covered)):
+                raise ValueError("events must not share findings")
+            expected = {
+                finding.finding_id for finding in self.findings if finding.kind in EVENT_FINDING_KINDS
+            }
+            if set(covered) != expected:
+                raise ValueError("events must cover exactly the deviation and intervention findings")
+        review_ids = [review.event_id for review in self.event_reviews]
         if len(review_ids) != len(set(review_ids)):
-            raise ValueError("finding_reviews must have unique finding ids")
-        unknown = set(review_ids) - {finding.finding_id for finding in self.findings}
-        if unknown:
-            raise ValueError(f"finding_reviews reference unknown findings: {sorted(unknown)}")
+            raise ValueError("event_reviews must have unique event ids")
+        if self.events:
+            unknown = set(review_ids) - {event.event_id for event in self.events}
+            if unknown:
+                raise ValueError(f"event_reviews reference unknown events: {sorted(unknown)}")
         return self
 
     @computed_field
     @property
     def ungrounded_evidence(self) -> bool:
         """True when at least one citation has no resolved source offset."""
-        return any(not span.grounded for finding in self.findings for span in finding.evidence)
+        return has_ungrounded_evidence(self.findings)
 
 
 class CaseSummary(BaseModel):
@@ -284,22 +422,21 @@ class CaseSummary(BaseModel):
     version: int
     signed_by: str | None = None
     finding_count: int = 0
+    event_count: int = 0
     open_review_count: int = 0
     missing_information_count: int = 0
     ungrounded_evidence: bool = False
 
     @classmethod
     def from_assessment(cls, assessment: QualityAssessment) -> CaseSummary:
-        reviewed = {review.finding_id for review in assessment.finding_reviews}
+        reviewed = {review.event_id for review in assessment.event_reviews}
         open_reviews = (
             0
             if assessment.status != "preliminary"
             else sum(
                 1
-                for finding in assessment.findings
-                if finding.triage == FindingTriage.YELLOW
-                and finding.kind != FindingKind.CONTEXT
-                and finding.finding_id not in reviewed
+                for event in assessment.events
+                if event_needs_review(event) and event.event_id not in reviewed
             )
         )
         return cls(
@@ -312,6 +449,7 @@ class CaseSummary(BaseModel):
             version=assessment.version,
             signed_by=assessment.signed_by,
             finding_count=len(assessment.findings),
+            event_count=len(assessment.events),
             open_review_count=open_reviews,
             missing_information_count=len(assessment.missing_information),
             ungrounded_evidence=assessment.ungrounded_evidence,
@@ -319,18 +457,27 @@ class CaseSummary(BaseModel):
 
 
 __all__ = [
+    "EVENT_FINDING_KINDS",
+    "GRADE_ORDER",
     "Assessment",
+    "AssessmentStatus",
     "CDGrade",
+    "CaseAnalysis",
     "CaseSummary",
-    "DocumentAnalysis",
+    "EventAssessment",
+    "EventReview",
+    "EventReviewDecision",
     "EvidenceSpan",
     "Finding",
     "FindingKind",
-    "FindingReview",
-    "FindingReviewDecision",
-    "FindingTriage",
+    "FindingsOnly",
     "QualityAssessment",
     "TrafficLight",
+    "assemble_events",
+    "event_needs_review",
+    "grade_rank",
+    "has_ungrounded_evidence",
+    "overall_grade",
     "validate_fhir_id",
     "validate_finding_chain",
     "validate_grade_support",

@@ -49,19 +49,22 @@ A **Finding** of kind `context` that records a clinically relevant fact which is
 _Avoid_: Note, background, metadata
 
 **Missing Information**:
-A discriminating clinical fact that a **Document Analysis** could not establish from the available **Clinical Documents**, for example anesthesia modality. It is reported alongside the grade instead of being converted into a retry or a silent default.
+A discriminating clinical fact that a **Case Analysis** could not establish from the available **Clinical Documents**, for example anesthesia modality. It is reported alongside the grade instead of being converted into a retry or a silent default.
 _Avoid_: Gap, uncertainty, low confidence
 
 **Complication Event**:
-A conceptual postoperative occurrence in a **Case** that pairs a **Deviation** with any resulting **Interventions**. It is not a stored resource type; the typed-findings model represents it as a deviation **Finding** and its linked intervention findings. The current schema does not store a per-event grade.
+A postoperative occurrence in a **Case** assembled from a connected **Finding Chain** of
+deviation and intervention findings. A causal cascade (fistula -> abscess -> septic shock) is
+one event; independent complications are separate events. Each event carries its own
+**Clavien-Dindo Grade** and the **Evidence Spans** of its findings.
 _Avoid_: Complication, occurrence, claim, adverse event
 
 **Clavien-Dindo Grade**:
-An ordinal severity grade (`0`, `I`, `II`, `IIIa`, `IIIb`, `IVa`, `IVb`, `V`) determined by the most invasive **Intervention** required for a **Complication Event**. The **Case** grade is the highest grade required by any **Complication Event**, or `0` when none occur; the decision model returns it in the **Document Analysis**.
+An ordinal severity grade (`0`, `I`, `II`, `IIIa`, `IIIb`, `IVa`, `IVb`, `V`) determined by the most invasive **Intervention** required for a **Complication Event**. The **Case** grade is the highest grade across all **Complication Events**, or `0` when none occur.
 _Avoid_: Score, rating, CDC
 
 **Comprehensive Complication Index (CCI)**:
-A continuous `0-100` morbidity measure for a **Case**. It is arithmetic over the final **Clavien-Dindo Grades**; the current schema stores one overall grade, so a multi-event CCI needs an explicit per-event grade field later.
+A continuous `0-100` morbidity measure for a **Case**. It is Slankamenac arithmetic over the **Clavien-Dindo Grades** of all **Complication Events**, so multi-event cases combine correctly.
 _Avoid_: Total grade, cumulative score
 
 **Traffic Light**:
@@ -72,9 +75,13 @@ _Avoid_: Confidence score, alert, severity light
 The structured review document appended to a **Case** that records its **Findings**, overall **Clavien-Dindo Grade**, **Comprehensive Complication Index (CCI)**, **Traffic Light**, its `why` reasoning, and **Missing Information**. It starts as an unowned AI draft and becomes clinician-owned after **Clinician Sign-Off**, with the original AI draft kept for audit.
 _Avoid_: Claim, prediction, report, AI result
 
-**Document Analysis**:
-The typed output of one extraction and decision pass: its **Findings**, the overall **Clavien-Dindo Grade**, the `why` reasoning, and any **Missing Information**.
-_Avoid_: Extraction result, prediction, output
+**Case Analysis**:
+The typed output of the two-stage pipeline: the extracted **Findings** plus the assembled **Complication Events** with their per-event **Clavien-Dindo Grades**.
+_Avoid_: Document Analysis, extraction result, prediction
+
+**Event Assessment**:
+The decision-model verdict for one **Complication Event**: its **Clavien-Dindo Grade**, `candidate_grades`, `why` reasoning, and any **Missing Information**. The classifier sees the full chain of findings and evidence for that event.
+_Avoid_: Event grade, per-event result
 
 **Candidate Set**:
 A set of plausible **Clavien-Dindo Grades** shown on a `Yellow` **Traffic Light** when a required clinical discriminator is missing or borderline. It is usually two or three grades; a single unresolved candidate is also representable. For example, `{IIIa, IIIb}` appears when anesthesia modality is undocumented.

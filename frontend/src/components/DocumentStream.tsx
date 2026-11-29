@@ -6,7 +6,7 @@ import {
 } from '../domain/dates';
 import { buildEvidenceLayout, type EvidenceSegment } from '../domain/evidence';
 import { documentTypeLabel } from '../domain/labels';
-import { isReviewComplete, type ReviewDraft } from '../domain/review';
+import type { ReviewState } from '../domain/review';
 
 type EvidenceState =
   | 'open'
@@ -15,46 +15,23 @@ type EvidenceState =
   | 'dismissed'
   | 'needs_information';
 
+const STATE_PRIORITY: readonly EvidenceState[] = [
+  'open',
+  'needs_information',
+  'confirmed',
+  'dismissed',
+];
+
 function evidenceState(
   segment: EvidenceSegment,
-  findingsById: ReadonlyMap<string, Finding>,
-  reviews: Readonly<Record<string, ReviewDraft>>,
+  findingStates: ReadonlyMap<string, ReviewState>,
 ): EvidenceState {
-  const reviewed = segment.findingIds
-    .map((findingId) => ({ finding: findingsById.get(findingId), draft: reviews[findingId] }))
-    .filter(({ finding, draft }) => finding?.triage === 'yellow' || draft?.decision !== undefined);
+  const states = segment.findingIds
+    .map((findingId) => findingStates.get(findingId))
+    .filter((state): state is ReviewState => state !== undefined);
 
-  if (
-    reviewed.some(
-      ({ finding, draft }) =>
-        (finding?.triage === 'yellow' || draft?.decision !== undefined) &&
-        !isReviewComplete(draft),
-    )
-  ) {
-    return 'open';
-  }
-  if (reviewed.some(({ draft }) => draft?.decision === 'needs_information')) {
-    return 'needs_information';
-  }
-  if (reviewed.some(({ draft }) => draft?.decision === 'confirmed')) {
-    return 'confirmed';
-  }
-  if (reviewed.length > 0 && reviewed.every(({ draft }) => draft?.decision === 'dismissed')) {
-    return 'dismissed';
-  }
-  return 'clear';
-}
-
-function preferredFindingId(
-  findingIds: readonly string[],
-  findingsById: ReadonlyMap<string, Finding>,
-  reviews: Readonly<Record<string, ReviewDraft>>,
-): string {
-  const pending = findingIds.find((findingId) => {
-    const finding = findingsById.get(findingId);
-    return finding?.triage === 'yellow' && !isReviewComplete(reviews[findingId]);
-  });
-  return pending ?? findingIds[0] ?? '';
+  if (states.length === 0) return 'clear';
+  return STATE_PRIORITY.find((state) => states.includes(state)) ?? 'clear';
 }
 
 interface DocumentStreamProps {
@@ -62,7 +39,7 @@ interface DocumentStreamProps {
   findings: readonly Finding[];
   anchor: DateAnchor | null;
   activeFindingIds: readonly string[];
-  reviews: Readonly<Record<string, ReviewDraft>>;
+  findingStates: ReadonlyMap<string, ReviewState>;
   onOpenFinding: (findingId: string) => void;
 }
 
@@ -71,11 +48,9 @@ export function DocumentStream({
   findings,
   anchor,
   activeFindingIds,
-  reviews,
+  findingStates,
   onOpenFinding,
 }: DocumentStreamProps) {
-  const findingsById = new Map(findings.map((finding) => [finding.finding_id, finding]));
-
   return (
     <section className="case-document" aria-label="Klinická dokumentace případu">
       {documents.map((document) => (
@@ -83,10 +58,9 @@ export function DocumentStream({
           key={document.doc_id}
           document={document}
           findings={findings}
-          findingsById={findingsById}
           anchor={anchor}
           activeFindingIds={activeFindingIds}
-          reviews={reviews}
+          findingStates={findingStates}
           onOpenFinding={onOpenFinding}
         />
       ))}
@@ -97,18 +71,16 @@ export function DocumentStream({
 function DocumentSection({
   document,
   findings,
-  findingsById,
   anchor,
   activeFindingIds,
-  reviews,
+  findingStates,
   onOpenFinding,
 }: {
   document: CaseDocument;
   findings: readonly Finding[];
-  findingsById: ReadonlyMap<string, Finding>;
   anchor: DateAnchor | null;
   activeFindingIds: readonly string[];
-  reviews: Readonly<Record<string, ReviewDraft>>;
+  findingStates: ReadonlyMap<string, ReviewState>;
   onOpenFinding: (findingId: string) => void;
 }) {
   const displayContent = formatDayOffsetsWithDates(document.content, anchor);
@@ -153,23 +125,19 @@ function DocumentSection({
                   className="evidence"
                   role="button"
                   tabIndex={0}
-                  data-state={evidenceState(segment, findingsById, reviews)}
+                  data-state={evidenceState(segment, findingStates)}
                   data-active={active || undefined}
                   data-finding-ids={segment.findingIds.join(' ')}
                   aria-expanded={active}
                   aria-controls="findings-rail"
                   onClick={() => {
                     if (window.getSelection()?.toString().trim()) return;
-                    onOpenFinding(
-                      preferredFindingId(segment.findingIds, findingsById, reviews),
-                    );
+                    onOpenFinding(segment.findingIds[0] ?? '');
                   }}
                   onKeyDown={(event) => {
                     if (event.key !== 'Enter' && event.key !== ' ') return;
                     event.preventDefault();
-                    onOpenFinding(
-                      preferredFindingId(segment.findingIds, findingsById, reviews),
-                    );
+                    onOpenFinding(segment.findingIds[0] ?? '');
                   }}
                 >
                   <span className="sr-only">Zjištění: </span>

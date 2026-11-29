@@ -6,7 +6,7 @@ import base64
 import binascii
 import re
 from copy import deepcopy
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any, Protocol
 
 import httpx
@@ -14,13 +14,15 @@ from pydantic import ValidationError
 
 from .fhir import ANCHOR, CASE_SYSTEM, IrisFhirGateway, build_assessment_resources, build_case_resources
 from .models import (
+    EVENT_FINDING_KINDS,
+    Assessment,
     CDGrade,
+    EventAssessment,
+    EventReview,
+    EventReviewDecision,
     EvidenceSpan,
     Finding,
     FindingKind,
-    FindingReview,
-    FindingReviewDecision,
-    FindingTriage,
     QualityAssessment,
 )
 
@@ -46,6 +48,33 @@ def extension_value(resource: dict[str, Any], url: str, key: str = "valueString"
     return item.get(key, default) if item else default
 
 
+def _assessment_version(composition: dict[str, Any]) -> int:
+    item = extension(composition, "urn:jipiti:assessment-version") or {}
+    return item.get("valueInteger", 1)
+
+
+def _composition_recency(composition: dict[str, Any]) -> tuple[int, datetime]:
+    value = composition.get("date")
+    parsed = datetime.min.replace(tzinfo=UTC)
+    if isinstance(value, str):
+        try:
+            parsed = datetime.fromisoformat(value)
+        except ValueError:
+            parsed = datetime.min.replace(tzinfo=UTC)
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=UTC)
+    return (_assessment_version(composition), parsed)
+
+
+def _parse_grades(value: str) -> list[CDGrade]:
+    return [CDGrade(item.strip()) for item in value.split(",")]
+
+
+def _first_component(components: dict[str, list[dict[str, Any]]], code: str) -> dict[str, Any] | None:
+    items = components.get(code)
+    return items[0] if items else None
+
+
 def assessment_from_bundle(bundle: dict[str, Any]) -> QualityAssessment:
     try:
         return _assessment_from_bundle(bundle)
@@ -65,14 +94,7 @@ def _assessment_from_bundle(bundle: dict[str, Any]) -> QualityAssessment:
     if not compositions:
         raise AssessmentNotFound("Quality Assessment not found.")
 
-    def version(composition):
-        item = extension(composition, "urn:jipiti:assessment-version") or {}
-        return item.get("valueInteger", 1)
-
-    def updated(composition):
-        return composition.get("date") or ""
-
-    composition = max(compositions, key=lambda item: (version(item), updated(item)))
+    composition = max(compositions, key=_composition_recency)
     linked_resources = {
         entry["reference"] for section in composition.get("section", []) for entry in section.get("entry", [])
     }
@@ -102,9 +124,7 @@ def _assessment_from_bundle(bundle: dict[str, Any]) -> QualityAssessment:
     grade = CDGrade(grade_value) if grade_value is not None else None
     candidate_observation = first("grade-candidate-set")
     if candidate_observation is not None:
-        candidates = tuple(
-            CDGrade(value.strip()) for value in candidate_observation["valueString"].split(",")
-        )
+        candidates = tuple(_parse_grades(candidate_observation["valueString"]))
     else:
         candidates = (grade,) if grade is not None else ()
     cci_observation = first("comprehensive-complication-index")
@@ -144,11 +164,6 @@ def _assessment_from_bundle(bundle: dict[str, Any]) -> QualityAssessment:
         why = extension_value(resource, "urn:jipiti:finding-why")
         if not content or not why:
             raise AssessmentCorrupt(f"Finding {reference} lacks content or reasoning.")
-        triage_value = extension_value(resource, "urn:jipiti:finding-triage", default="yellow")
-        try:
-            triage = FindingTriage(triage_value)
-        except ValueError as error:
-            raise AssessmentCorrupt(f"Finding {reference} has an unknown triage value.") from error
         targets = []
         for item in resource.get("extension", []):
             if item.get("url") != "urn:jipiti:target-finding":
@@ -183,35 +198,99 @@ def _assessment_from_bundle(bundle: dict[str, Any]) -> QualityAssessment:
                 content=content,
                 why=why,
                 day_offset=extension_value(resource, "urn:jipiti:day-offset", "valueInteger"),
-                triage=triage,
                 evidence=evidence,
                 target_finding_ids=targets,
             )
         )
 
-    reviews: list[FindingReview] = []
+    reviews: list[EventReview] = []
     for item in composition.get("extension", []):
-        if item.get("url") != "urn:jipiti:finding-review":
+        if item.get("url") != "urn:jipiti:event-review":
             continue
         fields = {nested["url"]: nested for nested in item.get("extension", [])}
-        finding_id = fields.get("finding-id", {}).get("valueString")
+        event_id = fields.get("event-id", {}).get("valueString")
         decision_value = fields.get("decision", {}).get("valueString")
         practitioner = fields.get("practitioner", {}).get("valueString")
         reviewed_at_value = fields.get("reviewed-at", {}).get("valueDateTime")
-        if not finding_id or not decision_value or not practitioner or not reviewed_at_value:
-            raise AssessmentCorrupt("Clinician review extension is incomplete.")
+        if not event_id or not decision_value or not practitioner or not reviewed_at_value:
+            raise AssessmentCorrupt("Clinician event review extension is incomplete.")
         try:
             reviews.append(
-                FindingReview(
-                    finding_id=finding_id,
-                    decision=FindingReviewDecision(decision_value),
+                EventReview(
+                    event_id=event_id,
+                    decision=EventReviewDecision(decision_value),
                     comment=fields.get("comment", {}).get("valueString", ""),
                     practitioner=practitioner,
                     reviewed_at=datetime.fromisoformat(reviewed_at_value),
                 )
             )
         except (ValueError, ValidationError) as error:
-            raise AssessmentCorrupt("Clinician review extension is invalid.") from error
+            raise AssessmentCorrupt("Clinician event review extension is invalid.") from error
+
+    event_refs = [
+        entry["reference"]
+        for section in composition.get("section", [])
+        if section.get("title") == "Events"
+        for entry in section.get("entry", [])
+    ]
+    if (
+        composition["status"] == "preliminary"
+        and not event_refs
+        and any(finding.kind in EVENT_FINDING_KINDS for finding in findings)
+    ):
+        raise AssessmentCorrupt(
+            "Preliminary assessment has findings but no persisted event assessments; re-assess the case."
+        )
+    events: list[EventAssessment] = []
+    for reference in event_refs:
+        resource = resource_by_ref.get(reference)
+        if resource is None:
+            raise AssessmentCorrupt(f"FHIR bundle is missing event resource {reference}.")
+        event_id = extension_value(resource, "urn:jipiti:event-id")
+        if not event_id:
+            raise AssessmentCorrupt(f"Event {reference} lacks its event id extension.")
+        finding_ids: list[str] = []
+        for item in resource.get("extension", []):
+            if item.get("url") != "urn:jipiti:event-finding":
+                continue
+            finding_reference = item.get("valueReference", {}).get("reference", "")
+            if finding_reference not in finding_id_by_ref:
+                raise AssessmentCorrupt(f"Event {event_id} references unknown finding {finding_reference}.")
+            finding_ids.append(finding_id_by_ref[finding_reference])
+        components: dict[str, list[dict[str, Any]]] = {}
+        for component in resource.get("component", []):
+            code = component.get("code", {}).get("coding", [{}])[0].get("code")
+            components.setdefault(code, []).append(component)
+        grade_component = _first_component(components, "clavien-dindo-grade")
+        if grade_component is not None:
+            event_grade = CDGrade(grade_component["valueCodeableConcept"]["coding"][0]["code"])
+        else:
+            event_grade = None
+        candidate_component = _first_component(components, "grade-candidate-set")
+        if candidate_component is not None:
+            candidate_grades = _parse_grades(candidate_component["valueString"])
+        else:
+            candidate_grades = [event_grade] if event_grade is not None else []
+        why_component = _first_component(components, "event-why")
+        event_why = why_component.get("valueString") if why_component else None
+        if not event_why:
+            raise AssessmentCorrupt(f"Event {event_id} lacks its reasoning.")
+        event_missing = [item["valueString"] for item in components.get("missing-information", [])]
+        try:
+            events.append(
+                EventAssessment(
+                    event_id=event_id,
+                    finding_ids=finding_ids,
+                    assessment=Assessment(
+                        grade=event_grade,
+                        candidate_grades=candidate_grades,
+                        why=event_why,
+                        missing_information=event_missing,
+                    ),
+                )
+            )
+        except ValidationError as error:
+            raise AssessmentCorrupt(f"Event {event_id} has an invalid assessment.") from error
 
     author = (composition.get("author") or [{}])[0].get("reference")
     original = extension(composition, "urn:jipiti:original-ai-draft")
@@ -222,7 +301,7 @@ def _assessment_from_bundle(bundle: dict[str, Any]) -> QualityAssessment:
     return QualityAssessment(
         assessment_id=composition["id"],
         case_id=composition["identifier"]["value"],
-        version=version(composition),
+        version=_assessment_version(composition),
         status=composition["status"],
         traffic_light=traffic_light_value,
         explanation_cs=(first("clinician-explanation-cs") or {}).get(
@@ -232,9 +311,10 @@ def _assessment_from_bundle(bundle: dict[str, Any]) -> QualityAssessment:
         candidate_set=candidates,
         cci=cci_value,
         findings=findings,
+        events=events,
         why=(first("assessment-why") or {}).get("valueString", ""),
         missing_information=missing,
-        finding_reviews=reviews,
+        event_reviews=reviews,
         signed_by=None if author == "Device/cdc-ai-pipeline" else author,
         original_ai_draft_id=(original or {}).get("valueReference", {}).get("reference", "").split("/")[-1]
         or None,

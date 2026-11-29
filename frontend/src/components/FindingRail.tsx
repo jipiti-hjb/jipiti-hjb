@@ -1,31 +1,25 @@
-import type { Finding } from '../api/types';
 import { formatDayOffsetsWithDates, type DateAnchor } from '../domain/dates';
 import { isEvidenceSpanGrounded } from '../domain/evidence';
-import { kindLabel } from '../domain/labels';
+import { gradeLabel, kindLabel } from '../domain/labels';
 import {
+  eventNeedsReview,
   isReviewComplete,
-  reviewedYellowCount,
-  unresolvedYellowFindings,
-  yellowFindings,
+  openEvents,
+  reviewedEventCount,
+  reviewState,
+  unresolvedEvents,
   type ReviewDraft,
+  type ReviewEvent,
+  type ReviewState,
 } from '../domain/review';
 
-type CardState = 'open' | 'clear' | 'confirmed' | 'dismissed' | 'needs_information';
-
-function cardState(finding: Finding, draft: ReviewDraft | undefined): CardState {
-  if (draft?.decision) {
-    if (!isReviewComplete(draft)) return 'open';
-    return draft.decision;
-  }
-  return finding.triage === 'green' ? 'clear' : 'open';
-}
-
-function stateLabel(state: CardState, finding: Finding): string {
+function stateLabel(state: ReviewState): string {
   if (state === 'clear') return 'Jisté';
   if (state === 'confirmed') return 'Potvrzeno';
   if (state === 'dismissed') return 'Zamítnuto';
   if (state === 'needs_information') return 'Nelze rozhodnout';
-  return finding.triage === 'green' ? 'Jisté' : 'K rozhodnutí';
+  if (state === 'owned') return 'Převzato';
+  return 'K rozhodnutí';
 }
 
 function missingLabel(count: number): string {
@@ -34,74 +28,64 @@ function missingLabel(count: number): string {
   return `Chybí ${count} údajů`;
 }
 
+function findingCountLabel(count: number): string {
+  if (count === 1) return '1 zjištění';
+  if (count >= 2 && count <= 4) return `${count} zjištění`;
+  return `${count} zjištění`;
+}
+
 interface FindingRailProps {
-  findings: readonly Finding[];
+  events: readonly ReviewEvent[];
   anchor: DateAnchor | null;
   reviews: Record<string, ReviewDraft>;
-  activeFindingId: string | null;
+  activeEventId: string | null;
   owned: boolean;
-  missingInformation: readonly string[];
+  onSelectEvent: (eventId: string) => void;
+  onToggleEvent: (eventId: string) => void;
   onSelectFinding: (findingId: string) => void;
-  onToggleFinding: (findingId: string) => void;
-  onChangeDraft: (findingId: string, draft: ReviewDraft) => void;
-  onCommit: (findingId: string, draft: ReviewDraft) => void;
+  onChangeDraft: (eventId: string, draft: ReviewDraft) => void;
+  onCommit: (eventId: string, draft: ReviewDraft) => void;
   onSignOff: () => void;
 }
 
 export function FindingRail({
-  findings,
+  events,
   anchor,
   reviews,
-  activeFindingId,
+  activeEventId,
   owned,
-  missingInformation,
+  onSelectEvent,
+  onToggleEvent,
   onSelectFinding,
-  onToggleFinding,
   onChangeDraft,
   onCommit,
   onSignOff,
 }: FindingRailProps) {
-  const yellow = yellowFindings(findings);
-  const reviewed = reviewedYellowCount(findings, reviews);
-  const unresolved = unresolvedYellowFindings(findings, reviews);
-  const progress = yellow.length > 0 ? (reviewed / yellow.length) * 100 : 0;
-
-  function renderFindingCard(finding: Finding) {
-    return (
-      <FindingCard
-        key={finding.finding_id}
-        finding={finding}
-        anchor={anchor}
-        draft={reviews[finding.finding_id]}
-        active={finding.finding_id === activeFindingId}
-        onSelectFinding={onSelectFinding}
-        onToggleFinding={onToggleFinding}
-        onChangeDraft={onChangeDraft}
-        onCommit={onCommit}
-      />
-    );
-  }
+  const open = openEvents(events);
+  const reviewed = reviewedEventCount(events, reviews);
+  const unresolved = unresolvedEvents(events, reviews);
+  const progress = open.length > 0 ? (reviewed / open.length) * 100 : 0;
 
   return (
     <aside id="findings-rail" className="findings-rail" aria-labelledby="findings-rail-title">
       <div className="findings-rail__head">
         <div className="findings-rail__head-row">
           <h2 id="findings-rail-title" className="findings-rail__title">
-            Zjištění
+            Návrhy
           </h2>
-          {yellow.length > 0 ? (
+          {open.length > 0 ? (
             <p className="findings-rail__count">
-              {reviewed} ze {yellow.length}
+              {reviewed} ze {open.length}
             </p>
           ) : null}
         </div>
-        {yellow.length > 0 ? (
+        {open.length > 0 ? (
           <div
             className="findings-progress"
             role="progressbar"
-            aria-label="Rozhodnutá zjištění"
+            aria-label="Rozhodnuté události"
             aria-valuemin={0}
-            aria-valuemax={yellow.length}
+            aria-valuemax={open.length}
             aria-valuenow={reviewed}
           >
             <span className="findings-progress__bar" style={{ width: `${progress}%` }} />
@@ -110,43 +94,21 @@ export function FindingRail({
       </div>
 
       <div className="findings-rail__list">
-        {findings.length === 0 ? (
-          <p className="findings-rail__empty">Žádná zjištění.</p>
-        ) : null}
-        {findings.map(renderFindingCard)}
-
-        {missingInformation.length > 0 ? (
-          <details className="missing-info">
-            <summary>
-              <span className="missing-info__icon" aria-hidden="true">
-                <svg viewBox="0 0 16 16" width="16" height="16">
-                  <path
-                    d="M8 1.8 14.2 13.2H1.8L8 1.8Z"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.4"
-                    strokeLinejoin="round"
-                  />
-                  <path
-                    d="M8 6v3.2"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.4"
-                    strokeLinecap="round"
-                  />
-                  <circle cx="8" cy="11.4" r="0.8" fill="currentColor" />
-                </svg>
-              </span>
-              <span>{missingLabel(missingInformation.length)}</span>
-              <Chevron className="missing-info__chevron" />
-            </summary>
-            <ul>
-              {missingInformation.map((item) => (
-                <li key={item}>{formatDayOffsetsWithDates(item, anchor)}</li>
-              ))}
-            </ul>
-          </details>
-        ) : null}
+        {events.length === 0 ? <p className="findings-rail__empty">Žádné události.</p> : null}
+        {events.map((event) => (
+          <EventCard
+            key={event.event_id}
+            event={event}
+            anchor={anchor}
+            draft={reviews[event.event_id]}
+            active={event.event_id === activeEventId}
+            onSelectEvent={onSelectEvent}
+            onToggleEvent={onToggleEvent}
+            onSelectFinding={onSelectFinding}
+            onChangeDraft={onChangeDraft}
+            onCommit={onCommit}
+          />
+        ))}
       </div>
 
       <div className="findings-rail__foot">
@@ -163,79 +125,91 @@ export function FindingRail({
   );
 }
 
-function FindingCard({
-  finding,
+function EventCard({
+  event,
   anchor,
   draft,
   active,
+  onSelectEvent,
+  onToggleEvent,
   onSelectFinding,
-  onToggleFinding,
   onChangeDraft,
   onCommit,
 }: {
-  finding: Finding;
+  event: ReviewEvent;
   anchor: DateAnchor | null;
   draft: ReviewDraft | undefined;
   active: boolean;
+  onSelectEvent: (eventId: string) => void;
+  onToggleEvent: (eventId: string) => void;
   onSelectFinding: (findingId: string) => void;
-  onToggleFinding: (findingId: string) => void;
-  onChangeDraft: (findingId: string, draft: ReviewDraft) => void;
-  onCommit: (findingId: string, draft: ReviewDraft) => void;
+  onChangeDraft: (eventId: string, draft: ReviewDraft) => void;
+  onCommit: (eventId: string, draft: ReviewDraft) => void;
 }) {
-  const state = cardState(finding, draft);
+  const state = reviewState(event, draft);
   const current = draft ?? { comment: '' };
-  const showActions = finding.triage === 'yellow' || current.decision !== undefined;
+  const assessment = event.assessment;
   const needsReason =
     current.decision === 'dismissed' || current.decision === 'needs_information';
-  const ungrounded = finding.evidence.some((span) => !isEvidenceSpanGrounded(span));
+  const showActions = assessment !== null && (eventNeedsReview(event) || current.decision !== undefined);
+  const ungrounded = event.findings.some((finding) =>
+    finding.evidence.some((span) => !isEvidenceSpanGrounded(span)),
+  );
+  const primary = event.findings[0];
+  const candidates = assessment?.candidate_grades ?? [];
+  const missing = assessment?.missing_information ?? [];
 
   function update(update: Partial<ReviewDraft>) {
-    onChangeDraft(finding.finding_id, { ...current, ...update });
+    onChangeDraft(event.event_id, { ...current, ...update });
   }
 
   return (
     <article
-      id={`finding-card-${finding.finding_id}`}
+      id={`finding-card-${event.event_id}`}
       className={`finding-card${active ? ' finding-card--active' : ''}`}
       data-state={state}
-      aria-labelledby={`finding-title-${finding.finding_id}`}
+      aria-labelledby={`finding-title-${event.event_id}`}
     >
       <button
         type="button"
         className="finding-card__summary"
         aria-expanded={active}
-        aria-controls={`finding-body-${finding.finding_id}`}
+        aria-controls={`finding-body-${event.event_id}`}
         onClick={() => {
           if (window.getSelection()?.toString().trim()) return;
-          if (active) onToggleFinding(finding.finding_id);
-          else onSelectFinding(finding.finding_id);
+          if (active) onToggleEvent(event.event_id);
+          else onSelectEvent(event.event_id);
         }}
       >
-        <span className="finding-card__meta">{kindLabel(finding.kind)}</span>
+        <span className="finding-card__meta">
+          Událost {event.event_id} · {findingCountLabel(event.findings.length)}
+        </span>
         <span className="finding-card__side">
-          <span className="finding-card__state">{stateLabel(state, finding)}</span>
+          <span className="finding-card__state">{stateLabel(state)}</span>
           <Chevron className={`finding-card__chevron${active ? ' is-open' : ''}`} />
         </span>
-        <span
-          id={`finding-title-${finding.finding_id}`}
-          className="finding-card__content"
-        >
-          {formatDayOffsetsWithDates(finding.content, anchor)}
+        <span id={`finding-title-${event.event_id}`} className="finding-card__content">
+          {primary ? formatDayOffsetsWithDates(primary.content, anchor) : 'Událost'}
         </span>
       </button>
 
-      <div
-        id={`finding-body-${finding.finding_id}`}
-        className="finding-card__body"
-        hidden={!active}
-      >
-          {ungrounded ? (
-            <p className="finding-card__warning">
-              Citaci se v dokumentu nepodařilo ověřit.
-            </p>
-          ) : null}
+      <div id={`finding-body-${event.event_id}`} className="finding-card__body" hidden={!active}>
+        {assessment ? (
+          <p className="event-card__grade">
+            <span>Návrh</span>
+            <strong>{gradeLabel(assessment.grade)}</strong>
+            {candidates.length > 1 ? (
+              <span className="event-card__candidates">{candidates.join(' / ')}</span>
+            ) : null}
+          </p>
+        ) : (
+          <p className="event-card__grade">
+            <span>Stav</span>
+            <strong>Převzato lékařem</strong>
+          </p>
+        )}
 
-        {finding.why ? (
+        {assessment?.why ? (
           <details className="finding-card__why">
             <summary className="finding-card__why-summary">
               <span className="finding-card__why-icon" aria-hidden="true">
@@ -262,8 +236,62 @@ function FindingCard({
               <Chevron className="finding-card__why-chevron" />
             </summary>
             <p className="finding-card__why-text">
-              {formatDayOffsetsWithDates(finding.why, anchor)}
+              {formatDayOffsetsWithDates(assessment.why, anchor)}
             </p>
+          </details>
+        ) : null}
+
+        {event.findings.length > 0 ? (
+          <div className="finding-card__findings">
+            <p className="finding-card__section-label">Zjištění v události</p>
+            {event.findings.map((finding) => (
+              <button
+                key={finding.finding_id}
+                type="button"
+                className="finding-card__finding"
+                onClick={() => onSelectFinding(finding.finding_id)}
+              >
+                <span className="finding-card__finding-kind">{kindLabel(finding.kind)}</span>
+                <span>{formatDayOffsetsWithDates(finding.content, anchor)}</span>
+              </button>
+            ))}
+          </div>
+        ) : null}
+
+        {ungrounded ? (
+          <p className="finding-card__warning">Citaci se v dokumentu nepodařilo ověřit.</p>
+        ) : null}
+
+        {missing.length > 0 ? (
+          <details className="missing-info">
+            <summary>
+              <span className="missing-info__icon" aria-hidden="true">
+                <svg viewBox="0 0 16 16" width="16" height="16">
+                  <path
+                    d="M8 1.8 14.2 13.2H1.8L8 1.8Z"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.4"
+                    strokeLinejoin="round"
+                  />
+                  <path
+                    d="M8 6v3.2"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.4"
+                    strokeLinecap="round"
+                  />
+                  <circle cx="8" cy="11.4" r="0.8" fill="currentColor" />
+                </svg>
+              </span>
+              <span>{missingLabel(missing.length)}</span>
+              <Chevron className="missing-info__chevron" />
+            </summary>
+            <ul>
+              {missing.map((item) => (
+                <li key={item}>{formatDayOffsetsWithDates(item, anchor)}</li>
+              ))}
+            </ul>
           </details>
         ) : null}
 
@@ -273,7 +301,7 @@ function FindingCard({
               type="button"
               className="button"
               onClick={() =>
-                onCommit(finding.finding_id, {
+                onCommit(event.event_id, {
                   decision: 'confirmed',
                   comment: current.comment,
                 })
@@ -306,9 +334,9 @@ function FindingCard({
 
             {needsReason ? (
               <div className="field finding-card__reason">
-                <label htmlFor={`reason-${finding.finding_id}`}>Důvod</label>
+                <label htmlFor={`reason-${event.event_id}`}>Důvod</label>
                 <textarea
-                  id={`reason-${finding.finding_id}`}
+                  id={`reason-${event.event_id}`}
                   rows={3}
                   value={current.comment}
                   aria-required="true"
@@ -318,7 +346,7 @@ function FindingCard({
                   type="button"
                   className="button"
                   disabled={!isReviewComplete(current)}
-                  onClick={() => onCommit(finding.finding_id, current)}
+                  onClick={() => onCommit(event.event_id, current)}
                 >
                   Pokračovat
                 </button>
@@ -326,7 +354,6 @@ function FindingCard({
             ) : null}
           </div>
         ) : null}
-
       </div>
     </article>
   );

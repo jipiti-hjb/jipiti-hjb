@@ -4,19 +4,32 @@ from types import SimpleNamespace
 from pydantic import ValidationError
 
 from jipiti.decision import DecisionModelUnavailable
-from jipiti.models import CDGrade, FindingKind, FindingReviewDecision, FindingTriage
+from jipiti.models import CDGrade
 from jipiti.service import (
     AssessmentService,
     ClinicianSignOff,
-    FindingReviewInput,
+    EventReviewInput,
     assessment_id,
     revise_assessment,
 )
-from tests.support import Document, FakeDecisionModel, analysis_for, draft
+from tests.support import Document, FakeDecisionModel, analysis_for, multi_event_analysis
 
 
 def parsed_case(content="Dnes provedena revize v celkové anestézii."):
     return SimpleNamespace(episode_id="CASE-001", documents=[Document("D5", "INP.Epikriza", 5, content)])
+
+
+def open_event_draft():
+    case = parsed_case("Provedena revize, anestezie není uvedena.")
+    model = FakeDecisionModel(
+        analysis_for(
+            case.documents[0],
+            grade=None,
+            candidates=(CDGrade.IIIA, CDGrade.IIIB),
+            missing=("anestezie",),
+        )
+    )
+    return AssessmentService(decision_model=model).assess(case)
 
 
 def assessed(content="Dnes provedena revize v celkové anestézii."):
@@ -40,6 +53,18 @@ class AssessmentWorkflowTests(unittest.TestCase):
         self.assertEqual(result.findings[1].target_finding_ids, ["F1"])
         self.assertTrue(result.findings[0].evidence[0].grounded)
         self.assertFalse(result.ungrounded_evidence)
+
+    def test_multi_event_case_uses_max_grade_and_multi_event_cci(self):
+        case = parsed_case("Dnes provedena revize v celkové anestézii.")
+        model = FakeDecisionModel(multi_event_analysis())
+        result = AssessmentService(decision_model=model).assess(case)
+
+        self.assertEqual(result.grade, CDGrade.IIIA)
+        self.assertEqual(len(result.events), 2)
+        # CCI over IIIa + I is Slankamenac arithmetic, not a single-grade value.
+        assert result.cci is not None
+        self.assertAlmostEqual(result.cci, 27.6, places=1)
+        self.assertIn("maximum přes eventy", result.explanation_cs)
 
     def test_ungrounded_evidence_is_kept_and_flagged(self):
         case = parsed_case("Dnes provedena revize v celkové anestézii.")
@@ -85,7 +110,11 @@ class AssessmentWorkflowTests(unittest.TestCase):
         final = revise_assessment(
             draft,
             ClinicianSignOff(
-                action="select", practitioner="Practitioner/surgeon", grade="IIIa", comment_cs="Drenáž v LA."
+                action="select",
+                practitioner="Practitioner/surgeon",
+                grade="IIIa",
+                comment_cs="Drenáž v LA.",
+                event_reviews=[EventReviewInput(event_id="E1", decision="confirmed")],
             ),
         )
 
@@ -118,7 +147,12 @@ class AssessmentWorkflowTests(unittest.TestCase):
         draft = AssessmentService(decision_model=model).assess(case)
         final = revise_assessment(
             draft,
-            ClinicianSignOff(action="select", practitioner="Practitioner/surgeon", grade="IIIa"),
+            ClinicianSignOff(
+                action="select",
+                practitioner="Practitioner/surgeon",
+                grade="IIIa",
+                event_reviews=[EventReviewInput(event_id="E1", decision="confirmed")],
+            ),
         )
 
         self.assertIsNone(draft.grade)
@@ -141,7 +175,12 @@ class AssessmentWorkflowTests(unittest.TestCase):
 
         final = revise_assessment(
             draft,
-            ClinicianSignOff(action="select", practitioner="Practitioner/surgeon", grade="IIIa"),
+            ClinicianSignOff(
+                action="select",
+                practitioner="Practitioner/surgeon",
+                grade="IIIa",
+                event_reviews=[EventReviewInput(event_id="E1", decision="confirmed")],
+            ),
         )
 
         self.assertNotIn("Vyberte", final.explanation_cs)
@@ -250,79 +289,53 @@ class AssessmentWorkflowTests(unittest.TestCase):
         self.assertEqual(final.cci, 26.2)
         self.assertEqual(final.findings, draft.findings)
 
-    def test_yellow_finding_requires_a_clinician_decision(self):
-        yellow = draft().model_copy(
-            update={
-                "findings": [
-                    finding.model_copy(update={"triage": FindingTriage.YELLOW})
-                    if finding.finding_id == "F1"
-                    else finding
-                    for finding in draft().findings
-                ]
-            }
-        )
+    def test_open_event_requires_a_clinician_decision(self):
+        draft = open_event_draft()
+        self.assertEqual(len(draft.events), 1)
+        self.assertIsNone(draft.grade)
 
-        with self.assertRaisesRegex(ValueError, "Nejistá zjištění"):
+        with self.assertRaisesRegex(ValueError, "Události vyžadují"):
             revise_assessment(
-                yellow,
-                ClinicianSignOff(action="select", practitioner="Practitioner/surgeon", grade="IIIb"),
+                draft,
+                ClinicianSignOff(action="select", practitioner="Practitioner/surgeon", grade="IIIa"),
             )
 
         final = revise_assessment(
-            yellow,
+            draft,
             ClinicianSignOff(
                 action="select",
                 practitioner="Practitioner/surgeon",
-                grade="IIIb",
-                finding_reviews=[FindingReviewInput(finding_id="F1", decision="confirmed")],
+                grade="IIIa",
+                event_reviews=[EventReviewInput(event_id=draft.events[0].event_id, decision="confirmed")],
             ),
         )
 
-        self.assertEqual(len(final.finding_reviews), 1)
-        self.assertEqual(final.finding_reviews[0].finding_id, "F1")
-        self.assertEqual(final.finding_reviews[0].practitioner, "Practitioner/surgeon")
-        self.assertIsNotNone(final.finding_reviews[0].reviewed_at)
+        self.assertEqual(final.status, "final")
+        self.assertEqual(len(final.event_reviews), 1)
+        self.assertEqual(final.event_reviews[0].event_id, "E1")
+        self.assertEqual(final.event_reviews[0].practitioner, "Practitioner/surgeon")
+        self.assertIsNotNone(final.event_reviews[0].reviewed_at)
 
-    def test_yellow_context_finding_does_not_block_sign_off(self):
-        context_only = draft().model_copy(
-            update={
-                "findings": [
-                    finding.model_copy(update={"triage": FindingTriage.YELLOW})
-                    if finding.kind == FindingKind.CONTEXT
-                    else finding
-                    for finding in draft().findings
-                ]
-            }
-        )
-
+    def test_clear_event_does_not_require_a_review(self):
         final = revise_assessment(
-            context_only,
+            assessed(),
             ClinicianSignOff(action="select", practitioner="Practitioner/surgeon", grade="IIIb"),
         )
 
         self.assertEqual(final.status, "final")
-        self.assertEqual(final.finding_reviews, [])
+        self.assertEqual(final.event_reviews, [])
 
     def test_review_can_dismiss_with_a_reason_and_carries_into_amendment(self):
-        yellow = draft().model_copy(
-            update={
-                "findings": [
-                    finding.model_copy(update={"triage": FindingTriage.YELLOW})
-                    if finding.finding_id == "F1"
-                    else finding
-                    for finding in draft().findings
-                ]
-            }
-        )
+        draft = open_event_draft()
         final = revise_assessment(
-            yellow,
+            draft,
             ClinicianSignOff(
                 action="select",
                 practitioner="Practitioner/surgeon",
-                grade="IIIb",
-                finding_reviews=[
-                    FindingReviewInput(
-                        finding_id="F1",
+                grade="IIIa",
+                event_reviews=[
+                    EventReviewInput(
+                        event_id="E1",
                         decision="dismissed",
                         comment="Není pooperační komplikace.",
                     )
@@ -330,41 +343,42 @@ class AssessmentWorkflowTests(unittest.TestCase):
             ),
         )
         amended = revise_assessment(
-            final, ClinicianSignOff(action="amend", practitioner="Practitioner/surgeon", grade="IIIb")
+            final, ClinicianSignOff(action="amend", practitioner="Practitioner/surgeon", grade="II")
         )
 
-        self.assertEqual(final.finding_reviews[0].decision, FindingReviewDecision.DISMISSED)
-        self.assertEqual(amended.finding_reviews[0].comment, "Není pooperační komplikace.")
+        self.assertEqual(final.event_reviews[0].decision, "dismissed")
+        self.assertEqual(amended.event_reviews[0].comment, "Není pooperační komplikace.")
 
-    def test_review_rejects_unknown_and_duplicate_findings(self):
-        with self.assertRaisesRegex(ValueError, "neznámá"):
+    def test_review_rejects_unknown_and_duplicate_events(self):
+        draft = open_event_draft()
+        with self.assertRaisesRegex(ValueError, "neznámé události"):
             revise_assessment(
-                draft(),
+                draft,
                 ClinicianSignOff(
                     action="select",
                     practitioner="Practitioner/surgeon",
-                    grade="IIIb",
-                    finding_reviews=[FindingReviewInput(finding_id="F9", decision="confirmed")],
+                    grade="IIIa",
+                    event_reviews=[EventReviewInput(event_id="E9", decision="confirmed")],
                 ),
             )
 
         with self.assertRaisesRegex(ValueError, "jen jednou"):
             revise_assessment(
-                draft(),
+                draft,
                 ClinicianSignOff(
                     action="select",
                     practitioner="Practitioner/surgeon",
-                    grade="IIIb",
-                    finding_reviews=[
-                        FindingReviewInput(finding_id="F1", decision="confirmed"),
-                        FindingReviewInput(finding_id="F1", decision="confirmed"),
+                    grade="IIIa",
+                    event_reviews=[
+                        EventReviewInput(event_id="E1", decision="confirmed"),
+                        EventReviewInput(event_id="E1", decision="confirmed"),
                     ],
                 ),
             )
 
     def test_dismissed_review_requires_a_comment(self):
         with self.assertRaises(ValidationError):
-            FindingReviewInput(finding_id="F1", decision="dismissed")
+            EventReviewInput(event_id="E1", decision="dismissed")
 
 
 if __name__ == "__main__":

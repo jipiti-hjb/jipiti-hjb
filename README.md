@@ -1,8 +1,9 @@
 # jipiti-hjb
 
-FHIR-native backend for retrospective surgical quality assessment from Czech NIS XML.
-A decision model extracts typed findings and returns the Clavien–Dindo grade with its
-reasoning; the API keeps an immutable AI-to-clinician audit trail.
+FHIR-native backend for retrospective surgical quality assessment from Czech NIS XML. A
+two-stage pipeline extracts typed findings, assembles complication events, and classifies each
+event's Clavien–Dindo grade with its reasoning; the API keeps an immutable AI-to-clinician audit
+trail.
 
 ## Boundaries
 
@@ -10,10 +11,12 @@ reasoning; the API keeps an immutable AI-to-clinician audit trail.
 - **Security status:** demo practitioner references only, not authentication. This API is not
   ready for patient data, external exposure, or a hospital pilot without the security follow-up
   in `docs/IMPLEMENTATION_STATUS.md`.
-- **AI status:** one Pydantic-AI decision model extracts `deviation`/`intervention`/`context`
-  findings and returns the grade, `why`, and `missing_information`. There is no deterministic
-  rule engine. The model is disabled unless `JIPITI_AGENT_BASE` and `JIPITI_AGENT_KEY` are set;
-  without it the API fails closed with `503`. No claim of trained model performance or
+- **AI status:** the pipeline is two-stage. Stage 1 extracts `deviation`/`intervention`/`context`
+  findings with verbatim citations; `assemble_events` groups them into complication events
+  deterministically; Stage 2 classifies each event's Clavien-Dindo grade independently with the
+  full evidence chain. The overall case grade is the maximum across events and CCI combines
+  per-event grades. The model is disabled unless `JIPITI_AGENT_BASE` and `JIPITI_AGENT_KEY` are
+  set; without it the API fails closed with `503`. No claim of trained model performance or
   clinical validity is made. Without a real calibration artifact, assessment requires clinician
   review. Document text is untrusted input; prompt injection can steer the output, so clinician
   review is mandatory.
@@ -30,16 +33,17 @@ authentication boundary.
 
 - `Moje případy` lists the latest assessment per case. Search and status filter the worklist;
   clicking a column header sorts it, and clicking a row opens the case.
-- The case page renders the hospitalization as one clinical document. Each finding's
-  verbatim evidence is an inline highlight; clicking it opens a finding panel with the
-  rationale, citations, finding chain, and a clinician decision.
-- Findings carry a model triage: `green` means clear and relevant, `yellow` means the
-  clinician must decide. Yellow findings must be confirmed, dismissed, or marked
-  `needs_information` before sign-off. The decisions are persisted with the final
-  Composition; the original AI draft is not modified.
-- The bottom bar shows the model's grade and CCI, review progress, the next unresolved
-  finding, and the sign-off action. A final assessment can be amended through the same
-  dialog.
+- The case page renders the hospitalization as one clinical document. Each event's
+  verbatim evidence is an inline highlight; clicking it opens the event panel with the
+  AI's rationale, candidate grades, citations, and a clinician decision.
+- The right rail groups findings into complication events. An event is open when its
+  grade is unresolved, its candidate set has more than one grade, or it lists missing
+  information. Open events must be confirmed, dismissed, or marked `needs_information`
+  before sign-off. Context findings never create an event.
+- The bottom bar shows the case-level grade (the maximum across events), CCI, review
+  progress, the next open event, and the sign-off action. A final assessment can be
+  amended through the same dialog. Clinician event decisions are persisted with the
+  final Composition; the original AI draft is not modified.
 
 ```bash
 cd frontend
@@ -158,15 +162,17 @@ approach. `X-Case-ID` is an optional explicit pseudonymous case identifier (FHIR
 maximum 64); it is required when the XML itself has no `SYN-XXXX` marker. The ingestion service
 sends it from the source filename and verifies that the API returns the same identity. The
 response is a `QualityAssessment`: preliminary status, overall grade or candidate set, CCI,
-typed findings, `why`, `missing_information`, and a Czech explanation. Each finding carries a
-`triage`: `green` for clear and relevant, `yellow` when a clinician must decide. The default is
-`yellow` so an omitted field cannot skip review.
+typed findings, `why`, `missing_information`, and a Czech explanation. It also carries `events`,
+one entry per complication event with `event_id`, `finding_ids`, and that event's own
+`Assessment`; each event's verdict is persisted as a `complication-event` Observation linked to
+the finding resources, while clinician-owned versions carry only the case-level grade.
 
 Each finding is one of three kinds: `deviation`, `intervention`, or `context`. Content is
 freetext. `target_finding_ids` links a finding to earlier findings, so a cascade is an explicit
 DAG. The transaction stores source `Patient`, `Encounter`, `Procedure`, `DocumentReference`, plus
-`Composition`, metric `Observation`, and AI/clinician `Provenance` resources. A `deviation` maps to
-`AdverseEvent`, an `intervention` to `Procedure`, and a `context` finding to `Observation`.
+`Composition`, metric and complication-event `Observation`, and AI/clinician `Provenance` resources.
+A `deviation` maps to `AdverseEvent`, an `intervention` to `Procedure`, and a `context` finding to
+`Observation`.
 Finding links use `urn:jipiti:target-finding`; source evidence uses
 `urn:jipiti:evidence-document` with the real `DocumentReference`, verbatim text, and original
 character offsets. FHIR R4 restricts `AdverseEvent.suspectEntity.instance` to other resource
@@ -197,9 +203,9 @@ Content-Type: application/json
   "practitioner": "Practitioner/surgeon",
   "grade": "IIIa",
   "comment_cs": "Drenáž v lokální anestézii.",
-  "finding_reviews": [
-    {"finding_id": "F4", "decision": "confirmed", "comment": ""},
-    {"finding_id": "F5", "decision": "dismissed", "comment": "Pooperační výživa, nikoli komplikace."}
+  "event_reviews": [
+    {"event_id": "E1", "decision": "confirmed", "comment": ""},
+    {"event_id": "E2", "decision": "dismissed", "comment": "Pooperační výživa, nikoli komplikace."}
   ]
 }
 ```
@@ -210,9 +216,9 @@ Actions are `select`, `correct`, and `amend`.
   candidate.
 - `correct` manually resolves Red or changes the grade, requiring `grade`.
 - `amend` revises an already clinician-owned assessment and also requires `grade`.
-- Every `yellow` finding requires a review. `dismissed` and `needs_information` reviews require
-  a comment. Reviews are stamped with the practitioner and time and stored as
-  `urn:jipiti:finding-review` extensions on the final Composition; the AI draft stays immutable.
+- Every open event requires a review. `dismissed` and `needs_information` reviews require a
+  comment. Reviews are stamped with the practitioner and time and stored as
+  `urn:jipiti:event-review` extensions on the final Composition; the AI draft stays immutable.
 
 Each action creates a new version, links `Composition.relatesTo: replaces`, retains the original
 AI draft reference, and adds a clinician `Provenance` record. It never mutates the original

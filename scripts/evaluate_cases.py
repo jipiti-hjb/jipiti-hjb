@@ -11,7 +11,9 @@ from typing import Any
 
 import httpx
 
-GRADE_ORDER = ("0", "I", "II", "IIIa", "IIIb", "IVa", "IVb", "V")
+from jipiti.models import GRADE_ORDER as GRADE_ORDER_ENUM
+
+GRADE_ORDER = tuple(grade.value for grade in GRADE_ORDER_ENUM)
 
 
 def load_ground_truth(labels_path: Path | str) -> dict[str, dict[str, Any]]:
@@ -36,21 +38,25 @@ def evaluate(
     case_ids: list[str],
     ground_truth: dict[str, dict[str, Any]],
     timeout: float = 30.0,
+    *,
+    client: httpx.Client | None = None,
 ) -> dict[str, Any]:
     """Query assessments from API and compare against ground truth."""
+    requested = list(case_ids)
+    targets = [cid for cid in requested if cid in ground_truth]
+    total = len(targets)
     correct = 0
-    total = len(case_ids)
     by_grade: dict[str, dict[str, int]] = {g: {"total": 0, "correct": 0} for g in GRADE_ORDER}
-    triage_counts: dict[str, int] = {"Green": 0, "Yellow": 0, "Red": 0, "Unknown": 0}
+    traffic_light_counts: dict[str, int] = {"Green": 0, "Yellow": 0, "Red": 0, "Unknown": 0}
     mismatches: list[dict[str, Any]] = []
-    results: list[dict[str, Any]] = []
 
-    with httpx.Client(base_url=api_url.rstrip("/"), timeout=timeout) as client:
-        for cid in case_ids:
-            gt = ground_truth.get(cid)
-            if not gt:
-                continue
-            gt_grade = gt["grade"]
+    owns_client = client is None
+    if client is None:
+        client = httpx.Client(base_url=api_url.rstrip("/"), timeout=timeout)
+
+    try:
+        for cid in targets:
+            gt_grade = ground_truth[cid]["grade"]
             resp = client.get(f"/api/v1/cases/{cid}")
             if resp.status_code != 200:
                 mismatches.append(
@@ -58,6 +64,7 @@ def evaluate(
                         "case_id": cid,
                         "expected": gt_grade,
                         "predicted": None,
+                        "traffic_light": "Unknown",
                         "error": f"HTTP {resp.status_code}",
                     }
                 )
@@ -65,8 +72,11 @@ def evaluate(
 
             data = resp.json()
             pred_grade = data.get("grade")
-            triage_color = data.get("triage", {}).get("color", "Unknown")
-            triage_counts[triage_color] = triage_counts.get(triage_color, 0) + 1
+            raw_traffic_light = data.get("traffic_light")
+            traffic_light = (
+                raw_traffic_light if raw_traffic_light in ("Green", "Yellow", "Red") else "Unknown"
+            )
+            traffic_light_counts[traffic_light] += 1
 
             is_match = pred_grade == gt_grade
             if is_match:
@@ -78,20 +88,14 @@ def evaluate(
                         "case_id": cid,
                         "expected": gt_grade,
                         "predicted": pred_grade,
-                        "triage": triage_color,
+                        "traffic_light": traffic_light,
                     }
                 )
 
             by_grade[gt_grade]["total"] += 1
-            results.append(
-                {
-                    "case_id": cid,
-                    "expected": gt_grade,
-                    "predicted": pred_grade,
-                    "match": is_match,
-                    "triage": triage_color,
-                }
-            )
+    finally:
+        if owns_client:
+            client.close()
 
     accuracy = (correct / total * 100) if total > 0 else 0.0
 
@@ -110,7 +114,8 @@ def evaluate(
             for g in GRADE_ORDER
             if by_grade[g]["total"] > 0
         },
-        "triage_distribution": triage_counts,
+        "unlabeled_cases": len(requested) - total,
+        "traffic_light_distribution": traffic_light_counts,
         "mismatches": mismatches,
     }
 
@@ -120,7 +125,11 @@ def main() -> int:
     parser.add_argument("--api-url", default=os.getenv("JIPITI_API_URL", "http://localhost:8060"))
     parser.add_argument("--labels", type=Path, default=Path("data/labels.csv"))
     parser.add_argument("--manifest", type=Path, default=Path("data/split_manifest.json"))
-    parser.add_argument("--split", choices=["TEST", "TRAIN", "ALL"], default="TEST")
+    parser.add_argument(
+        "--split",
+        choices=["DEV", "CALIBRATION", "BLIND", "ALL"],
+        default="BLIND",
+    )
     parser.add_argument("--output", type=Path, default=Path("reports/eval_report.json"))
     args = parser.parse_args()
 
@@ -147,15 +156,16 @@ def main() -> int:
             f"  Grade {grade:4s}: {stats['correct']:2d}/{stats['total']:2d} ({stats['accuracy_percent']:5.1f}%)"
         )
 
-    print("\nTriage Distribution:")
-    for color, count in summary["triage_distribution"].items():
+    print("\nTraffic-light Distribution:")
+    for color, count in summary["traffic_light_distribution"].items():
         print(f"  {color:8s}: {count}")
 
     if summary["mismatches"]:
         print(f"\nMismatches ({len(summary['mismatches'])} cases):")
         for m in summary["mismatches"][:15]:
             print(
-                f"  {m['case_id']}: expected={m['expected']}, predicted={m['predicted']} (triage={m.get('triage')})"
+                f"  {m['case_id']}: expected={m['expected']}, predicted={m['predicted']} "
+                f"(traffic_light={m.get('traffic_light')})"
             )
         if len(summary["mismatches"]) > 15:
             print(f"  ... and {len(summary['mismatches']) - 15} more.")

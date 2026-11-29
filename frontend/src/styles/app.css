@@ -1015,6 +1015,73 @@ th[aria-sort='ascending'] .worklist-sort__icon {
   color: var(--gov-text-sec);
 }
 
+.event-card__grade {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 2px;
+  color: var(--gov-text-sec);
+  font-size: 13px;
+}
+
+.event-card__grade strong {
+  color: var(--gov-text);
+  font-family: var(--font-grade);
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.event-card__candidates {
+  color: var(--gov-text-muted);
+  font-size: 12px;
+}
+
+.finding-card__findings {
+  margin-top: 12px;
+}
+
+.finding-card__section-label {
+  margin: 0 0 4px;
+  color: var(--gov-text-sec);
+  font-size: 12px;
+}
+
+.finding-card__finding {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding: 8px 0;
+  border: 0;
+  border-top: 1px solid var(--gov-border);
+  background: none;
+  color: var(--gov-text);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: left;
+  user-select: text;
+  cursor: pointer;
+}
+
+.finding-card__finding:hover {
+  color: var(--gov-primary-700);
+}
+
+.finding-card__finding-kind {
+  flex: none;
+  width: 76px;
+  color: var(--gov-text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.finding-card .missing-info {
+  margin-top: 10px;
+}
+
 .missing-info {
   border-radius: 0;
   background: var(--gov-surface-alt);
@@ -1165,6 +1232,27 @@ dialog.signoff::backdrop {
 .signoff__blocker {
   color: var(--gov-warning-text);
   font-weight: 600;
+}
+
+.signoff__event-list {
+  display: grid;
+  gap: 0;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.signoff__event-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  border-top: 1px solid var(--gov-border);
+}
+
+.signoff__event-list li span:last-child {
+  color: var(--gov-text-sec);
+  font-family: var(--font-grade);
 }
 
 .signoff__audit {

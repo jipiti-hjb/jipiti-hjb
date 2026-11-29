@@ -5,7 +5,6 @@ export type Grade = (typeof GRADES)[number];
 export type AssessmentStatus = 'preliminary' | 'final' | 'amended';
 export type TrafficLight = 'Green' | 'Yellow' | 'Red';
 export type FindingKind = 'deviation' | 'intervention' | 'context';
-export type FindingTriage = 'green' | 'yellow';
 export type ReviewDecision = 'confirmed' | 'dismissed' | 'needs_information';
 
 export interface EvidenceSpan {
@@ -21,13 +20,25 @@ export interface Finding {
   content: string;
   why: string;
   day_offset: number | null;
-  triage: FindingTriage;
   evidence: EvidenceSpan[];
   target_finding_ids: string[];
 }
 
-export interface FindingReview {
-  finding_id: string;
+export interface EventAssessment {
+  grade: Grade | null;
+  candidate_grades: Grade[];
+  why: string;
+  missing_information: string[];
+}
+
+export interface ComplicationEvent {
+  event_id: string;
+  finding_ids: string[];
+  assessment: EventAssessment;
+}
+
+export interface EventReview {
+  event_id: string;
   decision: ReviewDecision;
   comment: string;
   practitioner: string;
@@ -45,9 +56,10 @@ export interface QualityAssessment {
   candidate_set: Grade[];
   cci: number | null;
   findings: Finding[];
+  events: ComplicationEvent[];
   why: string;
   missing_information: string[];
-  finding_reviews: FindingReview[];
+  event_reviews: EventReview[];
   signed_by: string | null;
   original_ai_draft_id: string | null;
   replaces_assessment_id: string | null;
@@ -85,13 +97,14 @@ export interface CaseSummary {
   version: number;
   signed_by: string | null;
   finding_count: number;
+  event_count: number;
   open_review_count: number;
   missing_information_count: number;
   ungrounded_evidence: boolean;
 }
 
-export interface FindingReviewInput {
-  finding_id: string;
+export interface EventReviewInput {
+  event_id: string;
   decision: ReviewDecision;
   comment: string;
 }
@@ -103,7 +116,7 @@ export interface SignOffRequest {
   practitioner: string;
   grade: Grade;
   comment_cs: string;
-  finding_reviews: FindingReviewInput[];
+  event_reviews: EventReviewInput[];
 }
 
 export interface CaseListResponse {

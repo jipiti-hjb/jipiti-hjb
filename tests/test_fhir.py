@@ -2,7 +2,7 @@ import unittest
 from datetime import UTC, datetime
 
 from jipiti.fhir import build_assessment_resources, build_case_resources, transaction
-from jipiti.models import CDGrade, FindingReview, FindingTriage
+from jipiti.models import CDGrade, EventReview
 from jipiti.store import assessment_from_bundle
 from tests.support import case, draft
 
@@ -56,9 +56,48 @@ class FhirAssessmentTests(unittest.TestCase):
         )
         self.assertNotIn("Clinical.Episode", repr(resources))
 
+    def test_events_are_persisted_as_observations(self):
+        resources = build_assessment_resources(draft())
+        composition = next(r for r in resources if r["resourceType"] == "Composition")
+        events_section = next(section for section in composition["section"] if section["title"] == "Events")
+        self.assertEqual(len(events_section["entry"]), 1)
+        reference = events_section["entry"][0]["reference"]
+        event = next(
+            r
+            for r in resources
+            if r["resourceType"] == "Observation" and f"Observation/{r['id']}" == reference
+        )
+
+        self.assertEqual(event["code"]["coding"][0]["code"], "complication-event")
+        extensions = {item["url"]: item for item in event["extension"]}
+        self.assertEqual(extensions["urn:jipiti:event-id"]["valueString"], "E1")
+        finding_references = [
+            item["valueReference"]["reference"]
+            for item in event["extension"]
+            if item["url"] == "urn:jipiti:event-finding"
+        ]
+        self.assertEqual(
+            finding_references,
+            [
+                "AdverseEvent/CASE-001-qa-v1-preliminary-F1",
+                "Procedure/CASE-001-qa-v1-preliminary-F2",
+            ],
+        )
+        components = {component["code"]["coding"][0]["code"]: component for component in event["component"]}
+        self.assertEqual(
+            components["clavien-dindo-grade"]["valueCodeableConcept"]["coding"][0]["code"], "IIIb"
+        )
+        self.assertIn("event-why", components)
+
     def test_grade_zero_does_not_emit_fake_adverse_event(self):
         assessment = draft().model_copy(
-            update={"grade": CDGrade.NONE, "candidate_set": (CDGrade.NONE,), "cci": 0, "findings": []}
+            update={
+                "grade": CDGrade.NONE,
+                "candidate_set": (CDGrade.NONE,),
+                "cci": 0,
+                "findings": [],
+                "events": [],
+            }
         )
         resources = build_assessment_resources(assessment)
         self.assertNotIn("AdverseEvent", {resource["resourceType"] for resource in resources})
@@ -167,7 +206,7 @@ class FhirAssessmentTests(unittest.TestCase):
         self.assertEqual(provenance["agent"][0]["who"]["reference"], "Practitioner/surgeon")
         self.assertNotIn("AIAST", str(composition.get("meta", {})))
 
-    def test_finding_triage_and_clinician_reviews_round_trip(self):
+    def test_clinician_event_reviews_round_trip(self):
         final = draft().model_copy(
             update={
                 "assessment_id": "CASE-001-qa-v2-final",
@@ -175,15 +214,10 @@ class FhirAssessmentTests(unittest.TestCase):
                 "status": "final",
                 "traffic_light": "Green",
                 "signed_by": "Practitioner/surgeon",
-                "findings": [
-                    finding.model_copy(update={"triage": FindingTriage.YELLOW})
-                    if finding.finding_id == "F1"
-                    else finding
-                    for finding in draft().findings
-                ],
-                "finding_reviews": [
-                    FindingReview(
-                        finding_id="F1",
+                "events": [],
+                "event_reviews": [
+                    EventReview(
+                        event_id="E1",
                         decision="confirmed",
                         practitioner="Practitioner/surgeon",
                         reviewed_at=datetime.now(UTC),
@@ -194,15 +228,14 @@ class FhirAssessmentTests(unittest.TestCase):
         resources = build_assessment_resources(final)
         adverse_event = next(r for r in resources if r["resourceType"] == "AdverseEvent")
         composition = next(r for r in resources if r["resourceType"] == "Composition")
-        triage = next(
-            item for item in adverse_event["extension"] if item["url"] == "urn:jipiti:finding-triage"
-        )
-        review = next(item for item in composition["extension"] if item["url"] == "urn:jipiti:finding-review")
+        review = next(item for item in composition["extension"] if item["url"] == "urn:jipiti:event-review")
 
-        self.assertEqual(triage["valueString"], "yellow")
         self.assertEqual(
-            next(field for field in review["extension"] if field["url"] == "finding-id")["valueString"],
-            "F1",
+            next(field for field in review["extension"] if field["url"] == "event-id")["valueString"],
+            "E1",
+        )
+        self.assertFalse(
+            any(item["url"] == "urn:jipiti:finding-triage" for item in adverse_event["extension"])
         )
 
         restored = assessment_from_bundle(
@@ -212,10 +245,9 @@ class FhirAssessmentTests(unittest.TestCase):
                 "entry": [{"resource": resource} for resource in resources],
             }
         )
-        self.assertEqual(restored.findings[0].triage, FindingTriage.YELLOW)
-        self.assertEqual(restored.finding_reviews[0].finding_id, "F1")
-        self.assertEqual(restored.finding_reviews[0].decision.value, "confirmed")
-        self.assertEqual(restored.finding_reviews[0].practitioner, "Practitioner/surgeon")
+        self.assertEqual(restored.event_reviews[0].event_id, "E1")
+        self.assertEqual(restored.event_reviews[0].decision.value, "confirmed")
+        self.assertEqual(restored.event_reviews[0].practitioner, "Practitioner/surgeon")
 
         from fhir.resources.R4B.adverseevent import AdverseEvent
         from fhir.resources.R4B.composition import Composition

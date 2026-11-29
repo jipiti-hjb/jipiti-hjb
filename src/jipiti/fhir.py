@@ -15,7 +15,14 @@ from typing import Any
 
 import httpx
 
-from .models import CDGrade, Finding, FindingKind, FindingReview, QualityAssessment, validate_fhir_id
+from .models import (
+    EventReview,
+    Finding,
+    FindingKind,
+    QualityAssessment,
+    validate_fhir_id,
+    validate_grade_support,
+)
 
 ANCHOR = datetime(2024, 1, 1, 8, tzinfo=UTC)
 CASE_SYSTEM = "urn:jipiti:case"
@@ -177,7 +184,6 @@ def finding_extension(finding: Finding) -> list[dict[str, Any]]:
     return [
         {"url": "urn:jipiti:finding-id", "valueString": finding.finding_id},
         {"url": "urn:jipiti:finding-kind", "valueString": finding.kind.value},
-        {"url": "urn:jipiti:finding-triage", "valueString": finding.triage.value},
         {"url": "urn:jipiti:finding-why", "valueString": finding.why},
         *(
             [{"url": "urn:jipiti:day-offset", "valueInteger": finding.day_offset}]
@@ -195,9 +201,9 @@ def finding_resource_type(finding: Finding) -> str:
     return "Observation"
 
 
-def finding_review_extension(review: FindingReview) -> dict[str, Any]:
+def event_review_extension(review: EventReview) -> dict[str, Any]:
     nested: list[dict[str, Any]] = [
-        {"url": "finding-id", "valueString": review.finding_id},
+        {"url": "event-id", "valueString": review.event_id},
         {"url": "decision", "valueString": review.decision.value},
     ]
     if review.comment:
@@ -208,14 +214,12 @@ def finding_review_extension(review: FindingReview) -> dict[str, Any]:
             {"url": "reviewed-at", "valueDateTime": review.reviewed_at.isoformat()},
         ]
     )
-    return {"url": "urn:jipiti:finding-review", "extension": nested}
+    return {"url": "urn:jipiti:event-review", "extension": nested}
 
 
 def build_finding_resources(assessment: QualityAssessment) -> list[dict[str, Any]]:
-    if assessment.grade == CDGrade.NONE and any(
-        finding.kind != FindingKind.CONTEXT for finding in assessment.findings
-    ):
-        raise ValueError("grade 0 cannot contain deviation or intervention findings")
+    # model_copy can bypass validators, so re-check grade support at the FHIR boundary.
+    validate_grade_support(assessment.grade, assessment.findings)
     comp_id = assessment.assessment_id
     patient_ref = {"reference": f"Patient/{assessment.case_id}"}
     encounter_ref = {"reference": f"Encounter/{resource_id(assessment.case_id, 'enc')}"}
@@ -280,6 +284,75 @@ def build_finding_resources(assessment: QualityAssessment) -> list[dict[str, Any
     return resources
 
 
+def build_event_resources(assessment: QualityAssessment) -> list[dict[str, Any]]:
+    patient_ref = {"reference": f"Patient/{assessment.case_id}"}
+    comp_id = assessment.assessment_id
+    findings_by_id = {finding.finding_id: finding for finding in assessment.findings}
+    resources: list[dict[str, Any]] = []
+    for event in assessment.events:
+        extensions: list[dict[str, Any]] = [{"url": "urn:jipiti:event-id", "valueString": event.event_id}]
+        for finding_id in event.finding_ids:
+            finding = findings_by_id.get(finding_id)
+            if finding is None:
+                raise ValueError(f"Event {event.event_id} references unknown finding {finding_id}")
+            if finding.kind == FindingKind.CONTEXT:
+                raise ValueError(
+                    f"Event {event.event_id} references context finding {finding_id}; "
+                    "events only contain deviation and intervention findings"
+                )
+            extensions.append(
+                {
+                    "url": "urn:jipiti:event-finding",
+                    "valueReference": {
+                        "reference": f"{finding_resource_type(finding)}/{resource_id(comp_id, finding_id)}"
+                    },
+                }
+            )
+        decision = event.assessment
+        components: list[dict[str, Any]] = []
+        if decision.grade is not None:
+            components.append(
+                {
+                    "code": {"coding": [{"system": QUALITY_SYSTEM, "code": "clavien-dindo-grade"}]},
+                    "valueCodeableConcept": {
+                        "coding": [{"system": CD_SYSTEM, "code": decision.grade.value}],
+                        "text": decision.grade.value,
+                    },
+                }
+            )
+        components.append(
+            {
+                "code": {"coding": [{"system": QUALITY_SYSTEM, "code": "grade-candidate-set"}]},
+                "valueString": ",".join(grade.value for grade in decision.candidate_grades),
+            }
+        )
+        components.append(
+            {
+                "code": {"coding": [{"system": QUALITY_SYSTEM, "code": "event-why"}]},
+                "valueString": decision.why,
+            }
+        )
+        for item in decision.missing_information:
+            components.append(
+                {
+                    "code": {"coding": [{"system": QUALITY_SYSTEM, "code": "missing-information"}]},
+                    "valueString": item,
+                }
+            )
+        resources.append(
+            {
+                "resourceType": "Observation",
+                "id": resource_id(comp_id, "event", event.event_id),
+                "status": assessment.status,
+                "code": {"coding": [{"system": QUALITY_SYSTEM, "code": "complication-event"}]},
+                "subject": patient_ref,
+                "extension": extensions,
+                "component": components,
+            }
+        )
+    return resources
+
+
 def build_assessment_resources(assessment: QualityAssessment) -> list[dict[str, Any]]:
     patient_ref = {"reference": f"Patient/{assessment.case_id}"}
     comp_id, status = assessment.assessment_id, assessment.status
@@ -321,8 +394,8 @@ def build_assessment_resources(assessment: QualityAssessment) -> list[dict[str, 
                 "valueReference": {"reference": f"Composition/{assessment.original_ai_draft_id}"},
             }
         )
-    for review in assessment.finding_reviews:
-        extensions.append(finding_review_extension(review))
+    for review in assessment.event_reviews:
+        extensions.append(event_review_extension(review))
     if assessment.replaces_assessment_id:
         comp["relatesTo"] = [
             {
@@ -419,6 +492,7 @@ def build_assessment_resources(assessment: QualityAssessment) -> list[dict[str, 
             )
         )
     findings = build_finding_resources(assessment)
+    event_observations = build_event_resources(assessment)
     evidence_docs = {
         span.doc_id for finding in assessment.findings for span in finding.evidence if span.grounded
     }
@@ -437,10 +511,22 @@ def build_assessment_resources(assessment: QualityAssessment) -> list[dict[str, 
                 ],
             }
         )
+    if event_observations:
+        comp["section"].append(
+            {
+                "title": "Events",
+                "entry": [
+                    {"reference": f"Observation/{observation['id']}"} for observation in event_observations
+                ],
+            }
+        )
     provenance = {
         "resourceType": "Provenance",
         "id": resource_id(comp_id, "provenance"),
-        "target": [{"reference": f"{r['resourceType']}/{r['id']}"} for r in [comp, *metrics, *findings]],
+        "target": [
+            {"reference": f"{r['resourceType']}/{r['id']}"}
+            for r in [comp, *metrics, *findings, *event_observations]
+        ],
         "recorded": utc_now(),
         "activity": coding("clinician-attestation" if status != "preliminary" else "ai-assessment"),
         "agent": [
@@ -452,7 +538,7 @@ def build_assessment_resources(assessment: QualityAssessment) -> list[dict[str, 
             {"role": "source", "what": {"reference": f"DocumentReference/{doc_id}"}}
             for doc_id in sorted(evidence_docs)
         ]
-    return [*device, comp, *metrics, *findings, provenance]
+    return [*device, comp, *metrics, *findings, *event_observations, provenance]
 
 
 def transaction(resources: Iterable[dict[str, Any]]) -> dict[str, Any]:
@@ -559,6 +645,7 @@ __all__ = [
     "IrisFhirGateway",
     "build_assessment_resources",
     "build_case_resources",
+    "build_event_resources",
     "build_finding_resources",
     "fhir_datetime",
     "resource_id",

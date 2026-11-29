@@ -1,10 +1,9 @@
-import type { EvidenceSpan, Finding, FindingTriage } from '../api/types';
+import type { EvidenceSpan, Finding } from '../api/types';
 
 export interface EvidenceSegment {
   start: number;
   end: number;
   findingIds: string[];
-  triage: FindingTriage;
 }
 
 export interface EvidenceLayout {
@@ -20,7 +19,6 @@ interface CollectedSpan {
   start: number;
   end: number;
   findingId: string;
-  triage: FindingTriage;
 }
 
 /**
@@ -58,7 +56,6 @@ export function buildEvidenceLayout(
         start: start as number,
         end: end as number,
         findingId: finding.finding_id,
-        triage: finding.triage,
       });
     }
   }
@@ -70,13 +67,11 @@ export function buildEvidenceLayout(
     if (last && span.start < last.end) {
       last.end = Math.max(last.end, span.end);
       if (!last.findingIds.includes(span.findingId)) last.findingIds.push(span.findingId);
-      if (span.triage === 'yellow') last.triage = 'yellow';
     } else {
       segments.push({
         start: span.start,
         end: span.end,
         findingIds: [span.findingId],
-        triage: span.triage,
       });
     }
   }

@@ -4,12 +4,13 @@ import type { Grade, QualityAssessment, SignOffRequest } from '../api/types';
 import { GRADES } from '../api/types';
 import { formatCci, gradeLabel } from '../domain/labels';
 import {
-  buildFindingReviewInputs,
+  buildEventReviewInputs,
   isReviewComplete,
-  reviewedYellowCount,
-  unresolvedYellowFindings,
-  yellowFindings,
+  openEvents,
+  reviewedEventCount,
+  unresolvedEvents,
   type ReviewDraft,
+  type ReviewEvent,
 } from '../domain/review';
 
 const PRACTITIONER = 'Practitioner/demo';
@@ -17,6 +18,7 @@ const PRACTITIONER = 'Practitioner/demo';
 interface SignOffDialogProps {
   open: boolean;
   assessment: QualityAssessment;
+  events: readonly ReviewEvent[];
   reviews: Record<string, ReviewDraft>;
   submitting: boolean;
   error: string | null;
@@ -27,6 +29,7 @@ interface SignOffDialogProps {
 export function SignOffDialog({
   open,
   assessment,
+  events,
   reviews,
   submitting,
   error,
@@ -49,12 +52,12 @@ export function SignOffDialog({
     }
   }, [open, assessment]);
 
-  const yellow = yellowFindings(assessment.findings);
-  const unresolved = unresolvedYellowFindings(assessment.findings, reviews);
-  const reviewed = reviewedYellowCount(assessment.findings, reviews);
+  const openList = openEvents(events);
+  const unresolved = unresolvedEvents(events, reviews);
+  const reviewed = reviewedEventCount(events, reviews);
   const incomplete = Object.entries(reviews)
     .filter(([, draft]) => draft.decision !== undefined && !isReviewComplete(draft))
-    .map(([findingId]) => findingId);
+    .map(([eventId]) => eventId);
   const isManualCorrection =
     assessment.status === 'preliminary' &&
     selectedGrade !== null &&
@@ -80,7 +83,7 @@ export function SignOffDialog({
       practitioner: PRACTITIONER,
       grade: selectedGrade,
       comment_cs: comment.trim(),
-      finding_reviews: buildFindingReviewInputs(reviews),
+      event_reviews: buildEventReviewInputs(events, reviews),
     });
   }
 
@@ -153,22 +156,37 @@ export function SignOffDialog({
         </p>
 
         <div className="signoff__reviews">
-          <p className="signoff__label">Kontrola zjištění</p>
-          {yellow.length === 0 ? (
-            <p>Model označil všechna zjištění jako jistá.</p>
+          <p className="signoff__label">Kontrola událostí</p>
+          {openList.length === 0 ? (
+            <p>Žádná událost nevyžaduje rozhodnutí.</p>
           ) : (
             <p>
-              {reviewed} z {yellow.length} nejistých zjištění rozhodnuto.
+              {reviewed} z {openList.length} událostí rozhodnuto.
             </p>
           )}
+          {openList.length > 0 ? (
+            <ul className="signoff__event-list">
+              {openList.map((event) => (
+                <li key={event.event_id}>
+                  <span>Událost {event.event_id}</span>
+                  <span>
+                    {event.assessment ? gradeLabel(event.assessment.grade) : 'Převzato'}
+                    {event.assessment && event.assessment.candidate_grades.length > 1
+                      ? ` (${event.assessment.candidate_grades.join(' / ')})`
+                      : ''}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
           {unresolved.length > 0 ? (
             <p className="signoff__blocker" role="status">
-              Před převzetím rozhodněte všechna nejistá zjištění.
+              Před převzetím rozhodněte všechny otevřené události.
             </p>
           ) : null}
           {incomplete.length > 0 ? (
             <p className="signoff__blocker" role="status">
-              Doplňte důvod u zamítnutých zjištění a u zjištění, která nelze rozhodnout.
+              Doplňte důvod u zamítnutých událostí a u událostí, které nelze rozhodnout.
             </p>
           ) : null}
         </div>
@@ -193,7 +211,7 @@ export function SignOffDialog({
         </div>
 
         <p className="signoff__audit">
-          Převzetím se uloží vaše jméno, čas a rozhodnutí k nejistým zjištěním. Původní
+          Převzetím se uloží vaše jméno, čas a rozhodnutí k otevřeným událostem. Původní
           návrh zůstane v historii.
         </p>
 

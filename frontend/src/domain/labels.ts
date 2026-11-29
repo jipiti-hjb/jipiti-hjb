@@ -1,10 +1,4 @@
-import type {
-  AssessmentStatus,
-  FindingKind,
-  FindingTriage,
-  Grade,
-  ReviewDecision,
-} from '../api/types';
+import type { AssessmentStatus, FindingKind, Grade, ReviewDecision } from '../api/types';
 
 const DOCUMENT_TYPE_LABELS: Record<string, string> = {
   'AMB.Karta': 'Ambulantní karta',
@@ -60,10 +54,6 @@ export function statusLabel(status: AssessmentStatus): string {
 
 export function decisionLabel(decision: ReviewDecision): string {
   return DECISION_LABELS[decision];
-}
-
-export function triageLabel(triage: FindingTriage): string {
-  return triage === 'green' ? 'Model si je jistý' : 'Model si není jistý';
 }
 
 export function gradeLabel(grade: Grade | null): string {

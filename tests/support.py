@@ -5,13 +5,14 @@ from typing import Any
 
 from jipiti.models import (
     Assessment,
+    CaseAnalysis,
     CDGrade,
-    DocumentAnalysis,
+    EventAssessment,
     EvidenceSpan,
     Finding,
     FindingKind,
-    FindingTriage,
     QualityAssessment,
+    assemble_events,
 )
 
 
@@ -57,7 +58,6 @@ def findings(quote: str = "Revize v CA.", doc_id: str = "CASE-DOC-001") -> list[
             content="Pooperační kolekce v podbřišku.",
             why="Odchylka od očekávaného pooperačního průběhu.",
             day_offset=4,
-            triage=FindingTriage.GREEN,
             evidence=span(),
         ),
         Finding(
@@ -66,7 +66,6 @@ def findings(quote: str = "Revize v CA.", doc_id: str = "CASE-DOC-001") -> list[
             content="Revize v celkové anestezii.",
             why="Terapeutická eskalace v CA odpovídá stupni IIIb.",
             day_offset=4,
-            triage=FindingTriage.GREEN,
             evidence=span(),
             target_finding_ids=["F1"],
         ),
@@ -76,7 +75,6 @@ def findings(quote: str = "Revize v CA.", doc_id: str = "CASE-DOC-001") -> list[
             content="Stav po pankreatoduodenektomii.",
             why="Kontext primární operace, nikoli nová komplikace.",
             day_offset=4,
-            triage=FindingTriage.GREEN,
             evidence=span(),
         ),
     ]
@@ -90,39 +88,76 @@ def analysis(
     why: str = "Revize v celkové anestezii odpovídá stupni IIIb.",
     quote: str = "Revize v CA.",
     doc_id: str = "CASE-DOC-001",
-) -> DocumentAnalysis:
+) -> CaseAnalysis:
     candidate_grades = list(candidates) if candidates is not None else ([grade] if grade is not None else [])
-    return DocumentAnalysis(
-        findings=findings(quote=quote, doc_id=doc_id),
-        assessment=Assessment(
-            grade=grade,
-            candidate_grades=candidate_grades,
-            why=why,
-            missing_information=list(missing),
-        ),
-    )
+    extracted = findings(quote=quote, doc_id=doc_id)
+    events = assemble_events(extracted)
+    assessed = [
+        EventAssessment(
+            event_id=event.event_id,
+            finding_ids=event.finding_ids,
+            assessment=Assessment(
+                grade=grade,
+                candidate_grades=candidate_grades,
+                why=why,
+                missing_information=list(missing),
+            ),
+        )
+        for event in events
+    ]
+    return CaseAnalysis(findings=extracted, events=assessed)
 
 
-def analysis_for(
-    document: Document,
+def analysis_for(document: Document, **kwargs: Any) -> CaseAnalysis:
+    content = document.content or "x"
+    return analysis(quote=content[:40], doc_id=document.doc_id, **kwargs)
+
+
+def multi_event_analysis(
     *,
-    grade: CDGrade | None = CDGrade.IIIB,
-    candidates: Sequence[CDGrade] | None = None,
-    missing: Sequence[str] = (),
-    why: str = "Rozhodovací model.",
-) -> DocumentAnalysis:
-    quote = (document.content or "x")[: min(40, len(document.content or "x"))]
-    return analysis(
-        grade=grade,
-        candidates=candidates,
-        missing=missing,
-        why=why,
-        quote=quote,
-        doc_id=document.doc_id,
+    first_grade: CDGrade = CDGrade.IIIA,
+    second_grade: CDGrade = CDGrade.I,
+    quote: str = "Revize v CA.",
+    doc_id: str = "CASE-DOC-001",
+) -> CaseAnalysis:
+    """Two independent complication events: one IIIa and one I."""
+
+    def event_findings(prefix: str, kind: FindingKind, targets: list[str]) -> Finding:
+        return Finding(
+            finding_id=prefix,
+            kind=kind,
+            content=f"{prefix} content",
+            why=f"{prefix} why",
+            day_offset=4,
+            evidence=[EvidenceSpan(doc_id=doc_id, text=quote, char_start=0, char_end=len(quote))],
+            target_finding_ids=targets,
+        )
+
+    extracted = [
+        event_findings("F1", FindingKind.DEVIATION, []),
+        event_findings("F2", FindingKind.INTERVENTION, ["F1"]),
+        event_findings("F3", FindingKind.DEVIATION, []),
+        event_findings("F4", FindingKind.INTERVENTION, ["F3"]),
+    ]
+    events = assemble_events(extracted)
+    return CaseAnalysis(
+        findings=extracted,
+        events=[
+            EventAssessment(
+                event_id=event.event_id,
+                finding_ids=event.finding_ids,
+                assessment=Assessment(
+                    grade=first_grade if index == 0 else second_grade,
+                    why=f"{event.event_id} why",
+                ),
+            )
+            for index, event in enumerate(events)
+        ],
     )
 
 
 def draft() -> QualityAssessment:
+    case_analysis = analysis()
     return QualityAssessment(
         assessment_id="CASE-001-qa-v1-preliminary",
         case_id="CASE-001",
@@ -134,6 +169,7 @@ def draft() -> QualityAssessment:
         candidate_set=(CDGrade.IIIB,),
         cci=33.7,
         findings=findings(),
+        events=case_analysis.events,
         why="Revize v celkové anestezii odpovídá stupni IIIb.",
     )
 
@@ -141,10 +177,10 @@ def draft() -> QualityAssessment:
 class FakeDecisionModel:
     name = "fake"
 
-    def __init__(self, result: DocumentAnalysis | None = None):
+    def __init__(self, result: CaseAnalysis | None = None):
         self.result = result
 
-    def analyze(self, documents: Sequence[Any]) -> DocumentAnalysis:
+    def analyze(self, documents: Sequence[Any]) -> CaseAnalysis:
         if self.result is not None:
             return self.result
         document = documents[0]

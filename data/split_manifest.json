@@ -1,2551 +1,1560 @@
 {
   "seed": 42,
   "counts": {
-    "TRAIN": 400,
-    "TEST": 100
+    "DEV": 100,
+    "CALIBRATION": 200,
+    "BLIND": 200
   },
   "grade_counts": {
     "0": {
       "total": 288,
-      "TRAIN": 231,
-      "TEST": 57
+      "DEV": 58,
+      "CALIBRATION": 115,
+      "BLIND": 115
     },
     "I": {
       "total": 75,
-      "TRAIN": 60,
-      "TEST": 15
+      "DEV": 15,
+      "CALIBRATION": 30,
+      "BLIND": 30
     },
     "II": {
       "total": 55,
-      "TRAIN": 44,
-      "TEST": 11
+      "DEV": 11,
+      "CALIBRATION": 22,
+      "BLIND": 22
     },
     "IIIa": {
       "total": 30,
-      "TRAIN": 24,
-      "TEST": 6
+      "DEV": 6,
+      "CALIBRATION": 12,
+      "BLIND": 12
     },
     "IIIb": {
       "total": 25,
-      "TRAIN": 20,
-      "TEST": 5
+      "DEV": 5,
+      "CALIBRATION": 10,
+      "BLIND": 10
     },
     "IVa": {
       "total": 15,
-      "TRAIN": 12,
-      "TEST": 3
+      "DEV": 3,
+      "CALIBRATION": 6,
+      "BLIND": 6
     },
     "IVb": {
       "total": 10,
-      "TRAIN": 8,
-      "TEST": 2
+      "DEV": 2,
+      "CALIBRATION": 4,
+      "BLIND": 4
     },
     "V": {
       "total": 2,
-      "TRAIN": 1,
-      "TEST": 1
+      "DEV": 0,
+      "CALIBRATION": 1,
+      "BLIND": 1
     }
   },
   "cases": {
     "SYN-0001": {
-      "split": "TEST",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "BLIND"
     },
     "SYN-0002": {
-      "split": "TRAIN",
-      "grade": "IVa",
-      "dindo_clavien": 5
+      "split": "CALIBRATION"
     },
     "SYN-0003": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0004": {
-      "split": "TRAIN",
-      "grade": "IIIa",
-      "dindo_clavien": 3
+      "split": "DEV"
     },
     "SYN-0005": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "DEV"
     },
     "SYN-0006": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0007": {
-      "split": "TEST",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0008": {
-      "split": "TRAIN",
-      "grade": "V",
-      "dindo_clavien": 7
+      "split": "CALIBRATION"
     },
     "SYN-0009": {
-      "split": "TRAIN",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "DEV"
     },
     "SYN-0010": {
-      "split": "TRAIN",
-      "grade": "IIIb",
-      "dindo_clavien": 4
+      "split": "CALIBRATION"
     },
     "SYN-0011": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0012": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "DEV"
     },
     "SYN-0013": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "DEV"
     },
     "SYN-0014": {
-      "split": "TRAIN",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "CALIBRATION"
     },
     "SYN-0015": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0016": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0017": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0018": {
-      "split": "TRAIN",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "BLIND"
     },
     "SYN-0019": {
-      "split": "TEST",
-      "grade": "IIIa",
-      "dindo_clavien": 3
+      "split": "BLIND"
     },
     "SYN-0020": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0021": {
-      "split": "TRAIN",
-      "grade": "II",
-      "dindo_clavien": 2
+      "split": "BLIND"
     },
     "SYN-0022": {
-      "split": "TEST",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0023": {
-      "split": "TEST",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0024": {
-      "split": "TEST",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0025": {
-      "split": "TEST",
-      "grade": "IVa",
-      "dindo_clavien": 5
+      "split": "BLIND"
     },
     "SYN-0026": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0027": {
-      "split": "TEST",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0028": {
-      "split": "TRAIN",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "CALIBRATION"
     },
     "SYN-0029": {
-      "split": "TRAIN",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "CALIBRATION"
     },
     "SYN-0030": {
-      "split": "TRAIN",
-      "grade": "IIIa",
-      "dindo_clavien": 3
+      "split": "CALIBRATION"
     },
     "SYN-0031": {
-      "split": "TEST",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0032": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0033": {
-      "split": "TRAIN",
-      "grade": "II",
-      "dindo_clavien": 2
+      "split": "CALIBRATION"
     },
     "SYN-0034": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0035": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0036": {
-      "split": "TRAIN",
-      "grade": "IIIb",
-      "dindo_clavien": 4
+      "split": "BLIND"
     },
     "SYN-0037": {
-      "split": "TEST",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0038": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0039": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "DEV"
     },
     "SYN-0040": {
-      "split": "TRAIN",
-      "grade": "II",
-      "dindo_clavien": 2
+      "split": "CALIBRATION"
     },
     "SYN-0041": {
-      "split": "TRAIN",
-      "grade": "IIIa",
-      "dindo_clavien": 3
+      "split": "CALIBRATION"
     },
     "SYN-0042": {
-      "split": "TRAIN",
-      "grade": "II",
-      "dindo_clavien": 2
+      "split": "DEV"
     },
     "SYN-0043": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0044": {
-      "split": "TEST",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0045": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0046": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "DEV"
     },
     "SYN-0047": {
-      "split": "TRAIN",
-      "grade": "IVa",
-      "dindo_clavien": 5
+      "split": "CALIBRATION"
     },
     "SYN-0048": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0049": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0050": {
-      "split": "TEST",
-      "grade": "IVb",
-      "dindo_clavien": 6
+      "split": "BLIND"
     },
     "SYN-0051": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0052": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0053": {
-      "split": "TEST",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0054": {
-      "split": "TEST",
-      "grade": "II",
-      "dindo_clavien": 2
+      "split": "BLIND"
     },
     "SYN-0055": {
-      "split": "TRAIN",
-      "grade": "II",
-      "dindo_clavien": 2
+      "split": "DEV"
     },
     "SYN-0056": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "DEV"
     },
     "SYN-0057": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0058": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "DEV"
     },
     "SYN-0059": {
-      "split": "TRAIN",
-      "grade": "IVa",
-      "dindo_clavien": 5
+      "split": "DEV"
     },
     "SYN-0060": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0061": {
-      "split": "TRAIN",
-      "grade": "IIIb",
-      "dindo_clavien": 4
+      "split": "DEV"
     },
     "SYN-0062": {
-      "split": "TRAIN",
-      "grade": "II",
-      "dindo_clavien": 2
+      "split": "BLIND"
     },
     "SYN-0063": {
-      "split": "TRAIN",
-      "grade": "II",
-      "dindo_clavien": 2
+      "split": "BLIND"
     },
     "SYN-0064": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0065": {
-      "split": "TRAIN",
-      "grade": "II",
-      "dindo_clavien": 2
+      "split": "BLIND"
     },
     "SYN-0066": {
-      "split": "TRAIN",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "CALIBRATION"
     },
     "SYN-0067": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "DEV"
     },
     "SYN-0068": {
-      "split": "TEST",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "BLIND"
     },
     "SYN-0069": {
-      "split": "TEST",
-      "grade": "IVb",
-      "dindo_clavien": 6
+      "split": "BLIND"
     },
     "SYN-0070": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0071": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0072": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0073": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0074": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "DEV"
     },
     "SYN-0075": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0076": {
-      "split": "TEST",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0077": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0078": {
-      "split": "TRAIN",
-      "grade": "IIIb",
-      "dindo_clavien": 4
+      "split": "BLIND"
     },
     "SYN-0079": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0080": {
-      "split": "TEST",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0081": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "DEV"
     },
     "SYN-0082": {
-      "split": "TRAIN",
-      "grade": "II",
-      "dindo_clavien": 2
+      "split": "BLIND"
     },
     "SYN-0083": {
-      "split": "TEST",
-      "grade": "II",
-      "dindo_clavien": 2
+      "split": "BLIND"
     },
     "SYN-0084": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0085": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "DEV"
     },
     "SYN-0086": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0087": {
-      "split": "TEST",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0088": {
-      "split": "TRAIN",
-      "grade": "IIIb",
-      "dindo_clavien": 4
+      "split": "CALIBRATION"
     },
     "SYN-0089": {
-      "split": "TRAIN",
-      "grade": "IIIa",
-      "dindo_clavien": 3
+      "split": "BLIND"
     },
     "SYN-0090": {
-      "split": "TRAIN",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "CALIBRATION"
     },
     "SYN-0091": {
-      "split": "TRAIN",
-      "grade": "II",
-      "dindo_clavien": 2
+      "split": "DEV"
     },
     "SYN-0092": {
-      "split": "TRAIN",
-      "grade": "II",
-      "dindo_clavien": 2
+      "split": "CALIBRATION"
     },
     "SYN-0093": {
-      "split": "TEST",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "BLIND"
     },
     "SYN-0094": {
-      "split": "TRAIN",
-      "grade": "IIIa",
-      "dindo_clavien": 3
+      "split": "CALIBRATION"
     },
     "SYN-0095": {
-      "split": "TRAIN",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "BLIND"
     },
     "SYN-0096": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0097": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0098": {
-      "split": "TRAIN",
-      "grade": "IIIa",
-      "dindo_clavien": 3
+      "split": "CALIBRATION"
     },
     "SYN-0099": {
-      "split": "TRAIN",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "CALIBRATION"
     },
     "SYN-0100": {
-      "split": "TEST",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "BLIND"
     },
     "SYN-0101": {
-      "split": "TRAIN",
-      "grade": "IVa",
-      "dindo_clavien": 5
+      "split": "BLIND"
     },
     "SYN-0102": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0103": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0104": {
-      "split": "TRAIN",
-      "grade": "IIIa",
-      "dindo_clavien": 3
+      "split": "DEV"
     },
     "SYN-0105": {
-      "split": "TRAIN",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "BLIND"
     },
     "SYN-0106": {
-      "split": "TRAIN",
-      "grade": "II",
-      "dindo_clavien": 2
+      "split": "CALIBRATION"
     },
     "SYN-0107": {
-      "split": "TEST",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0108": {
-      "split": "TRAIN",
-      "grade": "IVa",
-      "dindo_clavien": 5
+      "split": "BLIND"
     },
     "SYN-0109": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0110": {
-      "split": "TRAIN",
-      "grade": "IIIa",
-      "dindo_clavien": 3
+      "split": "CALIBRATION"
     },
     "SYN-0111": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0112": {
-      "split": "TRAIN",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "CALIBRATION"
     },
     "SYN-0113": {
-      "split": "TRAIN",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "CALIBRATION"
     },
     "SYN-0114": {
-      "split": "TRAIN",
-      "grade": "II",
-      "dindo_clavien": 2
+      "split": "DEV"
     },
     "SYN-0115": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0116": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "DEV"
     },
     "SYN-0117": {
-      "split": "TRAIN",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "CALIBRATION"
     },
     "SYN-0118": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0119": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0120": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0121": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "DEV"
     },
     "SYN-0122": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0123": {
-      "split": "TEST",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0124": {
-      "split": "TEST",
-      "grade": "II",
-      "dindo_clavien": 2
+      "split": "BLIND"
     },
     "SYN-0125": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0126": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0127": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0128": {
-      "split": "TRAIN",
-      "grade": "II",
-      "dindo_clavien": 2
+      "split": "BLIND"
     },
     "SYN-0129": {
-      "split": "TEST",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0130": {
-      "split": "TRAIN",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "DEV"
     },
     "SYN-0131": {
-      "split": "TRAIN",
-      "grade": "II",
-      "dindo_clavien": 2
+      "split": "BLIND"
     },
     "SYN-0132": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0133": {
-      "split": "TRAIN",
-      "grade": "IVb",
-      "dindo_clavien": 6
+      "split": "BLIND"
     },
     "SYN-0134": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "DEV"
     },
     "SYN-0135": {
-      "split": "TEST",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "BLIND"
     },
     "SYN-0136": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0137": {
-      "split": "TEST",
-      "grade": "V",
-      "dindo_clavien": 7
+      "split": "BLIND"
     },
     "SYN-0138": {
-      "split": "TRAIN",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "DEV"
     },
     "SYN-0139": {
-      "split": "TEST",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0140": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0141": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0142": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "DEV"
     },
     "SYN-0143": {
-      "split": "TEST",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0144": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0145": {
-      "split": "TEST",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0146": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "DEV"
     },
     "SYN-0147": {
-      "split": "TEST",
-      "grade": "II",
-      "dindo_clavien": 2
+      "split": "BLIND"
     },
     "SYN-0148": {
-      "split": "TRAIN",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "BLIND"
     },
     "SYN-0149": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0150": {
-      "split": "TRAIN",
-      "grade": "IIIa",
-      "dindo_clavien": 3
+      "split": "BLIND"
     },
     "SYN-0151": {
-      "split": "TRAIN",
-      "grade": "IIIa",
-      "dindo_clavien": 3
+      "split": "CALIBRATION"
     },
     "SYN-0152": {
-      "split": "TEST",
-      "grade": "IIIa",
-      "dindo_clavien": 3
+      "split": "BLIND"
     },
     "SYN-0153": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0154": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "DEV"
     },
     "SYN-0155": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "DEV"
     },
     "SYN-0156": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0157": {
-      "split": "TEST",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "BLIND"
     },
     "SYN-0158": {
-      "split": "TEST",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0159": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "DEV"
     },
     "SYN-0160": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0161": {
-      "split": "TRAIN",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "CALIBRATION"
     },
     "SYN-0162": {
-      "split": "TEST",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0163": {
-      "split": "TEST",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0164": {
-      "split": "TEST",
-      "grade": "II",
-      "dindo_clavien": 2
+      "split": "BLIND"
     },
     "SYN-0165": {
-      "split": "TRAIN",
-      "grade": "II",
-      "dindo_clavien": 2
+      "split": "CALIBRATION"
     },
     "SYN-0166": {
-      "split": "TRAIN",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "DEV"
     },
     "SYN-0167": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0168": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0169": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "DEV"
     },
     "SYN-0170": {
-      "split": "TEST",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0171": {
-      "split": "TRAIN",
-      "grade": "II",
-      "dindo_clavien": 2
+      "split": "CALIBRATION"
     },
     "SYN-0172": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0173": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0174": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0175": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "DEV"
     },
     "SYN-0176": {
-      "split": "TRAIN",
-      "grade": "IVa",
-      "dindo_clavien": 5
+      "split": "CALIBRATION"
     },
     "SYN-0177": {
-      "split": "TEST",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0178": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0179": {
-      "split": "TRAIN",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "DEV"
     },
     "SYN-0180": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0181": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0182": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "DEV"
     },
     "SYN-0183": {
-      "split": "TRAIN",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "CALIBRATION"
     },
     "SYN-0184": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0185": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0186": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0187": {
-      "split": "TRAIN",
-      "grade": "IIIa",
-      "dindo_clavien": 3
+      "split": "DEV"
     },
     "SYN-0188": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0189": {
-      "split": "TEST",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0190": {
-      "split": "TEST",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0191": {
-      "split": "TEST",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0192": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "DEV"
     },
     "SYN-0193": {
-      "split": "TEST",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0194": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "DEV"
     },
     "SYN-0195": {
-      "split": "TRAIN",
-      "grade": "IIIb",
-      "dindo_clavien": 4
+      "split": "BLIND"
     },
     "SYN-0196": {
-      "split": "TRAIN",
-      "grade": "IIIa",
-      "dindo_clavien": 3
+      "split": "BLIND"
     },
     "SYN-0197": {
-      "split": "TRAIN",
-      "grade": "IIIa",
-      "dindo_clavien": 3
+      "split": "CALIBRATION"
     },
     "SYN-0198": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0199": {
-      "split": "TEST",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0200": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0201": {
-      "split": "TEST",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0202": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0203": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "DEV"
     },
     "SYN-0204": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "DEV"
     },
     "SYN-0205": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0206": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "DEV"
     },
     "SYN-0207": {
-      "split": "TRAIN",
-      "grade": "IIIa",
-      "dindo_clavien": 3
+      "split": "CALIBRATION"
     },
     "SYN-0208": {
-      "split": "TEST",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0209": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0210": {
-      "split": "TRAIN",
-      "grade": "II",
-      "dindo_clavien": 2
+      "split": "CALIBRATION"
     },
     "SYN-0211": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0212": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0213": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "DEV"
     },
     "SYN-0214": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0215": {
-      "split": "TRAIN",
-      "grade": "IIIa",
-      "dindo_clavien": 3
+      "split": "CALIBRATION"
     },
     "SYN-0216": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0217": {
-      "split": "TEST",
-      "grade": "II",
-      "dindo_clavien": 2
+      "split": "BLIND"
     },
     "SYN-0218": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "DEV"
     },
     "SYN-0219": {
-      "split": "TRAIN",
-      "grade": "II",
-      "dindo_clavien": 2
+      "split": "DEV"
     },
     "SYN-0220": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "DEV"
     },
     "SYN-0221": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0222": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0223": {
-      "split": "TRAIN",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "CALIBRATION"
     },
     "SYN-0224": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0225": {
-      "split": "TRAIN",
-      "grade": "IVa",
-      "dindo_clavien": 5
+      "split": "DEV"
     },
     "SYN-0226": {
-      "split": "TEST",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "BLIND"
     },
     "SYN-0227": {
-      "split": "TRAIN",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "DEV"
     },
     "SYN-0228": {
-      "split": "TEST",
-      "grade": "IIIa",
-      "dindo_clavien": 3
+      "split": "BLIND"
     },
     "SYN-0229": {
-      "split": "TEST",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0230": {
-      "split": "TRAIN",
-      "grade": "IIIb",
-      "dindo_clavien": 4
+      "split": "DEV"
     },
     "SYN-0231": {
-      "split": "TRAIN",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "CALIBRATION"
     },
     "SYN-0232": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0233": {
-      "split": "TEST",
-      "grade": "IIIb",
-      "dindo_clavien": 4
+      "split": "BLIND"
     },
     "SYN-0234": {
-      "split": "TRAIN",
-      "grade": "IIIb",
-      "dindo_clavien": 4
+      "split": "BLIND"
     },
     "SYN-0235": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "DEV"
     },
     "SYN-0236": {
-      "split": "TEST",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0237": {
-      "split": "TEST",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0238": {
-      "split": "TEST",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0239": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0240": {
-      "split": "TRAIN",
-      "grade": "IIIb",
-      "dindo_clavien": 4
+      "split": "DEV"
     },
     "SYN-0241": {
-      "split": "TRAIN",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "BLIND"
     },
     "SYN-0242": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "DEV"
     },
     "SYN-0243": {
-      "split": "TRAIN",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "CALIBRATION"
     },
     "SYN-0244": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0245": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0246": {
-      "split": "TEST",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0247": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0248": {
-      "split": "TRAIN",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "BLIND"
     },
     "SYN-0249": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0250": {
-      "split": "TRAIN",
-      "grade": "II",
-      "dindo_clavien": 2
+      "split": "CALIBRATION"
     },
     "SYN-0251": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0252": {
-      "split": "TRAIN",
-      "grade": "II",
-      "dindo_clavien": 2
+      "split": "CALIBRATION"
     },
     "SYN-0253": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0254": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0255": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "DEV"
     },
     "SYN-0256": {
-      "split": "TEST",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0257": {
-      "split": "TRAIN",
-      "grade": "II",
-      "dindo_clavien": 2
+      "split": "CALIBRATION"
     },
     "SYN-0258": {
-      "split": "TEST",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "BLIND"
     },
     "SYN-0259": {
-      "split": "TEST",
-      "grade": "IIIa",
-      "dindo_clavien": 3
+      "split": "BLIND"
     },
     "SYN-0260": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0261": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0262": {
-      "split": "TEST",
-      "grade": "II",
-      "dindo_clavien": 2
+      "split": "BLIND"
     },
     "SYN-0263": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "DEV"
     },
     "SYN-0264": {
-      "split": "TRAIN",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "BLIND"
     },
     "SYN-0265": {
-      "split": "TEST",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0266": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0267": {
-      "split": "TEST",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0268": {
-      "split": "TRAIN",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "CALIBRATION"
     },
     "SYN-0269": {
-      "split": "TEST",
-      "grade": "IIIb",
-      "dindo_clavien": 4
+      "split": "BLIND"
     },
     "SYN-0270": {
-      "split": "TRAIN",
-      "grade": "II",
-      "dindo_clavien": 2
+      "split": "CALIBRATION"
     },
     "SYN-0271": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0272": {
-      "split": "TEST",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "BLIND"
     },
     "SYN-0273": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0274": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0275": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0276": {
-      "split": "TRAIN",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "BLIND"
     },
     "SYN-0277": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0278": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0279": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0280": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0281": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0282": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "DEV"
     },
     "SYN-0283": {
-      "split": "TRAIN",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "CALIBRATION"
     },
     "SYN-0284": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0285": {
-      "split": "TRAIN",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "CALIBRATION"
     },
     "SYN-0286": {
-      "split": "TRAIN",
-      "grade": "IIIb",
-      "dindo_clavien": 4
+      "split": "CALIBRATION"
     },
     "SYN-0287": {
-      "split": "TEST",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0288": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0289": {
-      "split": "TRAIN",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "CALIBRATION"
     },
     "SYN-0290": {
-      "split": "TEST",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0291": {
-      "split": "TRAIN",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "DEV"
     },
     "SYN-0292": {
-      "split": "TRAIN",
-      "grade": "IIIb",
-      "dindo_clavien": 4
+      "split": "BLIND"
     },
     "SYN-0293": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0294": {
-      "split": "TRAIN",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "CALIBRATION"
     },
     "SYN-0295": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0296": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0297": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0298": {
-      "split": "TRAIN",
-      "grade": "II",
-      "dindo_clavien": 2
+      "split": "CALIBRATION"
     },
     "SYN-0299": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0300": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0301": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0302": {
-      "split": "TRAIN",
-      "grade": "II",
-      "dindo_clavien": 2
+      "split": "CALIBRATION"
     },
     "SYN-0303": {
-      "split": "TRAIN",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "DEV"
     },
     "SYN-0304": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0305": {
-      "split": "TRAIN",
-      "grade": "II",
-      "dindo_clavien": 2
+      "split": "DEV"
     },
     "SYN-0306": {
-      "split": "TRAIN",
-      "grade": "II",
-      "dindo_clavien": 2
+      "split": "BLIND"
     },
     "SYN-0307": {
-      "split": "TRAIN",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "DEV"
     },
     "SYN-0308": {
-      "split": "TEST",
-      "grade": "IIIb",
-      "dindo_clavien": 4
+      "split": "BLIND"
     },
     "SYN-0309": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0310": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0311": {
-      "split": "TRAIN",
-      "grade": "IIIb",
-      "dindo_clavien": 4
+      "split": "CALIBRATION"
     },
     "SYN-0312": {
-      "split": "TRAIN",
-      "grade": "IIIb",
-      "dindo_clavien": 4
+      "split": "CALIBRATION"
     },
     "SYN-0313": {
-      "split": "TRAIN",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "CALIBRATION"
     },
     "SYN-0314": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "DEV"
     },
     "SYN-0315": {
-      "split": "TEST",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0316": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "DEV"
     },
     "SYN-0317": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "DEV"
     },
     "SYN-0318": {
-      "split": "TRAIN",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "DEV"
     },
     "SYN-0319": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0320": {
-      "split": "TEST",
-      "grade": "II",
-      "dindo_clavien": 2
+      "split": "BLIND"
     },
     "SYN-0321": {
-      "split": "TRAIN",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "BLIND"
     },
     "SYN-0322": {
-      "split": "TEST",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "BLIND"
     },
     "SYN-0323": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0324": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0325": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0326": {
-      "split": "TRAIN",
-      "grade": "IIIb",
-      "dindo_clavien": 4
+      "split": "CALIBRATION"
     },
     "SYN-0327": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0328": {
-      "split": "TEST",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0329": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "DEV"
     },
     "SYN-0330": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0331": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0332": {
-      "split": "TRAIN",
-      "grade": "IIIa",
-      "dindo_clavien": 3
+      "split": "DEV"
     },
     "SYN-0333": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0334": {
-      "split": "TEST",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "BLIND"
     },
     "SYN-0335": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0336": {
-      "split": "TRAIN",
-      "grade": "IIIa",
-      "dindo_clavien": 3
+      "split": "CALIBRATION"
     },
     "SYN-0337": {
-      "split": "TRAIN",
-      "grade": "IIIb",
-      "dindo_clavien": 4
+      "split": "CALIBRATION"
     },
     "SYN-0338": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0339": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "DEV"
     },
     "SYN-0340": {
-      "split": "TRAIN",
-      "grade": "II",
-      "dindo_clavien": 2
+      "split": "BLIND"
     },
     "SYN-0341": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0342": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "DEV"
     },
     "SYN-0343": {
-      "split": "TRAIN",
-      "grade": "IIIb",
-      "dindo_clavien": 4
+      "split": "CALIBRATION"
     },
     "SYN-0344": {
-      "split": "TRAIN",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "CALIBRATION"
     },
     "SYN-0345": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0346": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0347": {
-      "split": "TEST",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0348": {
-      "split": "TEST",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "BLIND"
     },
     "SYN-0349": {
-      "split": "TRAIN",
-      "grade": "IIIa",
-      "dindo_clavien": 3
+      "split": "DEV"
     },
     "SYN-0350": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0351": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0352": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "DEV"
     },
     "SYN-0353": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "DEV"
     },
     "SYN-0354": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0355": {
-      "split": "TEST",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0356": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0357": {
-      "split": "TEST",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0358": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0359": {
-      "split": "TRAIN",
-      "grade": "IVa",
-      "dindo_clavien": 5
+      "split": "BLIND"
     },
     "SYN-0360": {
-      "split": "TRAIN",
-      "grade": "IIIa",
-      "dindo_clavien": 3
+      "split": "DEV"
     },
     "SYN-0361": {
-      "split": "TRAIN",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "DEV"
     },
     "SYN-0362": {
-      "split": "TRAIN",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "CALIBRATION"
     },
     "SYN-0363": {
-      "split": "TEST",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0364": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0365": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0366": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0367": {
-      "split": "TEST",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0368": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0369": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0370": {
-      "split": "TRAIN",
-      "grade": "II",
-      "dindo_clavien": 2
+      "split": "DEV"
     },
     "SYN-0371": {
-      "split": "TRAIN",
-      "grade": "II",
-      "dindo_clavien": 2
+      "split": "CALIBRATION"
     },
     "SYN-0372": {
-      "split": "TEST",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "BLIND"
     },
     "SYN-0373": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0374": {
-      "split": "TRAIN",
-      "grade": "IVb",
-      "dindo_clavien": 6
+      "split": "CALIBRATION"
     },
     "SYN-0375": {
-      "split": "TRAIN",
-      "grade": "IVa",
-      "dindo_clavien": 5
+      "split": "CALIBRATION"
     },
     "SYN-0376": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0377": {
-      "split": "TRAIN",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "DEV"
     },
     "SYN-0378": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0379": {
-      "split": "TEST",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0380": {
-      "split": "TRAIN",
-      "grade": "IIIb",
-      "dindo_clavien": 4
+      "split": "DEV"
     },
     "SYN-0381": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "DEV"
     },
     "SYN-0382": {
-      "split": "TRAIN",
-      "grade": "II",
-      "dindo_clavien": 2
+      "split": "CALIBRATION"
     },
     "SYN-0383": {
-      "split": "TEST",
-      "grade": "II",
-      "dindo_clavien": 2
+      "split": "BLIND"
     },
     "SYN-0384": {
-      "split": "TRAIN",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "BLIND"
     },
     "SYN-0385": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "DEV"
     },
     "SYN-0386": {
-      "split": "TRAIN",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "BLIND"
     },
     "SYN-0387": {
-      "split": "TEST",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "BLIND"
     },
     "SYN-0388": {
-      "split": "TEST",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0389": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "DEV"
     },
     "SYN-0390": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0391": {
-      "split": "TRAIN",
-      "grade": "IIIa",
-      "dindo_clavien": 3
+      "split": "BLIND"
     },
     "SYN-0392": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0393": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "DEV"
     },
     "SYN-0394": {
-      "split": "TRAIN",
-      "grade": "IVa",
-      "dindo_clavien": 5
+      "split": "CALIBRATION"
     },
     "SYN-0395": {
-      "split": "TRAIN",
-      "grade": "II",
-      "dindo_clavien": 2
+      "split": "DEV"
     },
     "SYN-0396": {
-      "split": "TRAIN",
-      "grade": "IVb",
-      "dindo_clavien": 6
+      "split": "CALIBRATION"
     },
     "SYN-0397": {
-      "split": "TRAIN",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "DEV"
     },
     "SYN-0398": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0399": {
-      "split": "TRAIN",
-      "grade": "IIIa",
-      "dindo_clavien": 3
+      "split": "CALIBRATION"
     },
     "SYN-0400": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0401": {
-      "split": "TEST",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0402": {
-      "split": "TEST",
-      "grade": "II",
-      "dindo_clavien": 2
+      "split": "BLIND"
     },
     "SYN-0403": {
-      "split": "TRAIN",
-      "grade": "IVb",
-      "dindo_clavien": 6
+      "split": "CALIBRATION"
     },
     "SYN-0404": {
-      "split": "TRAIN",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "CALIBRATION"
     },
     "SYN-0405": {
-      "split": "TRAIN",
-      "grade": "IIIa",
-      "dindo_clavien": 3
+      "split": "CALIBRATION"
     },
     "SYN-0406": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0407": {
-      "split": "TEST",
-      "grade": "IIIa",
-      "dindo_clavien": 3
+      "split": "BLIND"
     },
     "SYN-0408": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0409": {
-      "split": "TRAIN",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "CALIBRATION"
     },
     "SYN-0410": {
-      "split": "TRAIN",
-      "grade": "IVa",
-      "dindo_clavien": 5
+      "split": "DEV"
     },
     "SYN-0411": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0412": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0413": {
-      "split": "TRAIN",
-      "grade": "IIIb",
-      "dindo_clavien": 4
+      "split": "CALIBRATION"
     },
     "SYN-0414": {
-      "split": "TRAIN",
-      "grade": "IVb",
-      "dindo_clavien": 6
+      "split": "BLIND"
     },
     "SYN-0415": {
-      "split": "TRAIN",
-      "grade": "IVb",
-      "dindo_clavien": 6
+      "split": "CALIBRATION"
     },
     "SYN-0416": {
-      "split": "TEST",
-      "grade": "IVa",
-      "dindo_clavien": 5
+      "split": "BLIND"
     },
     "SYN-0417": {
-      "split": "TRAIN",
-      "grade": "II",
-      "dindo_clavien": 2
+      "split": "CALIBRATION"
     },
     "SYN-0418": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0419": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0420": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0421": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0422": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0423": {
-      "split": "TEST",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "BLIND"
     },
     "SYN-0424": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0425": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0426": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0427": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0428": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "DEV"
     },
     "SYN-0429": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "DEV"
     },
     "SYN-0430": {
-      "split": "TRAIN",
-      "grade": "II",
-      "dindo_clavien": 2
+      "split": "DEV"
     },
     "SYN-0431": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0432": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "DEV"
     },
     "SYN-0433": {
-      "split": "TRAIN",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "CALIBRATION"
     },
     "SYN-0434": {
-      "split": "TRAIN",
-      "grade": "II",
-      "dindo_clavien": 2
+      "split": "CALIBRATION"
     },
     "SYN-0435": {
-      "split": "TRAIN",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "BLIND"
     },
     "SYN-0436": {
-      "split": "TRAIN",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "CALIBRATION"
     },
     "SYN-0437": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "DEV"
     },
     "SYN-0438": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0439": {
-      "split": "TEST",
-      "grade": "IIIb",
-      "dindo_clavien": 4
+      "split": "BLIND"
     },
     "SYN-0440": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0441": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "DEV"
     },
     "SYN-0442": {
-      "split": "TEST",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0443": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "DEV"
     },
     "SYN-0444": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "DEV"
     },
     "SYN-0445": {
-      "split": "TEST",
-      "grade": "II",
-      "dindo_clavien": 2
+      "split": "BLIND"
     },
     "SYN-0446": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0447": {
-      "split": "TRAIN",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "BLIND"
     },
     "SYN-0448": {
-      "split": "TRAIN",
-      "grade": "IVb",
-      "dindo_clavien": 6
+      "split": "DEV"
     },
     "SYN-0449": {
-      "split": "TRAIN",
-      "grade": "II",
-      "dindo_clavien": 2
+      "split": "BLIND"
     },
     "SYN-0450": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0451": {
-      "split": "TRAIN",
-      "grade": "II",
-      "dindo_clavien": 2
+      "split": "BLIND"
     },
     "SYN-0452": {
-      "split": "TEST",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0453": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0454": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "DEV"
     },
     "SYN-0455": {
-      "split": "TEST",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0456": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0457": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0458": {
-      "split": "TRAIN",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "BLIND"
     },
     "SYN-0459": {
-      "split": "TEST",
-      "grade": "IVa",
-      "dindo_clavien": 5
+      "split": "BLIND"
     },
     "SYN-0460": {
-      "split": "TRAIN",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "CALIBRATION"
     },
     "SYN-0461": {
-      "split": "TRAIN",
-      "grade": "IIIb",
-      "dindo_clavien": 4
+      "split": "CALIBRATION"
     },
     "SYN-0462": {
-      "split": "TRAIN",
-      "grade": "II",
-      "dindo_clavien": 2
+      "split": "DEV"
     },
     "SYN-0463": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0464": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0465": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "DEV"
     },
     "SYN-0466": {
-      "split": "TRAIN",
-      "grade": "IIIa",
-      "dindo_clavien": 3
+      "split": "BLIND"
     },
     "SYN-0467": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0468": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0469": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0470": {
-      "split": "TRAIN",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "DEV"
     },
     "SYN-0471": {
-      "split": "TEST",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0472": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0473": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0474": {
-      "split": "TRAIN",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "CALIBRATION"
     },
     "SYN-0475": {
-      "split": "TRAIN",
-      "grade": "II",
-      "dindo_clavien": 2
+      "split": "DEV"
     },
     "SYN-0476": {
-      "split": "TRAIN",
-      "grade": "II",
-      "dindo_clavien": 2
+      "split": "CALIBRATION"
     },
     "SYN-0477": {
-      "split": "TEST",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0478": {
-      "split": "TRAIN",
-      "grade": "II",
-      "dindo_clavien": 2
+      "split": "CALIBRATION"
     },
     "SYN-0479": {
-      "split": "TRAIN",
-      "grade": "II",
-      "dindo_clavien": 2
+      "split": "CALIBRATION"
     },
     "SYN-0480": {
-      "split": "TRAIN",
-      "grade": "II",
-      "dindo_clavien": 2
+      "split": "CALIBRATION"
     },
     "SYN-0481": {
-      "split": "TRAIN",
-      "grade": "IIIa",
-      "dindo_clavien": 3
+      "split": "BLIND"
     },
     "SYN-0482": {
-      "split": "TEST",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0483": {
-      "split": "TRAIN",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "CALIBRATION"
     },
     "SYN-0484": {
-      "split": "TRAIN",
-      "grade": "II",
-      "dindo_clavien": 2
+      "split": "CALIBRATION"
     },
     "SYN-0485": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "DEV"
     },
     "SYN-0486": {
-      "split": "TEST",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0487": {
-      "split": "TRAIN",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "CALIBRATION"
     },
     "SYN-0488": {
-      "split": "TRAIN",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "BLIND"
     },
     "SYN-0489": {
-      "split": "TEST",
-      "grade": "IIIb",
-      "dindo_clavien": 4
+      "split": "BLIND"
     },
     "SYN-0490": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "BLIND"
     },
     "SYN-0491": {
-      "split": "TRAIN",
-      "grade": "IIIb",
-      "dindo_clavien": 4
+      "split": "DEV"
     },
     "SYN-0492": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0493": {
-      "split": "TRAIN",
-      "grade": "IVb",
-      "dindo_clavien": 6
+      "split": "DEV"
     },
     "SYN-0494": {
-      "split": "TEST",
-      "grade": "IIIa",
-      "dindo_clavien": 3
+      "split": "BLIND"
     },
     "SYN-0495": {
-      "split": "TRAIN",
-      "grade": "I",
-      "dindo_clavien": 1
+      "split": "DEV"
     },
     "SYN-0496": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "DEV"
     },
     "SYN-0497": {
-      "split": "TRAIN",
-      "grade": "IVa",
-      "dindo_clavien": 5
+      "split": "CALIBRATION"
     },
     "SYN-0498": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0499": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     },
     "SYN-0500": {
-      "split": "TRAIN",
-      "grade": "0",
-      "dindo_clavien": 0
+      "split": "CALIBRATION"
     }
   }
 }

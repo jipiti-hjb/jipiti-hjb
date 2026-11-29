@@ -9,11 +9,15 @@ import { ErrorState, LoadingState } from '../components/StatusStates';
 import { compareDocuments, findDateAnchor } from '../domain/dates';
 import { gradeLabel, statusLabel } from '../domain/labels';
 import {
+  eventForFinding,
+  groupFindingsIntoEvents,
   initialReviewDrafts,
   isReviewComplete,
   orderFindingsByDocument,
-  unresolvedYellowFindings,
+  reviewState,
+  unresolvedEvents,
   type ReviewDraft,
+  type ReviewState,
 } from '../domain/review';
 import { AppLink } from '../router';
 
@@ -30,9 +34,9 @@ function scrollBehavior(): ScrollBehavior {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
 }
 
-function scrollToRailCard(findingId: string) {
+function scrollToRailCard(eventId: string) {
   window.requestAnimationFrame(() => {
-    const card = document.getElementById(`finding-card-${findingId}`);
+    const card = document.getElementById(`finding-card-${eventId}`);
     if (!card) return;
     const behavior =
       Math.abs(card.getBoundingClientRect().top) > window.innerHeight * 2
@@ -42,12 +46,10 @@ function scrollToRailCard(findingId: string) {
   });
 }
 
-function focusRailCard(findingId: string) {
+function focusRailCard(eventId: string) {
   window.requestAnimationFrame(() => {
     document
-      .querySelector<HTMLButtonElement>(
-        `#finding-card-${findingId} .finding-card__summary`,
-      )
+      .querySelector<HTMLButtonElement>(`#finding-card-${eventId} .finding-card__summary`)
       ?.focus({ preventScroll: true });
   });
 }
@@ -62,7 +64,7 @@ export function CasePage({ caseId }: { caseId: string }) {
   const [error, setError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
   const [reviews, setReviews] = useState<Record<string, ReviewDraft>>({});
-  const [activeFindingId, setActiveFindingId] = useState<string | null>(null);
+  const [activeEventId, setActiveEventId] = useState<string | null>(null);
   const [signOffOpen, setSignOffOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [signOffError, setSignOffError] = useState<string | null>(null);
@@ -74,18 +76,16 @@ export function CasePage({ caseId }: { caseId: string }) {
       .then((response) => {
         const initialReviews = initialReviewDrafts(response.assessment);
         const orderedDocuments = [...response.context.documents].sort(compareDocuments);
-        const orderedFindings = orderFindingsByDocument(
+        const events = groupFindingsIntoEvents(
           response.assessment.findings,
+          response.assessment.events,
           orderedDocuments,
         );
-        const reviewFindings = orderedFindings.filter(
-          (finding) => finding.kind !== 'context',
-        );
-        const unresolved = unresolvedYellowFindings(reviewFindings, initialReviews);
-        const firstFinding = unresolved[0] ?? reviewFindings[0];
+        const unresolved = unresolvedEvents(events, initialReviews);
+        const firstEvent = unresolved[0] ?? events[0];
         setData(response);
         setReviews(initialReviews);
-        setActiveFindingId(firstFinding?.finding_id ?? null);
+        setActiveEventId(firstEvent?.event_id ?? null);
         setError(null);
         setSignOffError(null);
       })
@@ -114,26 +114,56 @@ export function CasePage({ caseId }: { caseId: string }) {
     () => findings.filter((finding) => finding.kind !== 'context'),
     [findings],
   );
-  const activeId =
-    activeFindingId &&
-    reviewFindings.some((finding) => finding.finding_id === activeFindingId)
-      ? activeFindingId
-      : null;
+  const events = useMemo(
+    () =>
+      data
+        ? groupFindingsIntoEvents(
+            data.assessment.findings,
+            data.assessment.events,
+            documents,
+          )
+        : [],
+    [data, documents],
+  );
+  const activeEvent =
+    events.find((event) => event.event_id === activeEventId) ?? null;
+  const findingStates = useMemo(() => {
+    const states = new Map<string, ReviewState>();
+    for (const event of events) {
+      const state = reviewState(event, reviews[event.event_id]);
+      for (const findingId of event.finding_ids) states.set(findingId, state);
+    }
+    return states;
+  }, [events, reviews]);
 
-  function selectFinding(findingId: string) {
-    setActiveFindingId(findingId);
-    scrollToRailCard(findingId);
-    if (!isNarrowScreen()) scrollToEvidence(findingId);
+  function selectEvent(eventId: string) {
+    setActiveEventId(eventId);
+    scrollToRailCard(eventId);
+    const event = events.find((item) => item.event_id === eventId);
+    if (!isNarrowScreen() && event?.finding_ids[0]) {
+      scrollToEvidence(event.finding_ids[0]);
+    }
   }
 
-  function toggleFinding(findingId: string) {
-    setActiveFindingId((current) => (current === findingId ? null : findingId));
+  function toggleEvent(eventId: string) {
+    setActiveEventId((current) => (current === eventId ? null : eventId));
   }
 
   function openFinding(findingId: string) {
-    setActiveFindingId(findingId);
-    scrollToRailCard(findingId);
-    focusRailCard(findingId);
+    const event = eventForFinding(events, findingId);
+    if (!event) return;
+    setActiveEventId(event.event_id);
+    scrollToRailCard(event.event_id);
+    focusRailCard(event.event_id);
+    if (!isNarrowScreen()) scrollToEvidence(findingId);
+  }
+
+  function selectFinding(findingId: string) {
+    const event = eventForFinding(events, findingId);
+    if (!event) return;
+    setActiveEventId(event.event_id);
+    scrollToRailCard(event.event_id);
+    if (!isNarrowScreen()) scrollToEvidence(findingId);
   }
 
   function scrollToEvidence(findingId: string) {
@@ -159,21 +189,21 @@ export function CasePage({ caseId }: { caseId: string }) {
     });
   }
 
-  function changeReview(findingId: string, draft: ReviewDraft) {
-    setReviews((current) => ({ ...current, [findingId]: draft }));
+  function changeReview(eventId: string, draft: ReviewDraft) {
+    setReviews((current) => ({ ...current, [eventId]: draft }));
   }
 
-  function commitReview(findingId: string, draft: ReviewDraft) {
-    const nextReviews = { ...reviews, [findingId]: draft };
+  function commitReview(eventId: string, draft: ReviewDraft) {
+    const nextReviews = { ...reviews, [eventId]: draft };
     setReviews(nextReviews);
     if (!isReviewComplete(draft)) return;
 
-    const next = unresolvedYellowFindings(reviewFindings, nextReviews)[0];
+    const next = unresolvedEvents(events, nextReviews)[0];
     if (!next) return;
-    setActiveFindingId(next.finding_id);
-    scrollToRailCard(next.finding_id);
-    focusRailCard(next.finding_id);
-    if (!isNarrowScreen()) scrollToEvidence(next.finding_id);
+    setActiveEventId(next.event_id);
+    scrollToRailCard(next.event_id);
+    focusRailCard(next.event_id);
+    if (!isNarrowScreen() && next.finding_ids[0]) scrollToEvidence(next.finding_ids[0]);
   }
 
   async function handleSignOff(payload: SignOffRequest) {
@@ -226,21 +256,21 @@ export function CasePage({ caseId }: { caseId: string }) {
               documents={documents}
               findings={reviewFindings}
               anchor={anchor}
-              activeFindingIds={activeId ? [activeId] : []}
-              reviews={reviews}
+              activeFindingIds={activeEvent?.finding_ids ?? []}
+              findingStates={findingStates}
               onOpenFinding={openFinding}
             />
           </div>
 
           <FindingRail
-            findings={reviewFindings}
+            events={events}
             anchor={anchor}
             reviews={reviews}
-            activeFindingId={activeId}
+            activeEventId={activeEvent?.event_id ?? null}
             owned={owned}
-            missingInformation={assessment.missing_information}
+            onSelectEvent={selectEvent}
+            onToggleEvent={toggleEvent}
             onSelectFinding={selectFinding}
-            onToggleFinding={toggleFinding}
             onChangeDraft={changeReview}
             onCommit={commitReview}
             onSignOff={() => {
@@ -254,6 +284,7 @@ export function CasePage({ caseId }: { caseId: string }) {
       <SignOffDialog
         open={signOffOpen}
         assessment={assessment}
+        events={events}
         reviews={reviews}
         submitting={submitting}
         error={signOffError}
@@ -307,7 +338,7 @@ function CaseTopBar({ assessment }: { assessment: QualityAssessment }) {
               target?.focus();
             }}
           >
-            Zjištění
+            Návrhy
           </button>
         </div>
       </div>

@@ -5,9 +5,14 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from jipiti.decision import DecisionModelUnavailable, PydanticAIDecisionModel
+from jipiti.models import FindingsOnly
 from tests.support import Document, analysis
 
 HAS_AGENT = importlib.util.find_spec("pydantic_ai") is not None
+
+
+def findings_only(quote: str, doc_id: str) -> FindingsOnly:
+    return FindingsOnly(findings=analysis(quote=quote, doc_id=doc_id).findings)
 
 
 @unittest.skipUnless(HAS_AGENT, "pydantic-ai is not installed")
@@ -25,16 +30,16 @@ class DecisionModelValidatorTests(unittest.TestCase):
 
         document = Document("DOC", "INP.Epikriza", 4, "Skutečný text dokumentu.")
         with self.assertRaises(ModelRetry):
-            PydanticAIDecisionModel._validate(
+            PydanticAIDecisionModel._validate_findings(
                 self.context(document, retry=0, max_retries=2),
-                analysis(quote="Neexistující citace.", doc_id="DOC"),
+                findings_only("Neexistující citace.", "DOC"),
             )
 
     def test_bad_quote_is_kept_ungrounded_at_the_cap(self):
         document = Document("DOC", "INP.Epikriza", 4, "Skutečný text dokumentu.")
-        result = PydanticAIDecisionModel._validate(
+        result = PydanticAIDecisionModel._validate_findings(
             self.context(document, retry=2, max_retries=2),
-            analysis(quote="Neexistující citace.", doc_id="DOC"),
+            findings_only("Neexistující citace.", "DOC"),
         )
 
         self.assertEqual(len(result.findings), 3)
@@ -42,9 +47,9 @@ class DecisionModelValidatorTests(unittest.TestCase):
 
     def test_unknown_document_id_is_kept_ungrounded_at_the_cap(self):
         document = Document("DOC", "INP.Epikriza", 4, "Skutečný text dokumentu.")
-        result = PydanticAIDecisionModel._validate(
+        result = PydanticAIDecisionModel._validate_findings(
             self.context(document, retry=2, max_retries=2),
-            analysis(quote="Skutečný text dokumentu.", doc_id="OTHER"),
+            findings_only("Skutečný text dokumentu.", "OTHER"),
         )
 
         self.assertFalse(result.findings[0].evidence[0].grounded)
@@ -56,9 +61,9 @@ class DecisionModelValidatorTests(unittest.TestCase):
 
         document = Document("DOC", "INP.Epikriza", 4, "Skutečný text dokumentu.")
         with self.assertRaises(ModelRetry):
-            PydanticAIDecisionModel._validate(
+            PydanticAIDecisionModel._validate_findings(
                 self.context(document, retry=0, max_retries=2),
-                analysis(quote="Skutečný text dokumentu.", doc_id="OTHER"),
+                findings_only("Skutečný text dokumentu.", "OTHER"),
             )
 
     def test_remote_plain_http_provider_is_rejected(self):
@@ -80,7 +85,8 @@ class DecisionModelValidatorTests(unittest.TestCase):
             base_url="https://example.com/v1",
             api_key="test",
         )
-        self.assertIsInstance(model._agent.output_type, PromptedOutput)
+        self.assertIsInstance(model._extract_agent.output_type, PromptedOutput)
+        self.assertIsInstance(model._classify_agent.output_type, PromptedOutput)
 
 
 if __name__ == "__main__":

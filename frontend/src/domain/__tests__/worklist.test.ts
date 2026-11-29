@@ -13,6 +13,7 @@ function item(caseId: string, overrides: Partial<CaseSummary> = {}): CaseSummary
     version: 1,
     signed_by: null,
     finding_count: 0,
+    event_count: 0,
     open_review_count: 0,
     missing_information_count: 0,
     ungrounded_evidence: false,
