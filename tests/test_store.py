@@ -32,6 +32,7 @@ class FhirRepositoryTests(unittest.TestCase):
         self.assertEqual(restored.findings[1].target_finding_ids, ["F1"])
         self.assertEqual(restored.findings[0].evidence[0].char_start, 0)
         self.assertEqual(restored.explanation_cs, "Chybí kalibrační model.")
+        self.assertEqual(restored.provenance, draft().provenance)
         # Event verdicts reconstruct from the persisted complication-event Observations.
         self.assertEqual(len(restored.events), 1)
         self.assertEqual(restored.events[0].finding_ids, ["F1", "F2"])
@@ -39,6 +40,8 @@ class FhirRepositoryTests(unittest.TestCase):
         self.assertEqual(restored.events[0].assessment.grade, CDGrade.IIIB)
         self.assertEqual(restored.events[0].assessment.candidate_grades, [CDGrade.IIIB])
         self.assertEqual(restored.events[0].assessment.why, draft().events[0].assessment.why)
+        # The typed-decision verdict survives the FHIR round-trip, not just its prose.
+        self.assertEqual(restored.events[0].assessment.decision, draft().events[0].assessment.decision)
 
     def test_ungrounded_evidence_round_trips_as_flagged(self):
         assessment = draft()

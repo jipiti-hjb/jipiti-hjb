@@ -141,6 +141,7 @@ class AssessmentService:
                 events=events,
                 missing_information=list(reconciled.missing_information),
                 structural_check=reconciled.structural_check,
+                provenance=self.decision_model.descriptor,
             )
         except ValidationError as error:
             raise DecisionModelError("Model output could not form a valid Quality Assessment.") from error

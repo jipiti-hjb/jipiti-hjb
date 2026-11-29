@@ -8,6 +8,7 @@ from enum import StrEnum
 from typing import Literal, Protocol
 
 from pydantic import BaseModel, Field, computed_field, field_validator, model_validator
+from pydantic.json_schema import SkipJsonSchema
 
 FHIR_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9.-]{0,63}$")
 
@@ -133,6 +134,16 @@ def has_ungrounded_evidence(findings: list[Finding]) -> bool:
     return any(not span.grounded for finding in findings for span in finding.evidence)
 
 
+class DecisionVerdict(BaseModel):
+    """What a typed-decision model returned for one event: no prose, only choices."""
+
+    model_id: str = Field(min_length=1, max_length=200)
+    choice: CDGrade | None = None
+    candidates: list[CDGrade] = Field(default_factory=list)
+    confidence: float = Field(default=0.0, ge=0.0, le=1.0)
+    probabilities: dict[str, float] = Field(default_factory=dict)
+
+
 class EventReviewDecision(StrEnum):
     """The clinician's acknowledgment of one AI complication-event suggestion."""
 
@@ -182,6 +193,8 @@ class Assessment(BaseModel):
     candidate_grades: list[CDGrade] = Field(default_factory=list)
     why: str = Field(min_length=1, max_length=8000)
     missing_information: list[str] = Field(default_factory=list)
+    # Kept off the JSON schema: only a decision head fills it, never the model being asked.
+    decision: SkipJsonSchema[DecisionVerdict | None] = None
 
     @field_validator("why")
     @classmethod
@@ -312,7 +325,7 @@ class CaseAnalysis(BaseModel):
 
 
 def overall_grade(events: list[EventAssessment]) -> CDGrade:
-    """CDC case grade: the highest grade across events, or 0 when no event has one."""
+    """Clavien-Dindo case grade: the highest grade across events, or 0 when no event has one."""
     grades = [e.assessment.grade for e in events if e.assessment.grade is not None]
     if not grades:
         return CDGrade.NONE
@@ -338,6 +351,17 @@ class StructuralCheck(BaseModel):
     note_cs: str = ""
 
 
+class ModelProvenance(BaseModel):
+    """Which model and prompt produced an assessment. Never holds credentials."""
+
+    model_id: str = Field(min_length=1, max_length=200)
+    decision_model_id: str = Field(default="", max_length=200)
+    structured_output: str = Field(default="", max_length=32)
+    prompt_fingerprint: str = Field(min_length=1, max_length=64)
+    endpoint: str = Field(default="", max_length=200)
+    provider: str = Field(default="openai-compatible", max_length=64)
+
+
 class QualityAssessment(BaseModel):
     assessment_id: str = Field(min_length=1, max_length=64)
     case_id: str = Field(min_length=1, max_length=64)
@@ -353,6 +377,7 @@ class QualityAssessment(BaseModel):
     missing_information: list[str] = Field(default_factory=list)
     why: str = Field(default="", max_length=8000)
     structural_check: StructuralCheck | None = None
+    provenance: ModelProvenance | None = None
     event_reviews: list[EventReview] = Field(default_factory=list)
     signed_by: str | None = None
     original_ai_draft_id: str | None = None
@@ -456,6 +481,7 @@ __all__ = [
     "CaseAnalysis",
     "CaseSummary",
     "ClinicalDocument",
+    "DecisionVerdict",
     "EventAssessment",
     "EventReview",
     "EventReviewDecision",
@@ -463,6 +489,7 @@ __all__ = [
     "Finding",
     "FindingKind",
     "FindingsOnly",
+    "ModelProvenance",
     "QualityAssessment",
     "TrafficLight",
     "event_needs_review",
