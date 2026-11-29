@@ -777,10 +777,7 @@ th[aria-sort='ascending'] .worklist-sort__icon {
 
 .findings-rail__score strong {
   color: var(--gov-primary-900);
-  font-family: var(--font-grade);
-  font-size: 20px;
-  font-weight: 700;
-  line-height: 1;
+  font: inherit;
 }
 
 .findings-progress {
