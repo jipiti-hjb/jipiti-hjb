@@ -111,6 +111,8 @@ with:
 docker compose --profile ingest up ingest --no-deps
 ```
 
+To load a ten-case sample set instead of the full corpus, see `data/samples/README.md`.
+
 For API and IRIS without ingestion, use `docker compose up --build -d`. This is a
 demo/developer setup, not a hardened deployment. Do not commit `.env` or real credentials.
 

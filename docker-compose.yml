@@ -116,6 +116,7 @@ services:
       JIPITI_MODEL_CACHE: /app/models/fastembed
     volumes:
       - ./data/cases:/data/cases:ro
+      - ./data/samples:/data/samples:ro
     networks:
       - jipiti-net
 
