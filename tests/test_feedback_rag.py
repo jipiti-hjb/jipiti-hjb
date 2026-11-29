@@ -16,7 +16,7 @@ from fastapi.testclient import TestClient
 from jipiti.api import _default_feedback_rag_service, create_app
 from jipiti.decision import CLASSIFY_INSTRUCTIONS, PydanticAIDecisionModel
 from jipiti.events import assemble_events
-from jipiti.feedback_rag import FeedbackRagService, event_passage
+from jipiti.feedback_rag import FeedbackRagService, event_passage, load_split_tags
 from jipiti.feedback_store import InMemoryFeedbackRagStore
 from jipiti.models import (
     Assessment,
@@ -331,8 +331,154 @@ class FeedbackRagServiceTests(unittest.TestCase):
         self.rag.index_signoff(previous, revised, signoff)
         item = self.rag.list_feedback()[0]
         self.assertEqual(item["decision"], "needs_information")
+        self.assertEqual(item["clinician_grade"], "")
         self.assertEqual(item["clinician_comment"], "Chybí operační protokol.")
         self.assertFalse(item["agreed"])
+
+    def test_multi_event_unreviewed_correct_skips_instead_of_fabricating_agreement(self) -> None:
+        multi = multi_event_analysis(first_grade=CDGrade.IIIA, second_grade=CDGrade.I)
+        previous = QualityAssessment(
+            assessment_id="CASE-M2-qa-v1-preliminary",
+            case_id="CASE-M2",
+            version=1,
+            status="preliminary",
+            traffic_light="Red",
+            explanation_cs="Dvě události.",
+            grade=CDGrade.IIIA,
+            candidate_set=(CDGrade.IIIA,),
+            cci=27.6,
+            findings=multi.findings,
+            events=multi.events,
+            why="E1 a E2",
+        )
+        signoff = ClinicianSignOff(
+            action="correct",
+            practitioner="Practitioner/surgeon",
+            grade=CDGrade.IIIB,
+            comment_cs="Korekce celkového stupně bez per-event komentáře.",
+        )
+        revised = revise_assessment(previous, signoff)
+        indexed = self.rag.index_signoff(previous, revised, signoff)
+        self.assertEqual(indexed, 0)
+        self.assertEqual(self.rag.count(), 0)
+
+    def test_multi_event_unresolved_confirmed_and_needs_info_do_not_corrupt_grade_or_agreed(self) -> None:
+        multi = multi_event_analysis(first_grade=CDGrade.IIIB, second_grade=CDGrade.I)
+        unresolved_e1 = EventAssessment(
+            event_id="E1",
+            finding_ids=multi.events[0].finding_ids,
+            assessment=Assessment(
+                grade=None,
+                candidate_grades=[CDGrade.IIIA, CDGrade.IIIB],
+                why="Anestezie nejasná.",
+                missing_information=["anestezie"],
+            ),
+        )
+        previous = QualityAssessment(
+            assessment_id="CASE-M3-qa-v1-preliminary",
+            case_id="CASE-M3",
+            version=1,
+            status="preliminary",
+            traffic_light="Yellow",
+            explanation_cs="Otevřená událost.",
+            grade=None,
+            candidate_set=(CDGrade.I, CDGrade.IIIA, CDGrade.IIIB),
+            cci=None,
+            findings=multi.findings,
+            events=[unresolved_e1, multi.events[1]],
+            missing_information=["anestezie"],
+            why="E1 a E2",
+        )
+        signoff = ClinicianSignOff(
+            action="select",
+            practitioner="Practitioner/surgeon",
+            grade=CDGrade.IIIB,
+            comment_cs="Vybráno IIIb.",
+            event_reviews=[
+                EventReviewInput(event_id="E1", decision=EventReviewDecision.CONFIRMED),
+                EventReviewInput(
+                    event_id="E2",
+                    decision=EventReviewDecision.NEEDS_INFORMATION,
+                    comment="Chybí detaily E2.",
+                ),
+            ],
+        )
+        revised = revise_assessment(previous, signoff)
+        indexed = self.rag.index_signoff(previous, revised, signoff)
+        self.assertEqual(indexed, 2)
+        by_id = {item["precedent_id"]: item for item in self.rag.list_feedback()}
+        # E1 had unresolved ai_grade="" and no override -> must not falsely report agreed=True
+        self.assertEqual(by_id["CASE-M3:E1"]["ai_grade"], "")
+        self.assertEqual(by_id["CASE-M3:E1"]["clinician_grade"], "")
+        self.assertFalse(by_id["CASE-M3:E1"]["agreed"])
+        # E2 needs_information must not inherit E1's case-level IIIb grade
+        self.assertEqual(by_id["CASE-M3:E2"]["clinician_grade"], "")
+        self.assertFalse(by_id["CASE-M3:E2"]["agreed"])
+
+    def test_retrieve_for_event_excludes_zero_event_case_records(self) -> None:
+        span = [EvidenceSpan(doc_id="D1", text="Kontext", char_start=0, char_end=7)]
+        zero_case = QualityAssessment(
+            assessment_id="CASE-ZERO-CTX-qa-v1-preliminary",
+            case_id="CASE-ZERO-CTX",
+            version=1,
+            status="preliminary",
+            traffic_light="Red",
+            explanation_cs="Bez komplikace.",
+            grade=CDGrade.NONE,
+            candidate_set=(CDGrade.NONE,),
+            cci=0.0,
+            findings=[
+                Finding(
+                    finding_id="F1",
+                    kind=FindingKind.CONTEXT,
+                    content="Pooperační kolekce zmíněna v anamnéze",
+                    why="Kontext, nikoli nová komplikace.",
+                    day_offset=4,
+                    evidence=span,
+                )
+            ],
+            events=[],
+            why="Bez komplikace.",
+        )
+        signoff = ClinicianSignOff(
+            action="select",
+            practitioner="Practitioner/surgeon",
+            grade=CDGrade.NONE,
+            comment_cs="Bez komplikací.",
+        )
+        self.rag.index_signoff(zero_case, revise_assessment(zero_case, signoff), signoff)
+        self.assertEqual(self.rag.count(), 1)
+
+        # Even though the CASE record matches keywords, Stage 2 per-event retrieval must exclude it
+        precedents = self.rag.retrieve_for_event(findings(), ["F1", "F2"], min_similarity=0.0)
+        self.assertEqual(precedents, [])
+
+    def test_split_manifest_env_var_missing_raises_and_default_missing_warns(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            manifest_path = Path(tmpdir) / "custom_manifest.json"
+            manifest_path.write_text(
+                json.dumps({"cases": {"SYN-999": {"split": "BLIND"}}}),
+                encoding="utf-8",
+            )
+            with patch.dict("os.environ", {"JIPITI_SPLIT_MANIFEST": str(manifest_path)}, clear=False):
+                tags = load_split_tags()
+                self.assertEqual(tags.get("SYN-999"), "BLIND")
+
+            missing = Path(tmpdir) / "does_not_exist.json"
+            with (
+                patch.dict("os.environ", {"JIPITI_SPLIT_MANIFEST": str(missing)}, clear=False),
+                self.assertRaises(FileNotFoundError),
+            ):
+                load_split_tags()
+
+            with (
+                patch.dict("os.environ", {"JIPITI_SPLIT_MANIFEST": ""}, clear=False),
+                patch("jipiti.feedback_rag.DEFAULT_SPLIT_MANIFEST", missing),
+                patch("jipiti.feedback_rag.Path.cwd", return_value=Path(tmpdir)),
+                self.assertLogs("jipiti.feedback_rag", level="WARNING") as logs,
+            ):
+                self.assertEqual(load_split_tags(), {})
+                self.assertTrue(any("BLIND" in msg for msg in logs.output))
 
     def test_split_manifest_lookup_and_blind_exclusion(self) -> None:
         manifest = {
@@ -555,6 +701,86 @@ class Stage2PromptInjectionTests(unittest.TestCase):
         self.assertEqual([p.precedent_id for p in result.rag_precedents], ["CASE-A:E1", "CASE-B:E1"])
         self.assertAlmostEqual(result.rag_precedents[0].similarity, 0.94, places=5)
 
+    def test_stage2_grade_zero_on_extracted_event_normalizes_to_yellow_open_event(self) -> None:
+        model = PydanticAIDecisionModel(
+            model_name="test-model",
+            base_url="https://example.com/v1",
+            api_key="test-key",
+            rag_retriever=None,
+        )
+        extracted = findings(quote="Revize v CA.", doc_id="CASE-DOC-001")
+        model._extract_agent = SimpleNamespace(
+            run_sync=lambda *_a, **_kw: SimpleNamespace(output=FindingsOnly(findings=extracted))
+        )
+        model._classify_agent = SimpleNamespace(
+            run_sync=lambda *_a, **_kw: SimpleNamespace(
+                output=Assessment(
+                    grade=CDGrade.NONE,
+                    candidate_grades=[CDGrade.NONE],
+                    why="Podobný případ byl zamítnut jako rutinní péče.",
+                )
+            )
+        )
+
+        # Must not crash QualityAssessment.consistent() -> HTTP 502; produces open Yellow draft
+        assessment = AssessmentService(decision_model=model).assess(case("Revize v CA.", episode_id="C-G0"))
+        self.assertEqual(assessment.traffic_light, "Yellow")
+        self.assertIsNone(assessment.grade)
+        self.assertIn(CDGrade.NONE, assessment.candidate_set)
+        self.assertTrue(assessment.missing_information)
+
+
+class ExplanationLengthBoundaryTests(unittest.TestCase):
+    def test_long_why_with_rag_summary_and_warnings_stays_within_8000_chars(self) -> None:
+        long_why = "Podrobné klinické zdůvodnění. " * 265  # ~7950 chars
+        doc = Document("CASE-DOC-001", "INP.Epikriza", 4, "Revize bez uvedení anestezie.")
+        parsed = SimpleNamespace(episode_id="CASE-LONG-EXPLANATION", documents=[doc])
+        extracted = findings(quote="Revize bez uvedení anestezie.", doc_id="CASE-DOC-001")
+        # Make one span ungrounded to trigger ungrounded warning as well
+        extracted[0].evidence[0].char_start = None
+        extracted[0].evidence[0].char_end = None
+        events = assemble_events(extracted)
+        long_precedents = [
+            RagPrecedent(
+                precedent_id=f"{'CASE-' + 'X' * 55}{i}:E1",
+                case_id=f"{'CASE-' + 'X' * 55}{i}",
+                event_id="E1",
+                similarity=0.92,
+                decision="confirmed",
+                clinician_grade="IIIb",
+            )
+            for i in range(3)
+        ]
+
+        class _VerboseModel:
+            name = "verbose"
+
+            def analyze(self, documents: Any, *, case_id: str | None = None) -> CaseAnalysis:
+                del documents, case_id
+                return CaseAnalysis(
+                    findings=extracted,
+                    events=[
+                        EventAssessment(
+                            event_id=events[0].event_id,
+                            finding_ids=events[0].finding_ids,
+                            assessment=Assessment(
+                                grade=None,
+                                candidate_grades=[CDGrade.IIIA, CDGrade.IIIB],
+                                why=long_why[:7900],
+                                missing_information=[
+                                    "Chybí údaj o typu anestezie v operačním a anesteziologickém protokolu."
+                                ],
+                            ),
+                        )
+                    ],
+                    rag_precedents=long_precedents,
+                )
+
+        result = AssessmentService(decision_model=_VerboseModel()).assess(parsed)
+        self.assertLessEqual(len(result.explanation_cs), 8000)
+        self.assertIn("RAG kontext (IRIS):", result.explanation_cs)
+        self.assertIn("neukotvená", result.explanation_cs)
+
 
 class EndToEndApiFeedbackLoopTests(unittest.TestCase):
     def test_signoff_indexes_and_second_assess_retrieves_precedents(self) -> None:
@@ -709,6 +935,101 @@ class EndToEndApiFeedbackLoopTests(unittest.TestCase):
             self.assertIs(rag.store.config, shared_config)
             self.assertTrue(rag.exclude_blind)
             mock_schema.assert_called_once()
+
+        # Startup must fail open when IRIS SQL is unavailable during ensure_schema()
+        with (
+            patch.dict("os.environ", {"JIPITI_VECTOR_ENABLED": "1"}, clear=True),
+            patch(
+                "jipiti.feedback_store.IrisFeedbackRagStore.ensure_schema",
+                side_effect=ConnectionError("IRIS SQL down at boot"),
+            ),
+            self.assertLogs("jipiti.api", level="WARNING") as logs,
+        ):
+            rag_deferred = _default_feedback_rag_service(cast(Any, fake_vec_service))
+            assert rag_deferred is not None
+            assert isinstance(rag_deferred.store, IrisFeedbackRagStore)
+            self.assertFalse(rag_deferred.store._schema_ensured)
+            self.assertTrue(any("Deferred feedback RAG schema" in msg for msg in logs.output))
+
+    def test_live_amend_uses_original_ai_draft_and_matches_backfill(self) -> None:
+        import scripts.backfill_vectors as backfill
+
+        repo = InMemoryFhirRepository()
+        rag_service = FeedbackRagService(
+            embedder=_KeywordEmbedder(),
+            store=InMemoryFeedbackRagStore(dim=8),
+        )
+        decision_model = _RagAwareFakeModel(rag_service, grade=CDGrade.IIIB)
+
+        def fake_parser(_xml: bytes, *, case_id: str | None = None) -> Any:
+            return case("Revize kolekce v celkové anestezii.", episode_id=case_id or "CASE-AMEND")
+
+        client = TestClient(
+            create_app(
+                repository=repo,
+                parser=fake_parser,
+                decision_model=decision_model,
+                feedback_rag_service=rag_service,
+            )
+        )
+
+        # v1 preliminary draft (AI grade IIIb)
+        r1 = client.post(
+            "/api/v1/cases/assess",
+            content=b"<PatientDocuments />",
+            headers={"Content-Type": "application/xml", "X-Case-ID": "CASE-AMEND"},
+        )
+        self.assertEqual(r1.status_code, 200, r1.text)
+
+        # v2 final with DISMISSED review on E1 (stale review that v3 amend will supersede)
+        r2 = client.post(
+            "/api/v1/cases/CASE-AMEND/sign-off",
+            json={
+                "action": "correct",
+                "practitioner": "Practitioner/surgeon",
+                "grade": "IIIa",
+                "comment_cs": "Prvotně opraveno na IIIa.",
+                "event_reviews": [
+                    {
+                        "event_id": "E1",
+                        "decision": "dismissed",
+                        "comment": "Prvotně zamítnuto.",
+                    }
+                ],
+            },
+        )
+        self.assertEqual(r2.status_code, 200, r2.text)
+
+        # v3 amend to IIIb -> must recover v1 AI grade (IIIb) and override stale v2 dismissed review
+        r3 = client.post(
+            "/api/v1/cases/CASE-AMEND/sign-off",
+            json={
+                "action": "amend",
+                "practitioner": "Practitioner/chief",
+                "grade": "IIIb",
+                "comment_cs": "Po revizi dokumentace potvrzen výkon v CA (IIIb).",
+            },
+        )
+        self.assertEqual(r3.status_code, 200, r3.text)
+
+        live_item = rag_service.list_feedback()[0]
+        self.assertEqual(live_item["ai_grade"], "IIIb")
+        self.assertEqual(live_item["clinician_grade"], "IIIb")
+        self.assertTrue(live_item["agreed"])
+        self.assertEqual(live_item["decision"], "case_correct")
+        self.assertIn("potvrzen výkon v CA", live_item["clinician_comment"])
+
+        # Backfill from the same canonical FHIR repo must produce the identical verdict
+        rebuilt_rag = FeedbackRagService(
+            embedder=_KeywordEmbedder(),
+            store=InMemoryFeedbackRagStore(dim=8),
+        )
+        backfill.backfill_feedback_from_repository(repo, rebuilt_rag)
+        rebuilt_item = rebuilt_rag.list_feedback()[0]
+        self.assertEqual(rebuilt_item["ai_grade"], live_item["ai_grade"])
+        self.assertEqual(rebuilt_item["clinician_grade"], live_item["clinician_grade"])
+        self.assertEqual(rebuilt_item["agreed"], live_item["agreed"])
+        self.assertEqual(rebuilt_item["decision"], live_item["decision"])
 
 
 class BackfillFeedbackTests(unittest.TestCase):

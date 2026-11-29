@@ -33,6 +33,7 @@ from .store import (
     CaseContextNotFound,
     InMemoryFhirRepository,
     IrisFhirRepository,
+    original_draft_from_bundle,
 )
 from .vector_service import CaseVectorService
 
@@ -95,9 +96,18 @@ def _default_feedback_rag_service(vector_service: CaseVectorService | None) -> F
         embedder = LocalE5Embedder(cache_dir=os.getenv("FASTEMBED_CACHE_PATH"))
 
     store = IrisFeedbackRagStore(config)
-    store.ensure_schema()
+    try:
+        store.ensure_schema()
+    except Exception as error:
+        LOGGER.warning("Deferred feedback RAG schema initialization (IRIS unavailable at startup): %s", error)
     exclude_blind = os.getenv("JIPITI_RAG_EXCLUDE_BLIND", "1").strip().lower() not in {"0", "false", "no"}
-    return FeedbackRagService(embedder=embedder, store=store, exclude_blind=exclude_blind)
+    split_manifest = os.getenv("JIPITI_SPLIT_MANIFEST", "").strip() or None
+    return FeedbackRagService(
+        embedder=embedder,
+        store=store,
+        exclude_blind=exclude_blind,
+        split_manifest_path=split_manifest,
+    )
 
 
 def _default_repository() -> tuple[AssessmentRepository, httpx.Client | None]:
@@ -317,7 +327,15 @@ def create_app(
                 LOGGER.warning("Derived vector metadata refresh failed for %s: %s", case_id, error)
         if feedback_rag_service is not None:
             try:
-                feedback_rag_service.index_signoff(previous, revised, decision)
+                draft_source = previous
+                if previous.status != "preliminary":
+                    reconstructed = original_draft_from_bundle(
+                        repository.history(case_id),
+                        revised.original_ai_draft_id,
+                    )
+                    if reconstructed is not None:
+                        draft_source = reconstructed
+                feedback_rag_service.index_signoff(draft_source, revised, decision)
             except Exception as error:
                 LOGGER.warning("Derived feedback RAG indexing failed for %s: %s", case_id, error)
         return revised

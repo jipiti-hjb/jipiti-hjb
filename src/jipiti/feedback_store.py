@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import importlib
 import math
+import threading
 from collections.abc import Callable, Generator, Sequence
 from contextlib import contextmanager, suppress
 from dataclasses import dataclass, replace
@@ -67,6 +68,7 @@ class FeedbackRagStore(Protocol):
         k: int = 3,
         exclude_case_id: str | None = None,
         exclude_splits: Sequence[str] = ("BLIND",),
+        exclude_event_ids: Sequence[str] = (),
     ) -> list[FeedbackRecord]: ...
 
     def list_all(self, limit: int = 100) -> list[FeedbackRecord]: ...
@@ -132,6 +134,17 @@ class IrisFeedbackRagStore:
     ) -> None:
         self.config = config or IrisVectorConfig()
         self.connect_factory = connect_factory
+        self._schema_ensured = False
+        self._schema_lock = threading.Lock()
+
+    def _ensure_schema_once(self) -> None:
+        """Lazily initialize the derived IRIS table/index on first use if startup deferred it."""
+        if self._schema_ensured:
+            return
+        with self._schema_lock:
+            if self._schema_ensured:
+                return
+            self.ensure_schema()
 
     @contextmanager
     def connection(self) -> Generator[Any, None, None]:
@@ -249,12 +262,14 @@ class IrisFeedbackRagStore:
                 cursor.execute(ddl_index)
                 results["index_created"] = True
 
+        self._schema_ensured = True
         return results
 
     def upsert(self, record: FeedbackRecord, vector: Sequence[float]) -> None:
         """Upsert one feedback precedent into Jipiti.FeedbackRagCache."""
         normalized = _normalize_record(record)
         vec_param = format_vector_param(vector, self.config.dimension)
+        self._ensure_schema_once()
 
         with self.connection() as cursor:
             cursor.execute(
@@ -292,10 +307,12 @@ class IrisFeedbackRagStore:
         k: int = 3,
         exclude_case_id: str | None = None,
         exclude_splits: Sequence[str] = ("BLIND",),
+        exclude_event_ids: Sequence[str] = (),
     ) -> list[FeedbackRecord]:
         """Search top-k nearest clinician feedback precedents by cosine similarity."""
         valid_k = _validate_k(k)
         vec_param = format_vector_param(vector, self.config.dimension)
+        self._ensure_schema_once()
 
         where_clauses: list[str] = []
         where_params: list[Any] = []
@@ -308,6 +325,12 @@ class IrisFeedbackRagStore:
             placeholders = ", ".join("?" for _ in cleaned_splits)
             where_clauses.append(f"SplitTag NOT IN ({placeholders})")
             where_params.extend(cleaned_splits)
+
+        cleaned_events = [event_id.strip() for event_id in exclude_event_ids if event_id and event_id.strip()]
+        if cleaned_events:
+            placeholders = ", ".join("?" for _ in cleaned_events)
+            where_clauses.append(f"EventID NOT IN ({placeholders})")
+            where_params.extend(cleaned_events)
 
         where_sql = f"WHERE {' AND '.join(where_clauses)}" if where_clauses else ""
         sql = f"""
@@ -327,6 +350,7 @@ class IrisFeedbackRagStore:
     def list_all(self, limit: int = 100) -> list[FeedbackRecord]:
         """List stored clinician feedback precedents ordered by most recent update."""
         valid_limit = _validate_limit(limit)
+        self._ensure_schema_once()
         sql = """
         SELECT TOP ? PrecedentID, CaseID, EventID, Decision, AiGrade, ClinicianGrade,
                Agreed, SplitTag, EventSummary, ClinicianComment, Digest, UpdatedAt
@@ -341,6 +365,7 @@ class IrisFeedbackRagStore:
 
     def count(self) -> int:
         """Return total number of indexed clinician feedback precedents."""
+        self._ensure_schema_once()
         with self.connection() as cursor:
             cursor.execute("SELECT COUNT(*) FROM Jipiti.FeedbackRagCache WHERE PrecedentID IS NOT NULL")
             row = cursor.fetchone()
@@ -352,6 +377,7 @@ class IrisFeedbackRagStore:
     def delete_case(self, case_id: str) -> int:
         """Delete all feedback precedents for a case and return the deleted row count."""
         valid_cid = _validate_non_empty(case_id, field="case_id", max_len=64)
+        self._ensure_schema_once()
         with self.connection() as cursor:
             cursor.execute("DELETE FROM Jipiti.FeedbackRagCache WHERE CaseID = ?", [valid_cid])
             rowcount = getattr(cursor, "rowcount", 0)
@@ -420,18 +446,24 @@ class InMemoryFeedbackRagStore:
         k: int = 3,
         exclude_case_id: str | None = None,
         exclude_splits: Sequence[str] = ("BLIND",),
+        exclude_event_ids: Sequence[str] = (),
     ) -> list[FeedbackRecord]:
         valid_k = _validate_k(k)
         if len(vector) != self.dim:
             raise ValueError(f"Expected {self.dim}-dim vector, got {len(vector)}")
         q_vec = [float(x) for x in vector]
         excluded_splits = {split.strip().upper() for split in exclude_splits if split and split.strip()}
+        excluded_events = {
+            event_id.strip() for event_id in exclude_event_ids if event_id and event_id.strip()
+        }
 
         matches: list[FeedbackRecord] = []
         for record, stored_vec in self._entries.values():
             if exclude_case_id and record.case_id == exclude_case_id:
                 continue
             if record.split_tag.upper() in excluded_splits:
+                continue
+            if record.event_id in excluded_events:
                 continue
             try:
                 score = cosine_similarity(q_vec, stored_vec)

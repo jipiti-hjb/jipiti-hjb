@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import os
 from collections.abc import Sequence
 from datetime import UTC, datetime
 from pathlib import Path
@@ -74,10 +75,35 @@ def event_passage(
 
 
 def load_split_tags(manifest_path: str | Path | None = None) -> dict[str, str]:
-    """Load case_id -> split tag (DEV/CALIBRATION/BLIND) mapping from split_manifest.json."""
-    path = Path(manifest_path) if manifest_path is not None else DEFAULT_SPLIT_MANIFEST
-    if not path.is_file():
-        return {}
+    """Load case_id -> split tag (DEV/CALIBRATION/BLIND) mapping from split_manifest.json.
+
+    Resolution order:
+    1. Explicit `manifest_path` argument (raises FileNotFoundError if absent).
+    2. `JIPITI_SPLIT_MANIFEST` environment variable (raises FileNotFoundError if absent).
+    3. `DEFAULT_SPLIT_MANIFEST` (source tree) or `Path.cwd() / "data/split_manifest.json"`.
+       Logs a prominent warning and returns `{}` if neither implicit path exists.
+    """
+    if manifest_path is not None:
+        path = Path(manifest_path)
+        if not path.is_file():
+            raise FileNotFoundError(f"Split manifest not found: {path}")
+    else:
+        env_path = os.getenv("JIPITI_SPLIT_MANIFEST", "").strip()
+        if env_path:
+            path = Path(env_path)
+            if not path.is_file():
+                raise FileNotFoundError(f"Configured JIPITI_SPLIT_MANIFEST does not exist: {path}")
+        else:
+            candidates = (DEFAULT_SPLIT_MANIFEST, Path.cwd() / "data" / "split_manifest.json")
+            found = next((candidate for candidate in candidates if candidate.is_file()), None)
+            if found is None:
+                LOGGER.warning(
+                    "Split manifest not found (checked %s); all cases will default to "
+                    "split_tag='PROD' and BLIND split exclusion will not apply.",
+                    ", ".join(str(candidate) for candidate in candidates),
+                )
+                return {}
+            path = found
     try:
         payload = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as error:
@@ -143,27 +169,45 @@ class FeedbackRagService:
                     continue
                 ai_grade = event.assessment.grade.value if event.assessment.grade is not None else ""
                 review = reviews_by_event.get(event.event_id)
-                if review is not None:
+                if action == "amend" and len(events) == 1 and revised.grade is not None:
+                    # On single-event amendment, the new case-level revised.grade overrides
+                    # any stale v2 per-event review carried forward on the Composition.
+                    decision = "case_correct"
+                    clinician_grade = revised.grade.value
+                    comment = (signoff_comment or revised.explanation_cs).strip()
+                    agreed = bool(ai_grade) and bool(clinician_grade) and clinician_grade == ai_grade
+                elif review is not None:
                     decision = review.decision.value
                     if review.decision == EventReviewDecision.DISMISSED:
                         clinician_grade = "0"
+                    elif review.decision == EventReviewDecision.NEEDS_INFORMATION:
+                        clinician_grade = review.grade.value if review.grade is not None else ""
                     elif review.grade is not None:
                         clinician_grade = review.grade.value
                     elif len(events) == 1 and revised.grade is not None:
                         clinician_grade = revised.grade.value
-                    elif review.decision == EventReviewDecision.CONFIRMED:
-                        clinician_grade = ai_grade
                     else:
-                        clinician_grade = revised.grade.value if revised.grade is not None else ""
+                        clinician_grade = ai_grade
                     comment = (review.comment or signoff_comment).strip()
-                    agreed = review.decision == EventReviewDecision.CONFIRMED and clinician_grade == ai_grade
+                    agreed = (
+                        review.decision == EventReviewDecision.CONFIRMED
+                        and bool(ai_grade)
+                        and bool(clinician_grade)
+                        and clinician_grade == ai_grade
+                    )
                 else:
+                    if len(events) > 1 and action != "select":
+                        # Case-level override/amend on a multi-event case without per-event review:
+                        # skip rather than fabricating clinician_grade = ai_grade with agreed=True.
+                        continue
                     decision = "case_select" if action == "select" else "case_correct"
                     clinician_grade = (
                         revised.grade.value if (len(events) == 1 and revised.grade is not None) else ai_grade
                     )
+                    if not clinician_grade:
+                        continue
                     comment = (signoff_comment or revised.explanation_cs).strip()
-                    agreed = clinician_grade == ai_grade
+                    agreed = bool(ai_grade) and bool(clinician_grade) and clinician_grade == ai_grade
 
                 vector = list(self.embedder.embed_passage(passage))
                 digest = hashlib.sha256(passage.strip().encode("utf-8")).hexdigest()
@@ -200,7 +244,7 @@ class FeedbackRagService:
         clinician_grade = revised.grade.value if revised.grade is not None else ""
         decision = "case_select" if action == "select" else "case_correct"
         comment = (signoff_comment or revised.explanation_cs).strip()
-        agreed = clinician_grade == ai_grade
+        agreed = bool(ai_grade) and bool(clinician_grade) and clinician_grade == ai_grade
 
         vector = list(self.embedder.embed_passage(passage))
         digest = hashlib.sha256(passage.strip().encode("utf-8")).hexdigest()
@@ -241,6 +285,7 @@ class FeedbackRagService:
             k=k,
             exclude_case_id=exclude_case_id,
             exclude_splits=exclude_splits,
+            exclude_event_ids=("CASE",),
         )
         precedents: list[RagPrecedent] = []
         for match in matches:

@@ -324,6 +324,47 @@ def _assessment_from_bundle(bundle: dict[str, Any]) -> QualityAssessment:
     )
 
 
+def original_draft_from_bundle(
+    history_bundle: dict[str, Any],
+    original_draft_id: str | None = None,
+) -> QualityAssessment | None:
+    """Reconstruct the linked preliminary AI draft Composition from a FHIR history bundle."""
+    entries = history_bundle.get("entry", [])
+    compositions = [
+        entry["resource"]
+        for entry in entries
+        if isinstance(entry.get("resource"), dict)
+        and entry["resource"].get("resourceType") == "Composition"
+        and (entry["resource"].get("identifier") or {}).get("system") == CASE_SYSTEM
+    ]
+    target_comp: dict[str, Any] | None = None
+    if original_draft_id:
+        target_comp = next((c for c in compositions if c.get("id") == original_draft_id), None)
+    if target_comp is None:
+        prelims = [c for c in compositions if c.get("status") == "preliminary"]
+        if prelims:
+            target_comp = max(prelims, key=_composition_recency)
+    if target_comp is None:
+        return None
+
+    filtered_entries = [
+        entry
+        for entry in entries
+        if isinstance(entry.get("resource"), dict)
+        and (
+            entry["resource"].get("resourceType") != "Composition"
+            or entry["resource"].get("id") == target_comp.get("id")
+        )
+    ]
+    return assessment_from_bundle(
+        {
+            "resourceType": "Bundle",
+            "type": "searchset",
+            "entry": filtered_entries,
+        }
+    )
+
+
 def _parse_iso_day_offset(value: str | None) -> tuple[int, str]:
     if not value:
         return 0, ""
@@ -537,4 +578,5 @@ __all__ = [
     "IrisFhirRepository",
     "assessment_from_bundle",
     "case_context_from_bundle",
+    "original_draft_from_bundle",
 ]

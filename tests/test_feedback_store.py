@@ -183,17 +183,28 @@ class _FakeFeedbackDB:
             idx = 2
             exclude_case_id = None
             excluded_splits: set[str] = set()
+            excluded_events: set[str] = set()
             if "CASEID <> ?" in upper:
                 exclude_case_id = params[idx]
                 idx += 1
             if "SPLITTAG NOT IN" in upper:
-                excluded_splits = {str(p).upper() for p in params[idx:]}
+                split_clause = upper.split("SPLITTAG NOT IN (", 1)[1].split(")", 1)[0]
+                n_splits = split_clause.count("?")
+                excluded_splits = {str(p).upper() for p in params[idx : idx + n_splits]}
+                idx += n_splits
+            if "EVENTID NOT IN" in upper:
+                event_clause = upper.split("EVENTID NOT IN (", 1)[1].split(")", 1)[0]
+                n_events = event_clause.count("?")
+                excluded_events = {str(p) for p in params[idx : idx + n_events]}
+                idx += n_events
 
             scored: list[tuple[Any, ...]] = []
             for row in self.rows.values():
                 if exclude_case_id and row["CaseID"] == exclude_case_id:
                     continue
                 if row["SplitTag"].upper() in excluded_splits:
+                    continue
+                if row["EventID"] in excluded_events:
                     continue
                 sim = cosine_similarity(query_vec, row["Embedding"])
                 scored.append(
@@ -295,6 +306,38 @@ class IrisFeedbackRagStoreTests(unittest.TestCase):
         # Explicitly allowing BLIND returns all three
         matches_with_blind = self.store.search([1.0, 0.0, 0, 0, 0, 0, 0, 0], k=5, exclude_splits=())
         self.assertEqual(len(matches_with_blind), 3)
+
+        # Excluding specific event_ids (e.g. CASE) filters them out in SQL
+        self.store.upsert(
+            _make_record(case_id="CASE-ZERO", event_id="CASE", split_tag="PROD"),
+            [1.0, 0.0, 0, 0, 0, 0, 0, 0],
+        )
+        matches_no_case_event = self.store.search(
+            [1.0, 0.0, 0, 0, 0, 0, 0, 0],
+            k=5,
+            exclude_event_ids=("CASE",),
+        )
+        self.assertNotIn("CASE-ZERO", [m.case_id for m in matches_no_case_event])
+
+    def test_lazy_schema_init_recovers_after_startup_outage(self) -> None:
+        attempts = {"fail": True}
+
+        def flaky_connect(config: IrisVectorConfig) -> _FakeFeedbackConnection:
+            if attempts["fail"]:
+                raise ConnectionError("IRIS SQL restarting")
+            return self.db.connect(config)
+
+        store = IrisFeedbackRagStore(config=self.config, connect_factory=flaky_connect)
+        with self.assertRaises(ConnectionError):
+            store.ensure_schema()
+        self.assertFalse(store._schema_ensured)
+
+        # Once IRIS becomes reachable, first operation lazily ensures schema once
+        attempts["fail"] = False
+        store.upsert(_make_record(case_id="CASE-RECOVER"), _unit_vec(0))
+        self.assertTrue(store._schema_ensured)
+        self.assertIn(("JIPITI", "FEEDBACKRAGCACHE"), self.db.tables)
+        self.assertEqual(store.count(), 1)
 
     def test_upsert_overwrites_and_delete_case_removes_all_case_events(self) -> None:
         self.store.ensure_schema()

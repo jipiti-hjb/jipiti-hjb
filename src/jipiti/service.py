@@ -140,8 +140,13 @@ class AssessmentService:
             " ".join(f"{event.event_id}: {event.assessment.why}" for event in events)
             or "Bez pooperační komplikace."
         )
-        why = why[:7500]
-        explanation.append(why)
+        max_explanation_chars = 8000
+        prefix = " ".join(explanation)[:max_explanation_chars]
+        remaining = max_explanation_chars - len(prefix) - (1 if prefix else 0)
+        if remaining > 0:
+            explanation_cs = f"{prefix} {why[:remaining]}" if prefix else why[:remaining]
+        else:
+            explanation_cs = prefix
         draft_key = hashlib.sha256(analysis.model_dump_json().encode("utf-8")).hexdigest()[:8]
         try:
             return QualityAssessment(
@@ -149,7 +154,7 @@ class AssessmentService:
                 case_id=case.episode_id,
                 status="preliminary",
                 traffic_light=reconciled.traffic_light,
-                explanation_cs=" ".join(explanation),
+                explanation_cs=explanation_cs,
                 grade=reconciled.grade,
                 candidate_set=reconciled.candidates,
                 cci=cci(reconciled.resolved_grades) if reconciled.resolved_grades else None,

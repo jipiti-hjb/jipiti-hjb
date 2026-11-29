@@ -17,8 +17,7 @@ from typing import Any
 
 import httpx
 
-from jipiti.fhir import CASE_SYSTEM
-from jipiti.store import assessment_from_bundle
+from jipiti.store import assessment_from_bundle, original_draft_from_bundle
 from jipiti.vector_index import FhirDocumentSource, IndexSummary, VectorIndexer
 
 
@@ -39,47 +38,6 @@ def get_feedback_store_class() -> type:
     from jipiti.feedback_store import IrisFeedbackRagStore
 
     return IrisFeedbackRagStore
-
-
-def _reconstruct_original_draft(
-    history_bundle: dict[str, Any],
-    original_draft_id: str | None,
-) -> Any | None:
-    """Reconstruct the linked preliminary AI draft Composition from a FHIR history bundle."""
-    entries = history_bundle.get("entry", [])
-    compositions = [
-        entry["resource"]
-        for entry in entries
-        if isinstance(entry.get("resource"), dict)
-        and entry["resource"].get("resourceType") == "Composition"
-        and (entry["resource"].get("identifier") or {}).get("system") == CASE_SYSTEM
-    ]
-    target_comp: dict[str, Any] | None = None
-    if original_draft_id:
-        target_comp = next((c for c in compositions if c.get("id") == original_draft_id), None)
-    if target_comp is None:
-        prelims = [c for c in compositions if c.get("status") == "preliminary"]
-        if prelims:
-            target_comp = prelims[-1]
-    if target_comp is None:
-        return None
-
-    filtered_entries = [
-        entry
-        for entry in entries
-        if isinstance(entry.get("resource"), dict)
-        and (
-            entry["resource"].get("resourceType") != "Composition"
-            or entry["resource"].get("id") == target_comp.get("id")
-        )
-    ]
-    return assessment_from_bundle(
-        {
-            "resourceType": "Bundle",
-            "type": "searchset",
-            "entry": filtered_entries,
-        }
-    )
 
 
 def backfill_feedback_from_repository(
@@ -106,8 +64,11 @@ def backfill_feedback_from_repository(
             if latest.status not in ("final", "amended"):
                 cases_skipped += 1
                 continue
-            previous = _reconstruct_original_draft(history_bundle, latest.original_ai_draft_id) or latest
-            action = "select" if previous.grade == latest.grade else "correct"
+            previous = original_draft_from_bundle(history_bundle, latest.original_ai_draft_id) or latest
+            if latest.status == "amended":
+                action = "amend"
+            else:
+                action = "select" if previous.grade == latest.grade else "correct"
             signoff = SimpleNamespace(action=action, comment_cs=latest.explanation_cs)
             indexed_entries += int(feedback_rag_service.index_signoff(previous, latest, signoff))
             cases_processed += 1
@@ -147,6 +108,7 @@ def run_backfill(
     timeout: float = 60.0,
     case_ids: Sequence[str] | None = None,
     include_feedback: bool = False,
+    split_manifest_path: str | None = None,
     store_factory: Callable[..., Any] | None = None,
     feedback_store_factory: Callable[..., Any] | None = None,
     feedback_repository: Any | None = None,
@@ -236,7 +198,11 @@ def run_backfill(
             fb_store = fb_store_cls(sink_config)
             if hasattr(fb_store, "ensure_schema") and callable(fb_store.ensure_schema):
                 fb_store.ensure_schema()
-            fb_service = FeedbackRagService(embedder=embedder, store=fb_store)
+            fb_service = FeedbackRagService(
+                embedder=embedder,
+                store=fb_store,
+                split_manifest_path=split_manifest_path,
+            )
             repo_for_feedback = feedback_repository or IrisFhirRepository(http_client)
             fb_result = backfill_feedback_from_repository(
                 repo_for_feedback,
@@ -285,6 +251,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         default=False,
         help="Also rebuild Jipiti.FeedbackRagCache from final/amended FHIR Compositions.",
     )
+    parser.add_argument(
+        "--split-manifest",
+        default=os.getenv("JIPITI_SPLIT_MANIFEST") or None,
+        help="Path to ADR-0002 split_manifest.json for tagging DEV/CALIBRATION/BLIND feedback.",
+    )
 
     args = parser.parse_args(argv)
 
@@ -306,6 +277,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             timeout=args.timeout,
             case_ids=args.case_ids,
             include_feedback=args.include_feedback,
+            split_manifest_path=args.split_manifest,
         )
         print(json.dumps(asdict(summary), ensure_ascii=False, indent=2))
         return 1 if summary.failed else 0

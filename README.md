@@ -269,10 +269,11 @@ for clinician-verified precedents:
   `Jipiti.FeedbackRagCache` without blocking sign-off on vector store failures.
 - **Stage 2 retrieval:** Stage 1 finding extraction stays unchanged. Before Stage 2 classifies each
   complication event, the pipeline queries `Jipiti.FeedbackRagCache` (excluding the current
-  `case_id` and `BLIND` split entries by default via `JIPITI_RAG_EXCLUDE_BLIND=1`) and passes
-  matching clinician-verified cases in `similar_clinician_verified_cases`. Retrieved precedents are
-  returned on `QualityAssessment.rag_precedents` and summarized in `explanation_cs`.
+  `case_id`, zero-event `CASE` records, and `BLIND` split entries by default via
+  `JIPITI_RAG_EXCLUDE_BLIND=1` and `JIPITI_SPLIT_MANIFEST`) and passes matching clinician-verified
+  cases in `similar_clinician_verified_cases`. Retrieved precedents are returned on
+  `QualityAssessment.rag_precedents` and summarized in `explanation_cs`.
 - **Inspection & rebuild:** `GET /health` reports `feedback_rag` status and indexed count,
   `GET /api/v1/rag/feedback` lists indexed precedents, and
-  `python scripts/backfill_vectors.py --include-feedback` rebuilds `Jipiti.FeedbackRagCache` from
-  canonical `final` and `amended` FHIR `Composition` resources.
+  `python scripts/backfill_vectors.py --include-feedback [--split-manifest ...]` rebuilds
+  `Jipiti.FeedbackRagCache` from canonical `final` and `amended` FHIR `Composition` resources.
