@@ -29,7 +29,6 @@ interface FindingRailProps {
   activeEventId: string | null;
   activeFindingId: string | null;
   grade: string;
-  candidates: readonly string[];
   owned: boolean;
   onSelectEvent: (eventId: string) => void;
   onToggleEvent: (eventId: string) => void;
@@ -46,7 +45,6 @@ export function FindingRail({
   activeEventId,
   activeFindingId,
   grade,
-  candidates,
   owned,
   onSelectEvent,
   onToggleEvent,
@@ -69,12 +67,6 @@ export function FindingRail({
           </h2>
           <p className="findings-rail__score">
             Celková klasifikace: <strong>{grade}</strong>
-            {candidates.length > 1 ? (
-              <span className="findings-rail__candidates">
-                {' '}
-                ({candidates.join(' / ')})
-              </span>
-            ) : null}
           </p>
         </div>
         {open.length > 0 ? (
@@ -156,6 +148,14 @@ function EventCard({
   const current = draft ?? { comment: '' };
   const assessment = event.assessment;
   const verdict = eventGrade(event, draft);
+  const tone =
+    state === 'dismissed'
+      ? 'good'
+      : state === 'open' || state === 'needs_information' || verdict === null
+        ? 'choice'
+        : verdict === '0' || verdict === 'I' || verdict === 'II'
+          ? 'good'
+          : 'bad';
   const needsReason =
     current.decision === 'dismissed' || current.decision === 'needs_information';
   const picksGrade = assessment !== null && assessment.candidate_grades.length > 1;
@@ -193,10 +193,11 @@ function EventCard({
       id={`finding-card-${event.event_id}`}
       className={`finding-card${active ? ' finding-card--active' : ''}`}
       data-state={state}
+      data-tone={tone}
       aria-labelledby={`finding-title-${event.event_id}`}
     >
       <div className="finding-card__head">
-        <div className="finding-card__verdict">
+        <div className="finding-card__verdict" data-grade={verdict ?? 'none'}>
           <span className="sr-only">Stupeň </span>
           {verdict ?? '–'}
         </div>

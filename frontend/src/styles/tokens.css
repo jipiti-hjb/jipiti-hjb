@@ -47,5 +47,13 @@
   --gov-error-text: #b42318;
   --gov-success-bg: #e7f4ea;
   --gov-success-text: #166534;
+
+  --grade-good-bg: var(--gov-success-bg);
+  --grade-good-fg: var(--gov-success-text);
+  --grade-choice-bg: var(--gov-warning-bg);
+  --grade-choice-fg: var(--gov-warning-text);
+  --grade-bad-bg: #fde8e8;
+  --grade-bad-fg: var(--gov-error-text);
+
   --gov-radius: 4px;
 }

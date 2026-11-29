@@ -780,12 +780,6 @@ th[aria-sort='ascending'] .worklist-sort__icon {
   font: inherit;
 }
 
-.findings-rail__candidates {
-  color: var(--gov-text-sec);
-  font-size: 13px;
-  font-weight: 400;
-}
-
 .findings-progress {
   height: 4px;
   margin-top: 10px;
@@ -842,18 +836,32 @@ th[aria-sort='ascending'] .worklist-sort__icon {
   transition: border-color 150ms ease;
 }
 
-.finding-card[data-state='clear'],
-.finding-card[data-state='confirmed'] {
-  border-color: color-mix(in srgb, var(--gov-success-text) 35%, var(--gov-border));
+.finding-card[data-tone='good'] {
+  border-color: color-mix(in srgb, var(--gov-success-text) 45%, var(--gov-border));
 }
 
-.finding-card[data-state='open'],
-.finding-card[data-state='needs_information'] {
-  border-color: color-mix(in srgb, var(--gov-warning-border) 60%, var(--gov-border));
+.finding-card[data-tone='choice'] {
+  border-color: color-mix(in srgb, var(--gov-warning-border) 70%, var(--gov-border));
 }
 
-.finding-card[data-state='dismissed'] {
-  border-color: var(--gov-border-strong);
+.finding-card[data-tone='bad'] {
+  border-color: color-mix(in srgb, var(--gov-error-text) 55%, var(--gov-border));
+}
+
+/* One semaphore per card: good, choice, bad. The exact grade stays in the chip. */
+.finding-card[data-tone='good'] .finding-card__verdict {
+  background: var(--grade-good-bg);
+  color: var(--grade-good-fg);
+}
+
+.finding-card[data-tone='choice'] .finding-card__verdict {
+  background: var(--grade-choice-bg);
+  color: var(--grade-choice-fg);
+}
+
+.finding-card[data-tone='bad'] .finding-card__verdict {
+  background: var(--grade-bad-bg);
+  color: var(--grade-bad-fg);
 }
 
 .finding-card__head {

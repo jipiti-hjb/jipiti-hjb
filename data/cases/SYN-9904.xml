@@ -1,0 +1,157 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<PatientDocuments rc="">
+  <Operation op_start="D+0 08:00:00" op_end="D+0 12:30:00" window_start="D-1 08:00:00" window_end="D+25 12:30:00" DTPrijeti="D-1 08:00:00" DTPropusteni="D+20 12:00:00">
+    <REDCap dg="C250" op_date_start="D+0" op_time_start="08:00" op_date_end="D+0" op_time_end="12:30"/>
+    <Document TypDokumentu="OPE.Protokol" Reason="child of hospitalisation" DateStart="D+0 08:00:00" DateEnd="D+0 12:30:00">
+      <Metadata>
+        <Item Key="DGOperacni">C250</Item>
+        <Item Key="DTOperace">D+0 08:00:00</Item>
+        <Item Key="DTOperaceKonec">D+0 12:30:00</Item>
+        <Item Key="DateTimeofDocument">D+0 12:30:00</Item>
+        <Item Key="MimeType">text/plain</Item>
+      </Metadata>
+      <Note>decoded utf-8</Note>
+      <Content>O P E R A Č N Í   P R O T O K O L
+Příjmení a jméno pacienta: SYN-9904 [ID]
+Rodné číslo: [muž, 64 let]
+Operační diagnóza: C250
+Krevní ztráta: 350 ml
+Operační nález:
+V celkové anestezii horní střední laparotomie. Dutina břišní bez ascitu, bez známek generalizace. Rezistence v hlavě pankreatu bez infiltrace VMS a VP. Provedena pylorus šetřící pankreatoduodenektomie, resekce žlučovodu, pankreatikojejunální anastomóza, hepatikojejunální anastomóza a gastrojejunální anastomóza. Peroperačně bez komplikací. ATB profylaxe: cefazolin 2 g i.v. při úvodu.</Content>
+    </Document>
+    <Document TypDokumentu="INP.Epikriza" Reason="child of hospitalisation" DateStart="D+1 08:00:00" DateEnd="D+1 08:00:00">
+      <Metadata>
+        <Item Key="DG">C250</Item>
+        <Item Key="DateTimeofDocument">D+1 08:00:00</Item>
+        <Item Key="MimeType">text/plain</Item>
+      </Metadata>
+      <Note>decoded utf-8</Note>
+      <Content>EPIKRÍZA: D+1
+Subj.: cítí se dobře, bolesti mírné.
+Obj.: afebrilní, oběhově stabilní, dýchání sklípkové čisté, břicho měkké, klidné, rána klidná, drény s minimální serózní sekrecí, NGS in situ.
+Závěr: pooperační průběh bez komplikací.</Content>
+    </Document>
+    <Document TypDokumentu="INP.Epikriza" Reason="child of hospitalisation" DateStart="D+2 08:00:00" DateEnd="D+2 08:00:00">
+      <Metadata>
+        <Item Key="DG">C250</Item>
+        <Item Key="DateTimeofDocument">D+2 08:00:00</Item>
+        <Item Key="MimeType">text/plain</Item>
+      </Metadata>
+      <Note>decoded utf-8</Note>
+      <Content>EPIKRÍZA: D+2
+Subj.: od rana nauzea, 2x zvracela.
+Obj.: afebrilní, oběhově stabilní, břicho měkké, mírně meteoristické, peristaltika přítomna. Pro opakované zvracení opětovně zavedena NGS, odvedeno 250 ml stagnační sekrece. Podána antiemetika (Degan, Torecan).
+Závěr: pooperační nauzea a zvracení, léčena antiemetiky a opakovaným zavedením NGS.</Content>
+    </Document>
+    <Document TypDokumentu="INP.Epikriza" Reason="child of hospitalisation" DateStart="D+3 08:00:00" DateEnd="D+3 08:00:00">
+      <Metadata>
+        <Item Key="DG">C250</Item>
+        <Item Key="DateTimeofDocument">D+3 08:00:00</Item>
+        <Item Key="MimeType">text/plain</Item>
+      </Metadata>
+      <Note>decoded utf-8</Note>
+      <Content>EPIKRÍZA: D+3
+Subj.: febrilie 38,9 °C, produktivní kašel, dušnost.
+Obj.: dýchání vpravo bazálně oslabené s chrůpky, SpO2 89 % na vzduchu. RTG S+P: infiltrace v pravém dolním poli. CRP 210 mg/l, leukocyty 16,8 x 10^9/l.
+Závěr: bronchopneumonie vpravo bazálně. Zahájena ATB Augmentin 1,2 g i.v. á 8 h, oxygenoterapie 2 l/min, dechová rehabilitace. Nauzea ustupuje, NGS odvedla 150 ml, antiemetika dle potřeby.</Content>
+    </Document>
+    <Document TypDokumentu="INP.Epikriza" Reason="child of hospitalisation" DateStart="D+4 08:00:00" DateEnd="D+4 08:00:00">
+      <Metadata>
+        <Item Key="DG">C250</Item>
+        <Item Key="DateTimeofDocument">D+4 08:00:00</Item>
+        <Item Key="MimeType">text/plain</Item>
+      </Metadata>
+      <Note>decoded utf-8</Note>
+      <Content>EPIKRÍZA: D+4
+Subj.: na ATB afebrilní, kašel ustupuje, nauzea neobtěžuje.
+Obj.: dýchání vpravo bazálně oslabené, SpO2 93 % na 2 l O2, břicho měkké, klidné, rána klidná, drény bez známek úniku. CRP 150 mg/l.
+Závěr: bronchopneumonie se zlepšuje na ATB, nauzea a zvracení ustoupily.</Content>
+    </Document>
+    <Document TypDokumentu="INP.Epikriza" Reason="child of hospitalisation" DateStart="D+5 08:00:00" DateEnd="D+5 08:00:00">
+      <Metadata>
+        <Item Key="DG">C250</Item>
+        <Item Key="DateTimeofDocument">D+5 08:00:00</Item>
+        <Item Key="MimeType">text/plain</Item>
+      </Metadata>
+      <Note>decoded utf-8</Note>
+      <Content>EPIKRÍZA: D+5
+Subj.: bolest v ráně, sekrece z rány.
+Obj.: břicho měkké, bez peritoneálního dráždění, drény bez známek úniku. Rána břišní: rozestup kožních okrajů, serózní sekrece, okolí klidné.
+Závěr: dehiscence rány. Provedena revize rány, evakuace seromu a sekundární sutura. Bez známek nitrobřišní komplikace.</Content>
+    </Document>
+    <Document TypDokumentu="INP.PrijmaciZprava" Reason="child of hospitalisation" DateStart="D+6 18:00:00" DateEnd="D+6 18:00:00">
+      <Metadata>
+        <Item Key="DG">C250</Item>
+        <Item Key="DateTimeofDocument">D+6 18:00:00</Item>
+        <Item Key="MimeType">text/plain</Item>
+      </Metadata>
+      <Note>decoded utf-8</Note>
+      <Content>Příjem na ORIM D+6:
+Febrilie 39,5 °C, tachykardie 135/min, hypotenze 80/50 mmHg, z drénu kalná sekrece s amylázou 58 µkat/l. CRP 260 mg/l, PCT 28 ng/ml. Septický šok, zahájena noradrenalin, UPV a CVVHDF pro anurii. Překlad na ORIM.</Content>
+    </Document>
+    <Document TypDokumentu="RIS.Nalez" Reason="child of hospitalisation" DateStart="D+6 19:00:00" DateEnd="D+6 19:00:00">
+      <Metadata>
+        <Item Key="DG">C250</Item>
+        <Item Key="DateTimeofDocument">D+6 19:00:00</Item>
+        <Item Key="MimeType">text/plain</Item>
+      </Metadata>
+      <Note>decoded utf-8</Note>
+      <Content>CT břicha s kontrastní látkou:
+Kolekce tekutiny v okolí pankreatikojejunální anastomózy s bublinami plynu, volná tekutina v dutině břišní, zesílené peritoneum. Závěr: suspektní insuficience pankreatikojejunální anastomózy s peripankreatickou kolekcí.</Content>
+    </Document>
+    <Document TypDokumentu="OPE.Protokol" Reason="child of hospitalisation" DateStart="D+6 21:00:00" DateEnd="D+7 01:00:00">
+      <Metadata>
+        <Item Key="DGOperacni">C250</Item>
+        <Item Key="DTOperace">D+6 21:00:00</Item>
+        <Item Key="DTOperaceKonec">D+7 01:00:00</Item>
+        <Item Key="DateTimeofDocument">D+7 01:00:00</Item>
+        <Item Key="MimeType">text/plain</Item>
+      </Metadata>
+      <Note>decoded utf-8</Note>
+      <Content>O P E R A Č N Í   P R O T O K O L
+Operační diagnóza: insuficience pankreatikojejunální anastomózy, peritonitida
+V celkové anestezii horní střední laparotomie. Nález: rozpad pankreatikojejunální anastomózy, nekróza okolí, difuzní purulentní peritonitida. Provedena relaparotomie, nekrektomie, laváž, nová pankreatikojejunální anastomóza a mnohočetná drenáž. Peroperačně hemodynamicky nestabilní, předán na ORIM na UPV.</Content>
+    </Document>
+    <Document TypDokumentu="INP.Epikriza" Reason="child of hospitalisation" DateStart="D+7 08:00:00" DateEnd="D+7 08:00:00">
+      <Metadata>
+        <Item Key="DG">C250</Item>
+        <Item Key="DateTimeofDocument">D+7 08:00:00</Item>
+        <Item Key="MimeType">text/plain</Item>
+      </Metadata>
+      <Note>decoded utf-8</Note>
+      <Content>EPIKRÍZA: D+7
+ORIM: na UPV, noradrenalin 0,5 µg/kg/min, CVVHDF pro anurii, MODS (oběh, plíce, ledviny). ATB Meronem a Vancomycin. CRP 240 mg/l.</Content>
+    </Document>
+    <Document TypDokumentu="INP.Epikriza" Reason="child of hospitalisation" DateStart="D+12 08:00:00" DateEnd="D+12 08:00:00">
+      <Metadata>
+        <Item Key="DG">C250</Item>
+        <Item Key="DateTimeofDocument">D+12 08:00:00</Item>
+        <Item Key="MimeType">text/plain</Item>
+      </Metadata>
+      <Note>decoded utf-8</Note>
+      <Content>EPIKRÍZA: D+12
+ORIM: postupně snižována noradrenalin, weaning od UPV, CVVHDF ukončena, diuréza obnovena. Překlad na chirurgickou JIP.</Content>
+    </Document>
+    <Document TypDokumentu="INP.Epikriza" Reason="child of hospitalisation" DateStart="D+16 08:00:00" DateEnd="D+16 08:00:00">
+      <Metadata>
+        <Item Key="DG">C250</Item>
+        <Item Key="DateTimeofDocument">D+16 08:00:00</Item>
+        <Item Key="MimeType">text/plain</Item>
+      </Metadata>
+      <Note>decoded utf-8</Note>
+      <Content>EPIKRÍZA: D+16
+Subj.: cítí se dobře, jí, chodí.
+Obj.: afebrilní, oběhově stabilní, dýchání čisté, břicho měkké, rána zhojena, drény odstraněny. CRP 18 mg/l.</Content>
+    </Document>
+    <Document TypDokumentu="INP.ZaverecnaZprava" Reason="child of hospitalisation" DateStart="D+20 08:00:00" DateEnd="D+20 08:00:00">
+      <Metadata>
+        <Item Key="DG">C250</Item>
+        <Item Key="DateTimeofDocument">D+20 08:00:00</Item>
+        <Item Key="MimeType">text/plain</Item>
+      </Metadata>
+      <Note>decoded utf-8</Note>
+      <Content>ZÁVĚREČNÁ ZPRÁVA
+Pacient [muž, 64 let] po pylorus šetřící pankreatoduodenektomii pro adenokarcinom hlavy pankreatu. Pooperační průběh byl komplikován, podrobnosti viz denní záznamy. Při propuštění afebrilní, oběhově stabilní, rána zhojena, toleruje perorální příjem. Doporučena kontrola na chirurgické ambulanci za 14 dní.</Content>
+    </Document>
+  </Operation>
+</PatientDocuments>

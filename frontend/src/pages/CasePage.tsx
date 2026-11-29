@@ -271,7 +271,6 @@ export function CasePage({ caseId }: { caseId: string }) {
             activeEventId={activeEvent?.event_id ?? null}
             activeFindingId={activeFindingId}
             grade={gradeLabel(assessment.grade)}
-            candidates={assessment.candidate_set}
             owned={owned}
             onSelectEvent={selectEvent}
             onToggleEvent={toggleEvent}

@@ -29,18 +29,17 @@ function openEvent(overrides: Partial<EventAssessment> = {}): ReviewEvent {
   };
 }
 
-function renderRail(draft?: ReviewDraft, candidates: readonly string[] = []) {
+function renderRail(draft?: ReviewDraft, overrides: Partial<EventAssessment> = {}) {
   const onChangeDraft = vi.fn();
   const onCommit = vi.fn();
-  render(
+  const { container } = render(
     <FindingRail
-      events={[openEvent()]}
+      events={[openEvent(overrides)]}
       anchor={null}
       reviews={draft ? { E1: draft } : {}}
       activeEventId="E1"
       activeFindingId={null}
       grade="Neurčeno"
-      candidates={candidates}
       owned={false}
       onSelectEvent={vi.fn()}
       onToggleEvent={vi.fn()}
@@ -50,7 +49,7 @@ function renderRail(draft?: ReviewDraft, candidates: readonly string[] = []) {
       onSignOff={vi.fn()}
     />,
   );
-  return { onChangeDraft, onCommit };
+  return { onChangeDraft, onCommit, container };
 }
 
 describe('FindingRail event review', () => {
@@ -66,12 +65,6 @@ describe('FindingRail event review', () => {
       decision: 'dismissed',
       comment: '',
     });
-  });
-
-  it('surfaces the case-level candidate set in the rail header', () => {
-    renderRail(undefined, ['I', 'II']);
-
-    expect(screen.getByText('(I / II)')).toBeInTheDocument();
   });
 
   it('requires a grade choice for an ambiguous event', () => {
@@ -105,5 +98,47 @@ describe('FindingRail event review', () => {
     expect(screen.getByRole('button', { name: 'Změnit' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Potvrdit' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Zamítnout' })).not.toBeInTheDocument();
+  });
+
+  it('uses red for a resolved high-grade event', () => {
+    const { container } = renderRail(undefined, {
+      grade: 'IVb',
+      candidate_grades: ['IVb'],
+      why: 'Septický šok s multiorgánovým selháním.',
+      missing_information: [],
+    });
+
+    const card = container.querySelector('.finding-card');
+    expect(card).toHaveAttribute('data-state', 'clear');
+    expect(card).toHaveAttribute('data-tone', 'bad');
+    expect(container.querySelector('.finding-card__verdict')).toHaveAttribute(
+      'data-grade',
+      'IVb',
+    );
+  });
+
+  it('uses green for a resolved minor event', () => {
+    const { container } = renderRail(undefined, {
+      grade: 'II',
+      candidate_grades: ['II'],
+      why: 'Pneumonie léčená antibiotiky.',
+      missing_information: [],
+    });
+
+    expect(container.querySelector('.finding-card')).toHaveAttribute('data-tone', 'good');
+  });
+
+  it('uses yellow while the event still needs a choice', () => {
+    const { container } = renderRail();
+
+    expect(container.querySelector('.finding-card')).toHaveAttribute('data-tone', 'choice');
+  });
+
+  it('treats a dismissed event as good even without a grade', () => {
+    const { container } = renderRail({ decision: 'dismissed', comment: 'Není komplikace.' });
+
+    const card = container.querySelector('.finding-card');
+    expect(card).toHaveAttribute('data-state', 'dismissed');
+    expect(card).toHaveAttribute('data-tone', 'good');
   });
 });
