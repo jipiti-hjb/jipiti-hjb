@@ -297,6 +297,25 @@ def overall_grade(events: list[EventAssessment]) -> CDGrade:
     return max(grades, key=grade_rank)
 
 
+class StructuralEvidence(BaseModel):
+    """One document quote that fixed the structural floor."""
+
+    doc_id: str = ""
+    quote: str = Field(default="", max_length=400)
+    rule: str = ""
+    grade: str = ""
+
+
+class StructuralCheck(BaseModel):
+    """Deterministic floor from unambiguous structure. Not a grader, and it never lowers a grade."""
+
+    grade: str
+    rule: str
+    evidence: list[StructuralEvidence] = Field(default_factory=list)
+    agrees_with_model: bool = True
+    note_cs: str = ""
+
+
 class QualityAssessment(BaseModel):
     assessment_id: str = Field(min_length=1, max_length=64)
     case_id: str = Field(min_length=1, max_length=64)
@@ -311,6 +330,7 @@ class QualityAssessment(BaseModel):
     events: list[EventAssessment] = Field(default_factory=list)
     missing_information: list[str] = Field(default_factory=list)
     why: str = Field(default="", max_length=8000)
+    structural_check: StructuralCheck | None = None
     signed_by: str | None = None
     original_ai_draft_id: str | None = None
     replaces_assessment_id: str | None = None
