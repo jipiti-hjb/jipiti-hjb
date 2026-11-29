@@ -1,3 +1,4 @@
+import os
 import unittest
 from unittest.mock import patch
 
@@ -193,7 +194,10 @@ class ApiTests(unittest.TestCase):
 
     def test_unconfigured_decision_model_fails_closed(self):
         parsed = case()
-        with patch("jipiti.api.PydanticAIDecisionModel.from_env", return_value=None):
+        with (
+            patch.dict(os.environ, {"JIPITI_DEMO_MODE": "0"}, clear=False),
+            patch("jipiti.api.PydanticAIDecisionModel.from_env", return_value=None),
+        ):
             client = TestClient(
                 create_app(
                     repository=InMemoryFhirRepository(),

@@ -72,7 +72,13 @@ Optional:
 ```text
 JIPITI_AGENT_MODEL             default: Qwen/Qwen3-32B
 JIPITI_AGENT_TIMEOUT_SECONDS   default: 120
+JIPITI_DEMO_MODE               default: off; forces in-memory FHIR, skips vectors,
+                               and seeds SYN-DEMO with a fixture model
+JIPITI_DEMO_XML                default: data/cases/SYN-DEMO.xml
 ```
+
+`JIPITI_DEMO_MODE=1` is a credential-free workflow demo, not a grading path. It is explicit;
+the default stays fail-closed.
 
 FHIR persistence:
 
