@@ -1242,6 +1242,11 @@ dialog.signoff::backdrop {
   list-style: none;
 }
 
+.signoff__event-list li::before {
+  content: none;
+  display: none;
+}
+
 .signoff__event-list li {
   display: flex;
   justify-content: space-between;

@@ -72,7 +72,7 @@ A three-state review indicator (`Green`, `Yellow`, `Red`) that guides a clinicia
 _Avoid_: Confidence score, alert, severity light
 
 **Quality Assessment**:
-The structured review document appended to a **Case** that records its **Findings**, overall **Clavien-Dindo Grade**, **Comprehensive Complication Index (CCI)**, **Traffic Light**, its `why` reasoning, and **Missing Information**. It starts as an unowned AI draft and becomes clinician-owned after **Clinician Sign-Off**, with the original AI draft kept for audit.
+The structured review document appended to a **Case** that records its **Findings**, **Complication Events**, overall **Clavien-Dindo Grade**, **Comprehensive Complication Index (CCI)**, **Traffic Light**, its `why` reasoning, and **Missing Information**. It starts as an unowned AI draft and becomes clinician-owned after **Clinician Sign-Off**, with the original AI draft kept for audit.
 _Avoid_: Claim, prediction, report, AI result
 
 **Case Analysis**:
@@ -87,6 +87,10 @@ _Avoid_: Event grade, per-event result
 A set of plausible **Clavien-Dindo Grades** shown on a `Yellow` **Traffic Light** when a required clinical discriminator is missing or borderline. It is usually two or three grades; a single unresolved candidate is also representable. For example, `{IIIa, IIIb}` appears when anesthesia modality is undocumented.
 _Avoid_: Top-k predictions, ambiguity range, options list
 
+**Event Review**:
+A clinician's decision on one open **Complication Event**: `confirmed`, `dismissed`, or `needs_information`. An event is open when its grade is unresolved, its candidate set has more than one grade, or it lists **Missing Information**. Reviews are audit evidence; they do not re-run event assembly or rewrite the AI draft. `dismissed` and `needs_information` require a comment.
+_Avoid_: Finding review, triage, annotation
+
 **Clinician Sign-Off**:
-The explicit selection from a **Candidate Set** (`Yellow`), manual correction (`Red`), or later amendment of a **Quality Assessment**. A clinician completes it to take ownership without erasing the original AI draft or earlier sign-offs. Sign-off clears unresolved draft fields and requires a comment when evidence is ungrounded.
+The explicit selection from a **Candidate Set** (`Yellow`), manual correction (`Red`), or later amendment of a **Quality Assessment**. A clinician completes it to take ownership without erasing the original AI draft or earlier sign-offs. Sign-off requires an **Event Review** for every open **Complication Event**, clears unresolved draft fields, and requires a comment when evidence is ungrounded.
 _Avoid_: Override, approval, edit, save

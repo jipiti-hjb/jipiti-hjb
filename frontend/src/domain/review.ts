@@ -221,6 +221,7 @@ export function buildEventReviewInputs(
   drafts: Record<string, ReviewDraft>,
 ): EventReviewInput[] {
   return events
+    .filter((event) => event.assessment !== null)
     .map((event) => ({ event, draft: drafts[event.event_id] }))
     .filter(
       (

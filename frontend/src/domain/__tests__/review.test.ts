@@ -230,6 +230,21 @@ describe('event review workflow', () => {
     expect(ordered.map((item) => item.finding_id)).toEqual(['F-FIRST', 'F-EARLY', 'F-LATE']);
   });
 
+  it('does not send reviews for derived events without an AI assessment', () => {
+    expect(
+      buildEventReviewInputs(
+        [
+          { event_id: 'E1', finding_ids: ['F1'], assessment: null, findings: [] },
+          { event_id: 'E2', finding_ids: ['F2'], assessment: eventAssessment(), findings: [] },
+        ],
+        {
+          E1: { decision: 'confirmed', comment: '' },
+          E2: { decision: 'confirmed', comment: '' },
+        },
+      ),
+    ).toEqual([{ event_id: 'E2', decision: 'confirmed', comment: '' }]);
+  });
+
   it('builds trimmed review payloads and skips untouched events', () => {
     expect(
       buildEventReviewInputs(
