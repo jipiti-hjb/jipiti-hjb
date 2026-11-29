@@ -5,7 +5,7 @@ import unittest
 from jipiti.models import CaseAnalysis, CDGrade
 from jipiti.service import AssessmentService
 from jipiti.structural import structural_grade
-from tests.support import Document, case
+from tests.support import Document, FakeDecisionModel, case
 
 
 def doc(content: str, typ: str = "INP.Epikriza", day: int = 3, doc_id: str = "D1") -> Document:
@@ -52,7 +52,7 @@ class StructuralGradeTest(unittest.TestCase):
 
 
 class _StubModel:
-    name = "stub"
+    descriptor = FakeDecisionModel.descriptor
 
     def __init__(self, analysis: CaseAnalysis) -> None:
         self._analysis = analysis

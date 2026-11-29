@@ -241,6 +241,7 @@ function EventCard({
                     type="button"
                     className="finding-card__finding"
                     data-kind={finding.kind}
+                    data-finding-id={finding.finding_id}
                     data-active={
                       finding.finding_id === activeFindingId ? true : undefined
                     }

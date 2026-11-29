@@ -223,10 +223,18 @@ def create_app(
                 feedback_rag_status["indexed_entries"] = feedback_rag_service.count()
             except Exception as error:
                 feedback_rag_status["error"] = str(error)
+        descriptor = getattr(decision_model, "descriptor", None)
         return {
             "status": "ok",
             "repository": type(repository).__name__,
-            "decision_model": getattr(decision_model, "name", "not-configured"),
+            "decision_model": descriptor.model_id if descriptor is not None else "not-configured",
+            "decision_model_prompt": descriptor.prompt_fingerprint if descriptor is not None else None,
+            # A configured head fails closed on error, so its absence must be visible here.
+            "decision_head": descriptor.decision_model_id
+            if descriptor is not None and descriptor.decision_model_id
+            else None,
+            "structured_output": descriptor.structured_output if descriptor is not None else None,
+            "decision_model_endpoint": descriptor.endpoint if descriptor is not None else None,
             "calibration": "not-configured",
             "persistence": "FHIR R4 resources"
             if isinstance(repository, IrisFhirRepository)

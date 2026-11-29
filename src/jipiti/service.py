@@ -162,6 +162,7 @@ class AssessmentService:
                 events=events,
                 missing_information=list(reconciled.missing_information),
                 structural_check=reconciled.structural_check,
+                provenance=self.decision_model.descriptor,
                 rag_precedents=list(analysis.rag_precedents),
             )
         except ValidationError as error:

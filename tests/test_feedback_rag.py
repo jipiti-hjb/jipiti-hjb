@@ -28,6 +28,7 @@ from jipiti.models import (
     Finding,
     FindingKind,
     FindingsOnly,
+    ModelProvenance,
     QualityAssessment,
     RagPrecedent,
 )
@@ -69,7 +70,13 @@ class _KeywordEmbedder:
 class _RagAwareFakeModel:
     """Fake two-stage model that queries FeedbackRagService and records Stage 2 inputs."""
 
-    name = "rag-fake"
+    descriptor = ModelProvenance(
+        model_id="rag-fake",
+        structured_output="native",
+        prompt_fingerprint="test-prompt-rag",
+        endpoint="https://fhir.test",
+        provider="fake",
+    )
 
     def __init__(self, rag_retriever: FeedbackRagService, *, grade: CDGrade = CDGrade.IIIB) -> None:
         self.rag_retriever = rag_retriever
@@ -619,6 +626,49 @@ class Stage2PromptInjectionTests(unittest.TestCase):
         self.assertEqual(parsed["similar_clinician_verified_cases"][0]["clinician_grade"], "0")
         self.assertEqual(len(result.rag_precedents), 1)
         self.assertEqual(result.rag_precedents[0].precedent_id, "CASE-OLD:E1")
+        # Context findings attached to the event or floating stay in current_event_findings.
+        self.assertEqual(
+            [item["finding_id"] for item in parsed["current_event_findings"]], ["F1", "F2", "F3"]
+        )
+
+    def test_stage2_rag_and_decision_head_cooperate_cleanly(self) -> None:
+        precedent = RagPrecedent(
+            precedent_id="CASE-OLD:E1",
+            case_id="CASE-OLD",
+            event_id="E1",
+            similarity=0.88,
+            decision="confirmed",
+            ai_grade="IIIa",
+            clinician_grade="IIIb",
+            comment="Výkon v CA.",
+            event_summary="[deviation D+4] Kolekce",
+        )
+        head_payloads: list[str] = []
+
+        class _StubRetriever:
+            def retrieve_for_event(self, *_args: Any, **_kwargs: Any) -> list[RagPrecedent]:
+                return [precedent]
+
+        class _StubHead:
+            model_id = "laya-test"
+
+            def grade(self, payload: str) -> Assessment:
+                head_payloads.append(payload)
+                return Assessment(grade=CDGrade.IIIB, candidate_grades=[CDGrade.IIIB], why="head why")
+
+        model, payloads = self._build_model(_StubRetriever())
+        model.decision_head = _StubHead()
+        result = model.analyze([Document("D1", "INP.Epikriza", 4, "Revize v CA.")], case_id="CASE-NEW")
+
+        # LLM classifier gets the RAG-enriched object; decision head gets the plain findings+context list.
+        self.assertIsInstance(json.loads(payloads[0]), dict)
+        self.assertEqual(len(head_payloads), 1)
+        parsed_head = json.loads(head_payloads[0])
+        self.assertIsInstance(parsed_head, list)
+        self.assertEqual([item["finding_id"] for item in parsed_head], ["F1", "F2", "F3"])
+        self.assertEqual(result.events[0].assessment.grade, CDGrade.IIIA)
+        self.assertEqual(result.events[0].assessment.candidate_grades, [CDGrade.IIIA, CDGrade.IIIB])
+        self.assertEqual([p.precedent_id for p in result.rag_precedents], ["CASE-OLD:E1"])
 
     def test_stage2_keeps_plain_list_when_no_precedents_or_retriever_errors(self) -> None:
         class _FailingRetriever:
@@ -753,7 +803,13 @@ class ExplanationLengthBoundaryTests(unittest.TestCase):
         ]
 
         class _VerboseModel:
-            name = "verbose"
+            descriptor = ModelProvenance(
+                model_id="verbose",
+                structured_output="native",
+                prompt_fingerprint="test-prompt-verbose",
+                endpoint="https://fhir.test",
+                provider="fake",
+            )
 
             def analyze(self, documents: Any, *, case_id: str | None = None) -> CaseAnalysis:
                 del documents, case_id

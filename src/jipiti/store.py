@@ -17,12 +17,14 @@ from .models import (
     EVENT_FINDING_KINDS,
     Assessment,
     CDGrade,
+    DecisionVerdict,
     EventAssessment,
     EventReview,
     EventReviewDecision,
     EvidenceSpan,
     Finding,
     FindingKind,
+    ModelProvenance,
     QualityAssessment,
 )
 
@@ -82,6 +84,45 @@ def assessment_from_bundle(bundle: dict[str, Any]) -> QualityAssessment:
         raise
     except (KeyError, IndexError, TypeError, ValidationError) as error:
         raise AssessmentCorrupt("Malformed Quality Assessment FHIR bundle.") from error
+
+
+def _decision_from_components(components: dict[str, list[dict[str, Any]]]) -> DecisionVerdict | None:
+    """Rebuild a typed-decision verdict from its event Observation components."""
+    model_component = _first_component(components, "decision-model-id")
+    if model_component is None:
+        return None
+    model_id = model_component.get("valueString") or ""
+    if not model_id:
+        return None
+    choice_component = _first_component(components, "decision-choice")
+    candidates_component = _first_component(components, "decision-candidate-set")
+    confidence_component = _first_component(components, "decision-confidence")
+    probabilities: dict[str, float] = {}
+    for component in components.get("decision-probability", []):
+        try:
+            grade = next(
+                item["valueCode"]
+                for item in component.get("extension", [])
+                if item.get("url") == "urn:jipiti:decision-grade"
+            )
+            probabilities[str(grade)] = float(component["valueQuantity"]["value"])
+        except (KeyError, IndexError, StopIteration, TypeError, ValueError):
+            continue
+    try:
+        choice = (
+            CDGrade(choice_component["valueCodeableConcept"]["coding"][0]["code"])
+            if choice_component
+            else None
+        )
+    except (KeyError, IndexError, TypeError, ValueError):
+        choice = None
+    return DecisionVerdict(
+        model_id=model_id,
+        choice=choice,
+        candidates=_parse_grades(candidates_component.get("valueString", "")) if candidates_component else [],
+        confidence=float(confidence_component["valueQuantity"]["value"]) if confidence_component else 0.0,
+        probabilities=probabilities,
+    )
 
 
 def _assessment_from_bundle(bundle: dict[str, Any]) -> QualityAssessment:
@@ -278,6 +319,7 @@ def _assessment_from_bundle(bundle: dict[str, Any]) -> QualityAssessment:
         if not event_why:
             raise AssessmentCorrupt(f"Event {event_id} lacks its reasoning.")
         event_missing = [item["valueString"] for item in components.get("missing-information", [])]
+        decision_verdict = _decision_from_components(components)
         try:
             events.append(
                 EventAssessment(
@@ -288,6 +330,7 @@ def _assessment_from_bundle(bundle: dict[str, Any]) -> QualityAssessment:
                         candidate_grades=candidate_grades,
                         why=event_why,
                         missing_information=event_missing,
+                        decision=decision_verdict,
                     ),
                 )
             )
@@ -300,6 +343,20 @@ def _assessment_from_bundle(bundle: dict[str, Any]) -> QualityAssessment:
     traffic_light_value = value_code("traffic-light")
     if traffic_light_value not in ("Green", "Yellow", "Red"):
         raise AssessmentCorrupt("FHIR bundle has no valid traffic-light observation.")
+    model_id = extension_value(composition, "urn:jipiti:model-id")
+    prompt_fingerprint = extension_value(composition, "urn:jipiti:prompt-fingerprint")
+    model_provenance = (
+        ModelProvenance(
+            model_id=model_id,
+            decision_model_id=extension_value(composition, "urn:jipiti:decision-model-id") or "",
+            structured_output=extension_value(composition, "urn:jipiti:structured-output") or "",
+            prompt_fingerprint=prompt_fingerprint,
+            endpoint=extension_value(composition, "urn:jipiti:model-endpoint") or "",
+            provider=extension_value(composition, "urn:jipiti:model-provider") or "unknown",
+        )
+        if model_id and prompt_fingerprint
+        else None
+    )
     return QualityAssessment(
         assessment_id=composition["id"],
         case_id=composition["identifier"]["value"],
@@ -316,6 +373,8 @@ def _assessment_from_bundle(bundle: dict[str, Any]) -> QualityAssessment:
         events=events,
         why=(first("assessment-why") or {}).get("valueString", ""),
         missing_information=missing,
+        structural_check=None,
+        provenance=model_provenance,
         event_reviews=reviews,
         signed_by=None if author == "Device/cdc-ai-pipeline" else author,
         original_ai_draft_id=(original or {}).get("valueReference", {}).get("reference", "").split("/")[-1]

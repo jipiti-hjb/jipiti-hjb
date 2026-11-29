@@ -56,12 +56,19 @@ _Avoid_: Gap, uncertainty, low confidence
 A postoperative occurrence in a **Case** assembled from a connected **Finding Chain** of
 deviation and intervention findings. A causal cascade (fistula -> abscess -> septic shock) is
 one event; independent complications are separate events. Each event carries its own
-**Clavien-Dindo Grade** and the **Evidence Spans** of its findings.
+**Clavien-Dindo Grade**, the **Evidence Spans** of its findings, and optionally a
+**Decision Verdict**.
 _Avoid_: Complication, occurrence, claim, adverse event
 
 **Clavien-Dindo Grade**:
 An ordinal severity grade (`0`, `I`, `II`, `IIIa`, `IIIb`, `IVa`, `IVb`, `V`) determined by the most invasive **Intervention** required for a **Complication Event**. The **Case** grade is the highest grade across all **Complication Events**, or `0` when none occur.
 _Avoid_: Score, rating, CDC
+
+**Decision Verdict**:
+What a typed-decision model returned for one **Complication Event**: its model id, its chosen
+grade, its candidate set, a confidence and the probability of every grade. It is stored on the
+event, never merged into the **Clavien-Dindo Grade** unless the candidate set includes it.
+_Avoid_: Second opinion, vote, score
 
 **Comprehensive Complication Index (CCI)**:
 A continuous `0-100` morbidity measure for a **Case**. It is Slankamenac arithmetic over the **Clavien-Dindo Grades** of all **Complication Events**, so multi-event cases combine correctly.

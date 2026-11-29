@@ -10,14 +10,18 @@ mechanisms from capabilities that require clinical data, trained artifacts, or e
 - A two-stage decision-model boundary: Stage 1 extracts `FindingsOnly` (typed findings with
   verbatim citations, no grade); `assemble_events` groups them into complication events
   deterministically (connected components via `target_finding_ids`); Stage 2 classifies each
-  event independently with the full CDC rubric and the chain's evidence quotes, returning an
-  `Assessment` per event. The core imports without the optional agent dependency; the model is
+  event independently with the full CDC rubric, the chain's evidence quotes, and the context
+  findings that may bear on it (context attached to that event, or attached to nothing; context
+  attached to a different event is withheld so events stay independent). Context never joins
+  `finding_ids`. The core imports without the optional agent dependency; the model is
   enabled only by explicit `JIPITI_AGENT_*` configuration and the API fails closed with `503`
   otherwise.
-- Structured output uses prompted JSON (`PromptedOutput`) for both stages, not provider-native
-  JSON schema: the configured DeepSeek reasoning model rejects `response_format` json_schema and
-  forced tool choice. The same `FindingsOnly` and `Assessment` schemas and the evidence
-  validator still apply.
+- Structured output is selectable (`JIPITI_AGENT_OUTPUT=native|prompted`): native JSON schema
+  for a vLLM/LiteLLM gateway, prompted JSON for endpoints that reject `response_format` and
+  forced tool choice. Both stages use the same `FindingsOnly` and `Assessment` schemas and the
+  evidence validator; the chosen mode is persisted in `ModelProvenance` as
+  `urn:jipiti:structured-output`. The default is `native`, because prompted JSON fails on a
+  vLLM front end with "System message must be at the beginning".
 - Event grouping is deterministic: a cascade (fistula -> abscess -> septic shock) is one event
   because its findings link through `target_finding_ids`; independent complications are
   separate events. Context findings never create an event.
@@ -71,6 +75,31 @@ mechanisms from capabilities that require clinical data, trained artifacts, or e
   and `explanation_cs` surface applied precedents, `GET /health` and `GET /api/v1/rag/feedback`
   expose cache status/entries, and `scripts/backfill_vectors.py --include-feedback` rebuilds the
   table from canonical `final`/`amended` FHIR Compositions.
+- Model provenance on every assessment: the model id, a content-addressed prompt fingerprint
+  (sha256 of both instruction texts), the endpoint origin (scheme and authority only, never
+  credentials or paths) and the provider kind are stored as `Device` fields
+  (`deviceName`, `version`, extensions) plus Composition extensions, reconstructed on read, and
+  reported by `/health`. A clinician-owned version still records which model authored the draft
+  it replaced.
+- ADR-0008 model selection: a general-purpose on-premise multilingual model
+  (`Qwen/Qwen3-32B` default) rather than a hosted gateway or a medical-specialised model, with
+  quote fidelity as the primary acceptance metric.
+- Optional decision head (ADR-0009): a typed-decision model reached over the `/v1/systemone`
+  HTTP contract grades the same event payload and returns a probability distribution instead of
+  text. It only widens `candidate_grades`; the LLM keeps the published grade, so a disagreement
+  becomes `Yellow` through the existing reconciliation rule. `Assessment.why` for a head verdict
+  is generated from the distribution, never prose. A head failure is a `DecisionModelError`
+  rather than a silently dropped second opinion, and `ModelProvenance.decision_model_id`
+  records it. `scripts/serve_laya.py` serves Laya behind the same contract with the
+  `multilingual` checkpoint forced (the router would otherwise pick English for Latin-script
+  Czech).
+- `scripts/evaluate_events.py` scores per-event grades against adjudicated event labels
+  (`data/event_labels.jsonl`, one record per case, an empty list meaning "no complication").
+  Events are matched by overlapping verbatim evidence spans rather than by the model's
+  `event_id`/`finding_id`, which are regenerated on every run; it reports event recall and
+  precision, grade accuracy, candidate-set coverage, abstentions, dangerous under-calls and
+  case-level agreement. A labelled quote that does not resolve against the stored text is a
+  label error, never a silent miss.
 - ADR-0002 data splits: 100 Dev / 200 Calibration / 200 Blind Test, grade-stratified
   (seed 42), with `scripts/evaluate_cases.py` defaulting to the Blind split.
 
@@ -123,8 +152,9 @@ Community/Enterprise configuration.
    inputs, calibration artifacts, or derived vector indexes.
 6. **Authoritative security/privacy work:** DPIA-equivalent assessment, retention/deletion
    policy, access logging, applicable clinical-safety and MDR review before diagnostic claims.
-7. **Model provenance:** store the model identifier, prompt version, and provider endpoint in
-   the AI `Provenance` record so a draft can be reproduced or audited.
+7. **Pinned model artifacts:** the model id, prompt fingerprint and endpoint are recorded per
+   assessment, but a served id can be re-pointed to new weights. Record the container image
+   digest and weights hash in the deployment register so an assessment can be reproduced.
 
 Store authentication, security headers, production analytics, DSPy optimization, and trained local
 language models are deliberately not claimed. The review UI is a demo shell; its mock practitioner

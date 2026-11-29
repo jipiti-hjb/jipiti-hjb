@@ -70,7 +70,7 @@ JIPITI_AGENT_KEY
 Optional:
 
 ```text
-JIPITI_AGENT_MODEL             default: deepseek-flash
+JIPITI_AGENT_MODEL             default: Qwen/Qwen3-32B
 JIPITI_AGENT_TIMEOUT_SECONDS   default: 120
 ```
 
@@ -98,8 +98,11 @@ Never print, commit, or log secret values. `.env` is ignored by git.
   (fistula -> abscess -> septic shock) is one event; independent complications are separate
   events. Context findings never create an event.
 - Stage 2 returns `Assessment` per event (`grade`, `candidate_grades`, `why`,
-  `missing_information`). The per-event classifier receives the full chain payload including
-  evidence quotes (`doc_id` + `quote` for every finding).
+  `missing_information`, and an optional `decision` verdict from a typed-decision model).
+  The per-event classifier receives the full chain payload including evidence quotes (`doc_id` + `quote` for every finding) and the context findings that may bear
+  on it: context attached to that event, or attached to nothing. Context attached to a different
+  event is withheld, and context never joins `finding_ids`. ADR-0007 keeps context out of events,
+  the review UI and the sign-off worklist; it still informs the grader.
 - `CaseAnalysis` carries findings plus events; `overall_grade` is the maximum across events;
   CCI is Slankamenac arithmetic over per-event grades (multi-event CCI works).
 - `QualityAssessment` exposes `events` to the frontend: each event has `event_id`,
@@ -130,9 +133,21 @@ Never print, commit, or log secret values. `.env` is ignored by git.
   `clavien-dindo-grade`, `grade-candidate-set`, `event-why`, `missing-information`), and reads
   reconstruct them from FHIR. Clinician-owned versions carry only the case-level grade; the
   current Composition is the newest by `(version, Composition.date)`.
-- The configured DeepSeek reasoning model rejects native JSON-schema output and forced
-  tool choice. The adapter uses `PromptedOutput` for both stages. Keep the same `FindingsOnly`
-  and `Assessment` schemas and the evidence validator if the provider changes.
+- Structured output is a switch, not a doctrine (`JIPITI_AGENT_OUTPUT`). `native` sends the
+  provider a JSON schema and is what a vLLM/LiteLLM gateway needs; `prompted` renders the schema
+  into the prompt (`PromptedOutput`) for endpoints that reject `response_format`/tool choice,
+  such as DeepSeek's hosted API. A vLLM front end rejects `PromptedOutput` outright with
+  "System message must be at the beginning". Keep the same `FindingsOnly` and `Assessment`
+  schemas and the evidence validator either way; the mode is recorded in `ModelProvenance`.
+- The model runs on-premise (ADR-0008). Its identity is not an architectural constant: every
+  assessment records `ModelProvenance` (`model_id`, `decision_model_id`, content-addressed
+  `prompt_fingerprint`, endpoint origin, provider) as `Device` fields plus Composition
+  extensions, and reconstruction from FHIR restores it. Never record credentials or full URLs
+  with paths.
+- A second, optional grader speaks `/v1/systemone` and returns probabilities, not text
+  (ADR-0009). It may only widen `candidate_grades`; the LLM keeps the published grade, so
+  disagreement is `Yellow` rather than an override. Do not give it a Green path or a
+  tie-breaking vote before a Calibration fit and a BLIND report exist.
 - Document text is untrusted input. The model has no tools, but injected text can still steer
   the grade. Clinician review is the only guard; do not describe the output as autonomous.
 - Drafts stay `Yellow` or `Red` because no calibration artifact exists. Do not add a fake

@@ -1,4 +1,3 @@
-import { useEffect, useRef } from 'react';
 import type { Finding } from '../api/types';
 import { buildFindingForest, type FindingTreeNode } from '../domain/chain';
 import { formatDayOffsetsWithDates, type DateAnchor } from '../domain/dates';
@@ -46,25 +45,14 @@ function FindingGraphItem({
   onSelectFinding: (findingId: string) => void;
 }) {
   const { finding, children } = node;
-  const nodeRef = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    if (finding.finding_id !== activeFindingId) return;
-    nodeRef.current?.scrollIntoView({
-      block: 'nearest',
-      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
-        ? 'auto'
-        : 'smooth',
-    });
-  }, [activeFindingId, finding.finding_id]);
 
   return (
     <li className="finding-graph__item">
       <button
-        ref={nodeRef}
         type="button"
         className="finding-graph__node"
         data-kind={finding.kind}
+        data-finding-id={finding.finding_id}
         data-active={finding.finding_id === activeFindingId ? true : undefined}
         onClick={() => onSelectFinding(finding.finding_id)}
       >

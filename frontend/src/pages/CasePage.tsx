@@ -34,23 +34,19 @@ function scrollBehavior(): ScrollBehavior {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
 }
 
-function scrollToRailCard(eventId: string) {
-  window.requestAnimationFrame(() => {
-    const card = document.getElementById(`finding-card-${eventId}`);
-    if (!card) return;
-    const behavior =
-      Math.abs(card.getBoundingClientRect().top) > window.innerHeight * 2
-        ? 'auto'
-        : scrollBehavior();
-    card.scrollIntoView({ behavior, block: 'center' });
-  });
-}
-
 function focusRailCard(eventId: string) {
   window.requestAnimationFrame(() => {
     document
       .querySelector<HTMLButtonElement>(`#finding-card-${eventId} .finding-card__summary`)
       ?.focus({ preventScroll: true });
+  });
+}
+
+function revealRailFinding(findingId: string) {
+  window.requestAnimationFrame(() => {
+    document
+      .querySelector<HTMLElement>(`[data-finding-id="${findingId}"]`)
+      ?.scrollIntoView({ block: 'nearest', behavior: scrollBehavior() });
   });
 }
 
@@ -140,7 +136,6 @@ export function CasePage({ caseId }: { caseId: string }) {
   function selectEvent(eventId: string) {
     setActiveEventId(eventId);
     setActiveFindingId(null);
-    scrollToRailCard(eventId);
     const event = events.find((item) => item.event_id === eventId);
     if (!isNarrowScreen() && event?.finding_ids[0]) {
       scrollToEvidence(event.finding_ids[0]);
@@ -157,7 +152,7 @@ export function CasePage({ caseId }: { caseId: string }) {
     if (!event) return;
     setActiveEventId(event.event_id);
     setActiveFindingId(findingId);
-    scrollToRailCard(event.event_id);
+    revealRailFinding(findingId);
     focusRailCard(event.event_id);
     if (!isNarrowScreen()) scrollToEvidence(findingId);
   }
@@ -167,7 +162,6 @@ export function CasePage({ caseId }: { caseId: string }) {
     if (!event) return;
     setActiveEventId(event.event_id);
     setActiveFindingId(findingId);
-    scrollToRailCard(event.event_id);
     if (!isNarrowScreen()) scrollToEvidence(findingId);
   }
 
@@ -177,10 +171,12 @@ export function CasePage({ caseId }: { caseId: string }) {
         `[data-finding-ids~="${findingId}"]`,
       );
       if (target) {
+        const topbar = document.querySelector('.case-topbar');
+        const top = topbar?.getBoundingClientRect().bottom ?? 0;
+        const rect = target.getBoundingClientRect();
+        if (rect.top >= top && rect.bottom <= window.innerHeight) return;
         const behavior =
-          Math.abs(target.getBoundingClientRect().top) > window.innerHeight * 2
-            ? 'auto'
-            : scrollBehavior();
+          Math.abs(rect.top) > window.innerHeight * 2 ? 'auto' : scrollBehavior();
         target.scrollIntoView({ behavior, block: 'center' });
         return;
       }
@@ -206,7 +202,8 @@ export function CasePage({ caseId }: { caseId: string }) {
     const next = unresolvedEvents(events, nextReviews)[0];
     if (!next) return;
     setActiveEventId(next.event_id);
-    scrollToRailCard(next.event_id);
+    setActiveFindingId(next.finding_ids[0] ?? null);
+    if (next.finding_ids[0]) revealRailFinding(next.finding_ids[0]);
     focusRailCard(next.event_id);
     if (!isNarrowScreen() && next.finding_ids[0]) scrollToEvidence(next.finding_ids[0]);
   }

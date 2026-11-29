@@ -8,10 +8,12 @@ from jipiti.models import (
     Assessment,
     CaseAnalysis,
     CDGrade,
+    DecisionVerdict,
     EventAssessment,
     EvidenceSpan,
     Finding,
     FindingKind,
+    ModelProvenance,
     QualityAssessment,
 )
 
@@ -101,6 +103,13 @@ def analysis(
                 candidate_grades=candidate_grades,
                 why=why,
                 missing_information=list(missing),
+                decision=DecisionVerdict(
+                    model_id="fake-head",
+                    choice=grade,
+                    candidates=candidate_grades,
+                    confidence=0.82,
+                    probabilities={"IIIa": 0.18, "IIIb": 0.82},
+                ),
             ),
         )
         for event in events
@@ -171,11 +180,25 @@ def draft() -> QualityAssessment:
         findings=findings(),
         events=case_analysis.events,
         why="Revize v celkové anestezii odpovídá stupni IIIb.",
+        provenance=ModelProvenance(
+            model_id="fake-model",
+            decision_model_id="fake-head",
+            structured_output="native",
+            prompt_fingerprint="test-prompt-0001",
+            endpoint="https://fhir.test",
+            provider="fake",
+        ),
     )
 
 
 class FakeDecisionModel:
-    name = "fake"
+    descriptor = ModelProvenance(
+        model_id="fake-model",
+        structured_output="native",
+        prompt_fingerprint="test-prompt-0001",
+        endpoint="https://fhir.test",
+        provider="fake",
+    )
 
     def __init__(self, result: CaseAnalysis | None = None):
         self.result = result
