@@ -36,15 +36,9 @@ mechanisms from capabilities that require clinical data, trained artifacts, or e
   findings and evidence, for sign-off and the frontend. The in-memory test repository likewise
   stores FHIR resources, not a parallel clinical object model.
 - Typed FastAPI endpoints for assessment, current state, history, case context, clinician
-  sign-off, case-to-case vector similarity, and the optional AI second read.
+  sign-off, and case-to-case vector similarity.
 - Strict-offline local E5 embeddings with an IRIS-managed, derived HNSW vector cache populated
   automatically after ingestion and rebuildable from canonical FHIR documents.
-- Optional OpenAI-compatible AI second read with provider/model comparison, strict JSON output,
-  verbatim quote grounding, ungrounded-quote rejection, a typed-findings baseline, and
-  server-only credentials. AI findings are presentation-only and never mutate the clinical
-  assessment.
-- Dockerized React clinical review frontend with evidence highlighting, sign-off, similar cases,
-  and an AI comparison panel.
 
 ## Contract for future backend work
 

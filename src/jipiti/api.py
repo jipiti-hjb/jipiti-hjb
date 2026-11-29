@@ -16,7 +16,6 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 
-from .ai_review import AIConfig, AIReviewRequest, AIReviewService
 from .decision import (
     DecisionModel,
     DecisionModelError,
@@ -81,7 +80,6 @@ def create_app(
     parser: Callable[..., Any] | None = None,
     decision_model: DecisionModel | None = None,
     vector_service: CaseVectorService | None = None,
-    ai_service: AIReviewService | None = None,
 ) -> FastAPI:
     client = None
     if repository is None:
@@ -90,8 +88,6 @@ def create_app(
         decision_model = PydanticAIDecisionModel.from_env()
     if vector_service is None:
         vector_service = _default_vector_service()
-    if ai_service is None:
-        ai_service = AIReviewService(config=AIConfig.from_env())
     service = AssessmentService(decision_model=decision_model)
     parse_fn = parser
 
@@ -110,7 +106,6 @@ def create_app(
     application.state.repository = repository
     application.state.decision_model = decision_model
     application.state.vector_service = vector_service
-    application.state.ai_service = ai_service
     origins = [
         origin.strip()
         for origin in os.getenv(
@@ -177,10 +172,6 @@ def create_app(
             if isinstance(repository, IrisFhirRepository)
             else "in-memory FHIR resources (non-production)",
             "vectors": vector_status,
-            "ai": {
-                "configured": ai_service.config.configured,
-                "models": list(ai_service.config.default_models),
-            },
         }
 
     @application.post("/api/v1/cases/assess")
@@ -231,32 +222,6 @@ def create_app(
     def case_context(case_id: str):
         validate_fhir_id(case_id, field="case_id")
         return repository.get_case_context(case_id)
-
-    @application.get("/api/v1/ai/config")
-    def ai_config():
-        return {
-            "configured": ai_service.config.configured,
-            "default_models": list(ai_service.config.default_models),
-            "max_models": 4,
-            "note_cs": (
-                "Model pouze navrhuje označení nálezů jako druhé čtení. "
-                "Clavien-Dindo určuje rozhodovací model a klinik."
-            ),
-        }
-
-    @application.post("/api/v1/cases/{case_id}/ai-review")
-    def ai_review(case_id: str, request: AIReviewRequest | None = None):
-        validate_fhir_id(case_id, field="case_id")
-        decision = request or AIReviewRequest()
-        context = repository.get_case_context(case_id)
-        assessment = repository.get_assessment(case_id)
-        return ai_service.review(
-            case_id=case_id,
-            context=context,
-            assessment=assessment,
-            models=decision.models,
-            include_baseline=decision.include_baseline,
-        )
 
     @application.get("/api/v1/cases/{case_id}/history")
     def history(case_id: str):
