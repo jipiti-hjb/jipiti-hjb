@@ -3,6 +3,7 @@ from dataclasses import dataclass, field
 from types import SimpleNamespace
 from typing import Any
 
+from jipiti.events import assemble_events
 from jipiti.models import (
     Assessment,
     CaseAnalysis,
@@ -12,7 +13,6 @@ from jipiti.models import (
     Finding,
     FindingKind,
     QualityAssessment,
-    assemble_events,
 )
 
 

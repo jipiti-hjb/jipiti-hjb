@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 from enum import StrEnum
-from typing import Literal
+from typing import Literal, Protocol
 
 from pydantic import BaseModel, Field, computed_field, field_validator, model_validator
 
@@ -16,6 +16,21 @@ def validate_fhir_id(value: str, *, field: str = "id") -> str:
     if not FHIR_ID_RE.fullmatch(value) or ".." in value:
         raise ValueError(f"{field} must be a FHIR-safe id")
     return value
+
+
+class ClinicalDocument(Protocol):
+    """The document shape the assessment pipeline depends on.
+
+    `ingestion.ParsedDocument` satisfies it structurally; tests may use simpler fakes with the
+    same attributes.
+    """
+
+    doc_id: str
+    typ_dokumentu: str
+    day_offset: int
+    content: str
+    retrieve_failed: bool
+    is_duplicate: bool
 
 
 class CDGrade(StrEnum):
@@ -216,54 +231,6 @@ class EventAssessment(BaseModel):
         return value
 
 
-def assemble_events(findings: list[Finding]) -> list[EventAssessment]:
-    """Group findings into complication events without a model call.
-
-    An event is a connected component of deviation and intervention findings linked through
-    `target_finding_ids` (ADR-0002 cascade collapse: fistula -> abscess -> septic shock is one
-    event because the chain links them). Context findings never create an event; the event's
-    assessment is filled by the decision model, not this function.
-    """
-    event_findings = [f for f in findings if f.kind in EVENT_FINDING_KINDS]
-    parent: dict[str, str] = {f.finding_id: f.finding_id for f in event_findings}
-
-    def find(x: str) -> str:
-        while parent[x] != x:
-            parent[x] = parent[parent[x]]
-            x = parent[x]
-        return x
-
-    def union(a: str, b: str) -> None:
-        ra, rb = find(a), find(b)
-        if ra != rb:
-            parent[rb] = ra
-
-    for finding in event_findings:
-        for target in finding.target_finding_ids:
-            if target in parent:
-                union(finding.finding_id, target)
-
-    components: dict[str, list[str]] = {}
-    for finding in event_findings:
-        components.setdefault(find(finding.finding_id), []).append(finding.finding_id)
-
-    events: list[EventAssessment] = []
-    for index, (_, ids) in enumerate(sorted(components.items()), start=1):
-        events.append(
-            EventAssessment(
-                event_id=f"E{index}",
-                finding_ids=sorted(ids),
-                assessment=Assessment(
-                    grade=None,
-                    candidate_grades=[CDGrade.NONE],
-                    why=f"Automaticky sestavená událost {index}. Čeká na klasifikaci.",
-                    missing_information=["Rozhodovací model nebyl spuštěn."],
-                ),
-            )
-        )
-    return events
-
-
 class CaseAnalysis(BaseModel):
     """Extraction for one case: findings plus assembled, per-event assessments."""
 
@@ -283,6 +250,9 @@ class CaseAnalysis(BaseModel):
             if unknown:
                 raise ValueError(f"{event.event_id} references unknown findings: {unknown}")
         if not self.events:
+            # events.py builds on these contracts; import lazily to avoid a module cycle.
+            from .events import assemble_events
+
             implied = assemble_events(self.findings)
             if implied:
                 raise ValueError(f"findings imply {len(implied)} event(s) but events is empty")
@@ -295,6 +265,25 @@ def overall_grade(events: list[EventAssessment]) -> CDGrade:
     if not grades:
         return CDGrade.NONE
     return max(grades, key=grade_rank)
+
+
+class StructuralEvidence(BaseModel):
+    """One document quote that fixed the structural floor."""
+
+    doc_id: str = ""
+    quote: str = Field(default="", max_length=400)
+    rule: str = ""
+    grade: str = ""
+
+
+class StructuralCheck(BaseModel):
+    """Deterministic floor from unambiguous structure. Not a grader, and it never lowers a grade."""
+
+    grade: str
+    rule: str
+    evidence: list[StructuralEvidence] = Field(default_factory=list)
+    agrees_with_model: bool = True
+    note_cs: str = ""
 
 
 class QualityAssessment(BaseModel):
@@ -311,6 +300,7 @@ class QualityAssessment(BaseModel):
     events: list[EventAssessment] = Field(default_factory=list)
     missing_information: list[str] = Field(default_factory=list)
     why: str = Field(default="", max_length=8000)
+    structural_check: StructuralCheck | None = None
     signed_by: str | None = None
     original_ai_draft_id: str | None = None
     replaces_assessment_id: str | None = None
@@ -358,6 +348,7 @@ __all__ = [
     "AssessmentStatus",
     "CDGrade",
     "CaseAnalysis",
+    "ClinicalDocument",
     "EventAssessment",
     "EvidenceSpan",
     "Finding",
@@ -365,7 +356,6 @@ __all__ = [
     "FindingsOnly",
     "QualityAssessment",
     "TrafficLight",
-    "assemble_events",
     "grade_rank",
     "has_ungrounded_evidence",
     "overall_grade",
