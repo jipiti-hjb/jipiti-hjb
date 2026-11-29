@@ -7,11 +7,13 @@ services:
       dockerfile: Dockerfile.demo
     environment:
       JIPITI_DEMO_MODE: "1"
+      JIPITI_DEMO_CACHED: "1"
       JIPITI_DEMO_XML: /app/data/cases/SYN-DEMO.xml
       JIPITI_HOST: "0.0.0.0"
       JIPITI_PORT: "8050"
     volumes:
       - ./data/cases:/app/data/cases:ro
+      - ./data/demo:/app/data/demo:ro
     ports:
       - "127.0.0.1:8070:8050"
     healthcheck:

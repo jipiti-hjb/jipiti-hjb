@@ -1,0 +1,25 @@
+{
+  "assessment_id": "SYN-9902-qa-7362249f-preliminary",
+  "case_id": "SYN-9902",
+  "version": 1,
+  "status": "preliminary",
+  "traffic_light": "Red",
+  "explanation_cs": "Kalibrovaný model není nastaven; automatické potvrzení je bezpečně zakázáno. Vyžadována klinická kontrola. Dokumenty zachycují perioperační a časný pooperační průběh bez doložené pooperační odchylky či terapeutické eskalace. Operace proběhla v celkové anestezii, krevní ztráta 1200 ml, pacient byl oběhově stabilní. Na D+1 je výslovně uvedeno „Bez komplikací, afebrilní, CRP 45 mg/l“. Nejsou zaznamenány komplikace vyžadující léčbu ani výkon, proto odpovídá stupeň Clavien–Dindo 0.",
+  "grade": "0",
+  "candidate_set": [
+    "0"
+  ],
+  "cci": 0.0,
+  "findings": [],
+  "events": [],
+  "missing_information": [],
+  "why": "Dokumenty zachycují perioperační a časný pooperační průběh bez doložené pooperační odchylky či terapeutické eskalace. Operace proběhla v celkové anestezii, krevní ztráta 1200 ml, pacient byl oběhově stabilní. Na D+1 je výslovně uvedeno „Bez komplikací, afebrilní, CRP 45 mg/l“. Nejsou zaznamenány komplikace vyžadující léčbu ani výkon, proto odpovídá stupeň Clavien–Dindo 0.",
+  "structural_check": null,
+  "provenance": null,
+  "event_reviews": [],
+  "rag_precedents": [],
+  "signed_by": null,
+  "original_ai_draft_id": null,
+  "replaces_assessment_id": null,
+  "ungrounded_evidence": false
+}

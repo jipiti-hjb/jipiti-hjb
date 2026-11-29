@@ -1,0 +1,25 @@
+{
+  "assessment_id": "SYN-9901-qa-7b3ac2bb-preliminary",
+  "case_id": "SYN-9901",
+  "version": 1,
+  "status": "preliminary",
+  "traffic_light": "Red",
+  "explanation_cs": "Kalibrovaný model není nastaven; automatické potvrzení je bezpečně zakázáno. Vyžadována klinická kontrola. Pooperační průběh ve dnech D0–D2 byl dle dokumentace stabilní, pacient afebrilní, břicho měkké bez peritoneálního dráždění, rána klidná, drény s minimální serózní sekrecí a perorální příjem tolerován. Nejsou doloženy žádné pooperační odchylky, komplikace ani terapeutická eskalace nad rámec rutinní péče, proto odpovídá celkový stupeň Clavien–Dindo 0.",
+  "grade": "0",
+  "candidate_set": [
+    "0"
+  ],
+  "cci": 0.0,
+  "findings": [],
+  "events": [],
+  "missing_information": [],
+  "why": "Pooperační průběh ve dnech D0–D2 byl dle dokumentace stabilní, pacient afebrilní, břicho měkké bez peritoneálního dráždění, rána klidná, drény s minimální serózní sekrecí a perorální příjem tolerován. Nejsou doloženy žádné pooperační odchylky, komplikace ani terapeutická eskalace nad rámec rutinní péče, proto odpovídá celkový stupeň Clavien–Dindo 0.",
+  "structural_check": null,
+  "provenance": null,
+  "event_reviews": [],
+  "rag_precedents": [],
+  "signed_by": null,
+  "original_ai_draft_id": null,
+  "replaces_assessment_id": null,
+  "ungrounded_evidence": false
+}

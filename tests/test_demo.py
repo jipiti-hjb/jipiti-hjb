@@ -7,11 +7,12 @@ from fastapi.testclient import TestClient
 
 from jipiti.api import create_app
 from jipiti.decision import DecisionModelError
-from jipiti.demo import DemoDecisionModel
+from jipiti.demo import DemoDecisionModel, seed_cached_demos
 from jipiti.store import InMemoryFhirRepository
 from tests.support import Document
 
 DEMO_XML = Path(__file__).resolve().parents[1] / "data" / "cases" / "SYN-DEMO.xml"
+CACHED_DIR = Path(__file__).resolve().parents[1] / "data" / "demo"
 
 
 class DemoModeTests(unittest.TestCase):
@@ -21,6 +22,7 @@ class DemoModeTests(unittest.TestCase):
             {
                 "JIPITI_DEMO_MODE": "1",
                 "JIPITI_DEMO_XML": str(DEMO_XML),
+                "JIPITI_DEMO_CACHED": "",
                 "JIPITI_AGENT_BASE": "",
                 "JIPITI_AGENT_KEY": "",
                 "JIPITI_VECTOR_ENABLED": "",
@@ -57,6 +59,19 @@ class DemoModeTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200, response.text)
         self.assertEqual(response.json()["status"], "final")
         self.assertEqual(response.json()["traffic_light"], "Green")
+
+    def test_cached_demo_seeds_the_captured_assessments(self):
+        repository = InMemoryFhirRepository()
+        seeded = seed_cached_demos(repository, CACHED_DIR)
+
+        self.assertGreaterEqual(seeded, 18)
+        assessment = repository.get_assessment("SYN-9904")
+        self.assertEqual(assessment.traffic_light, "Yellow")
+        self.assertIsNone(assessment.grade)
+        self.assertEqual(len(assessment.events), 4)
+        final = repository.get_assessment("SYN-0004")
+        self.assertEqual(final.status, "final")
+        self.assertEqual(final.traffic_light, "Green")
 
     def test_demo_model_rejects_other_cases(self):
         document = Document("OTHER-D001", "INP.Epikriza", 5, "Revize v celkové anestézii.")

@@ -75,6 +75,8 @@ JIPITI_AGENT_TIMEOUT_SECONDS   default: 120
 JIPITI_DEMO_MODE               default: off; forces in-memory FHIR, skips vectors,
                                and seeds SYN-DEMO with a fixture model
 JIPITI_DEMO_XML                default: data/cases/SYN-DEMO.xml
+JIPITI_DEMO_CACHED             default: off; also seed the captured assessments in data/demo
+JIPITI_DEMO_ASSESSMENTS        default: data/demo
 ```
 
 `JIPITI_DEMO_MODE=1` is a credential-free workflow demo, not a grading path. It is explicit;

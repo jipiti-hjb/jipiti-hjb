@@ -1,0 +1,198 @@
+{
+  "assessment_id": "SYN-0010-qa-v2-final",
+  "case_id": "SYN-0010",
+  "version": 2,
+  "status": "final",
+  "traffic_light": "Green",
+  "explanation_cs": "Kontrola dokumentace: rozhodující je revize v celkové anestezii na D+6. Nižší zjištění stupeň nezvyšují.",
+  "grade": "IIIb",
+  "candidate_set": [
+    "IIIb"
+  ],
+  "cci": 33.7,
+  "findings": [
+    {
+      "finding_id": "F1",
+      "kind": "context",
+      "content": "D+0 provedena plánovaná pylorus šetřící pankreatoduodenektomie pro IPMN hlavy pankreatu, peroperačně bez komplikací, krevní ztráta 700 ml; pooperačně pobyt na JIP, analgezie epidurálním katetrem, LMWH, preventivní somatostatin.",
+      "why": "Výchozí bod klasifikace: stanovuje primární operační výkon a jeho bezkomplikovaný peroperační průběh, vůči kterému se hodnotí všechny pozdější pooperační odchylky. Sám o sobě stupeň Clavien–Dindo nezvyšuje.",
+      "day_offset": 0,
+      "evidence": [
+        {
+          "doc_id": "SYN-0010-D019-796f0890",
+          "text": "Přivezen z COS po pylorus šetřící pankreatoduodenektomie pro IPMN hlavy pankreatu, peroperačně bez komplikací, krevní ztráta 700 ml.",
+          "char_start": 160,
+          "char_end": 292
+        }
+      ],
+      "target_finding_ids": []
+    },
+    {
+      "finding_id": "F2",
+      "kind": "deviation",
+      "content": "D+2 v noci palpitace, na monitoru fibrilace síní s rychlou odpovědí komor 140/min a hypotenze TK 78/40.",
+      "why": "Nově vzniklá pooperační srdeční arytmie s hemodynamickou odezvou je odchylkou od očekávaného průběhu a vyžaduje terapeutickou eskalaci; relevance pro Clavien–Dindo spočívá v charakteru následné léčby.",
+      "day_offset": 2,
+      "evidence": [
+        {
+          "doc_id": "SYN-0010-D022-5b2e4049",
+          "text": "V noci palpitace, na monitoru FiS s RCHK 140/min, TK 78/40. Zahájen amiodaron i.v., korekce K a Mg.",
+          "char_start": 391,
+          "char_end": 490
+        }
+      ],
+      "target_finding_ids": [
+        "F1"
+      ]
+    },
+    {
+      "finding_id": "F3",
+      "kind": "intervention",
+      "content": "Pro fibrilaci síní zahájen amiodaron i.v. a korekce kalia a magnesia, po amiodaronu obnoven sinusový rytmus, dále pokračováno perorálně Cordarone a provedeno kardiologické konzilium.",
+      "why": "Provedená farmakologická léčba komplikace (antiarytmikum i.v., korekce elektrolytů) odpovídá stupni II Clavien–Dindo, protože nejde pouze o léčbu povolenou u lůžka dle stupně I.",
+      "day_offset": 2,
+      "evidence": [
+        {
+          "doc_id": "SYN-0010-D022-5b2e4049",
+          "text": "V noci palpitace, na monitoru FiS s RCHK 140/min, TK 78/40. Zahájen amiodaron i.v., korekce K a Mg.",
+          "char_start": 391,
+          "char_end": 490
+        },
+        {
+          "doc_id": "SYN-0010-D023-660129f3",
+          "text": "Po amiodaronu obnoven SR, pokračuje p.o. Cordarone, kardiologické konzilium.",
+          "char_start": 374,
+          "char_end": 450
+        }
+      ],
+      "target_finding_ids": [
+        "F2"
+      ]
+    },
+    {
+      "finding_id": "F4",
+      "kind": "deviation",
+      "content": "D+6 febrilie 39,0 °C, peritoneální dráždění v epigastriu, z drénu kalná sekrece s amylázou 11 µkat/l, CRP 220; CT prokázalo kolekci v okolí anastomózy s únikem kontrastu, vyslovena suspekce na insuficienci anastomózy a indikována relaparotomie.",
+      "why": "Klinické a zobrazovací známky insuficience pankreatické anastomózy jsou závažnou pooperační odchylkou; rozhodující pro stupeň je však až provedený chirurgický výkon.",
+      "day_offset": 6,
+      "evidence": [
+        {
+          "doc_id": "SYN-0010-D026-0773fc49",
+          "text": "Febrilie 39,0 °C, peritoneální dráždění v epigastriu, z drénu kalná sekrece s amylázou 11 µkat/l, CRP 220. CT: kolekce v okolí anastomózy s únikem kontrastu. Indikována relaparotomie.",
+          "char_start": 336,
+          "char_end": 519
+        },
+        {
+          "doc_id": "SYN-0010-D029-02899978",
+          "text": "Závěr: susp. insuficience anastomózy.",
+          "char_start": 129,
+          "char_end": 166
+        }
+      ],
+      "target_finding_ids": [
+        "F1"
+      ]
+    },
+    {
+      "finding_id": "F5",
+      "kind": "intervention",
+      "content": "D+6 provedena akutní relaparotomie v celkové anestezii pro defekt pankreatické anastomózy cca 10 mm se zkalenou sekrecí v subhepatiu: resutura defektu, laváž dutiny břišní a cílená drenáž do okolí anastomózy.",
+      "why": "Reoperace v celkové anestezii pro pooperační komplikaci určuje stupeň IIIb Clavien–Dindo; rozhoduje skutečně provedený výkon, nikoli jen název diagnózy.",
+      "day_offset": 6,
+      "evidence": [
+        {
+          "doc_id": "SYN-0010-D030-ad1e8c31",
+          "text": "Relaparotomie v CA. V subhepatiu zkalená sekrece s příměsí pankreatické šťávy, defekt pankreatogastroanastomózy cca 10 mm. Resutura defektu, laváž dutiny břišní, cílená drenáž do okolí anastomózy.",
+          "char_start": 422,
+          "char_end": 618
+        }
+      ],
+      "target_finding_ids": [
+        "F4"
+      ]
+    },
+    {
+      "finding_id": "F6",
+      "kind": "intervention",
+      "content": "Po relaparotomii podávána antibiotika Meronem 1 g á 8 h, parenterální výživa a somatostatin, pacient léčen na JIP, odpady z drénů postupně klesají.",
+      "why": "Pokračující farmakologická léčba (ATB, PN, somatostatin) a intenzivní monitorace jsou součástí léčby již klasifikované komplikace; samy o sobě nezakládají vyšší stupeň než provedená reoperace v CA, ale dokumentují závažnost stavu.",
+      "day_offset": 7,
+      "evidence": [
+        {
+          "doc_id": "SYN-0010-D031-0f19fe00",
+          "text": "Po relaparotomii a resutuře anastomózy ATB (Meronem 1 g á 8 h), PN, somatostatin. Z drénů 250 ml, CRP 219.",
+          "char_start": 347,
+          "char_end": 453
+        }
+      ],
+      "target_finding_ids": [
+        "F5"
+      ]
+    },
+    {
+      "finding_id": "F7",
+      "kind": "context",
+      "content": "Kultivace moči (odběr D+6) prokázala Escherichia coli 10^5 CFU/ml; v dokumentaci není uvedena cílená terapie ani klinické známky infekce močových cest.",
+      "why": "Možná pooperační infekce močových cest by mohla znamenat další komplikaci stupně II, pokud by byla léčena; bez dokumentované terapie a klinických známek je relevance pro Clavien–Dindo nejistá.",
+      "day_offset": 9,
+      "evidence": [
+        {
+          "doc_id": "SYN-0010-D035-dce6d491",
+          "text": "Kultivace: Escherichia coli 10^5 CFU/ml",
+          "char_start": 34,
+          "char_end": 73
+        }
+      ],
+      "target_finding_ids": [
+        "F5"
+      ]
+    },
+    {
+      "finding_id": "F8",
+      "kind": "deviation",
+      "content": "D+13 pacient udává nauzeu bez zvracení, bez nutnosti terapie.",
+      "why": "Symptom bez provedené intervence; pokud by vyžadoval antiemetickou léčbu, šlo by o stupeň I, zde však žádná léčba dokumentována není, proto je vztah ke klasifikaci nejistý a neměl by zvyšovat celkový stupeň.",
+      "day_offset": 13,
+      "evidence": [
+        {
+          "doc_id": "SYN-0010-D039-14894398",
+          "text": "Pacient udává nauzeu, bez zvracení, bez nutnosti terapie.",
+          "char_start": 445,
+          "char_end": 502
+        }
+      ],
+      "target_finding_ids": [
+        "F5"
+      ]
+    },
+    {
+      "finding_id": "F9",
+      "kind": "intervention",
+      "content": "D+21 podávána doplňková parenterální výživa (SmofKabiven) do plného zatížení enterální výživou.",
+      "why": "Podání parenterální výživy formálně naplňuje definici stupně II Clavien–Dindo, jde však o rekonvalescenční nutriční podporu po již proběhlé závažnější komplikaci, takže celkový stupeň nemění.",
+      "day_offset": 21,
+      "evidence": [
+        {
+          "doc_id": "SYN-0010-D050-02a6d605",
+          "text": "Doplňková PN (SmofKabiven) do plného zatížení enterální výživou.",
+          "char_start": 430,
+          "char_end": 494
+        }
+      ],
+      "target_finding_ids": [
+        "F5"
+      ]
+    }
+  ],
+  "events": [],
+  "missing_information": [],
+  "why": "Po bezkomplikované pylorus šetřící pankreatoduodenektomii (D+0) vznikla na D+2 paroxyzmální fibrilace síní s hypotenzí, léčená amiodaronem i.v. a korekcí elektrolytů (odpovídá stupni II). Rozhodující komplikací je však insuficience pankreatické anastomózy na D+6 s febriliemi, peritoneálním drážděním a CT průkazem kolekce s únikem kontrastu, pro kterou byla provedena akutní relaparotomie v celkové anestezii s resuturou defektu, laváží a drenáží. Výkon v celkové anestezii pro pooperační komplikaci určuje celkový stupeň IIIb Clavien–Dindo. Následná léčba na JIP (ATB, parenterální výživa, somatostatin) probíhala při hemodynamické stabilitě bez dokumentované orgánové dysfunkce, proto nejsou naplněny stupně IVa/IVb; dokumentace neuvádí úmrtí v souvislosti s komplikací.",
+  "structural_check": null,
+  "provenance": null,
+  "event_reviews": [],
+  "rag_precedents": [],
+  "signed_by": "Practitioner/demo",
+  "original_ai_draft_id": "SYN-0010-qa-feb6aa1b-preliminary",
+  "replaces_assessment_id": "SYN-0010-qa-feb6aa1b-preliminary",
+  "ungrounded_evidence": false
+}

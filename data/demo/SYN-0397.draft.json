@@ -1,0 +1,162 @@
+{
+  "assessment_id": "SYN-0397-qa-4f0faf09-preliminary",
+  "case_id": "SYN-0397",
+  "version": 1,
+  "status": "preliminary",
+  "traffic_light": "Yellow",
+  "explanation_cs": "Chybí: Nejsou uvedeny výsledky kultivací, zobrazovacích vyšetření ani jiného pátrání po infekčním ložisku.; Není dokumentováno, zda byla podávána pouze antipyretika/observace, nebo antibiotika či jiná léčba.; Není explicitně uvedeno, zda febrilie byla hodnocena jako infekční komplikace vyžadující farmakoterapii. Eventy: E1=I; E2=?. Celkový stupeň je maximum přes eventy. Vyberte jednu z kandidátních hodnot po doplnění chybějícího klinického rozlišovacího údaje. E1: Kaskáda představuje pooperační odchylku (nauzea, zvracení, stagnace v žaludku) léčenou antiemetiky a opětovným zavedením NGS. Nejsou dokumentovány jiné léky než povolené pro stupeň I, transfuze, TPN ani chirurgický/endoskopický/radiologický výkon. Jde tedy o Clavien–Dindo I. E2: Febrilní stav po operaci bez dokumentovaného ložiska infekce je odchylkou od normálního pooperačního průběhu. Pokud byl léčen pouze antipyretiky nebo jen observací, odpovídá stupeň I; pokud by byla podána antibiotika pro suspektní infekci, odpovídá stupeň II. Protože skutečně provedená léčba není v podkladech dokumentována, nelze stupeň uzavřít. Podobné lékařsky ověřené případy nebyly poskytnuty, o precedens jsem se neopřel.",
+  "grade": null,
+  "candidate_set": [
+    "I",
+    "II"
+  ],
+  "cci": 8.7,
+  "findings": [
+    {
+      "finding_id": "F1",
+      "kind": "deviation",
+      "content": "D+5: od noci nauzea, pacient 2x zvracel, při opětovném zavedení NGS odvedeno 600 ml stagnační sekrece – obraz poruchy pasáže/opožděného vyprazdňování žaludku v pooperačním průběhu po pankreatoduodenektomii.",
+      "why": "Nauzea a zvracení se stagnací v žaludku jsou odchylkou od očekávaného hladkého pooperačního průběhu a jsou relevantní pro posouzení pooperační morbidity (opožděné vyprazdňování žaludku) i pro určení délky a tíže komplikace.",
+      "day_offset": 5,
+      "evidence": [
+        {
+          "doc_id": "SYN-0397-D028-042ccdd7",
+          "text": "Od noci nauzea, 2x zvracel, opětovně zavedena NGS, odvedeno 600 ml stagnační sekrece, antiemetika (Degan, Torecan).",
+          "char_start": 365,
+          "char_end": 480
+        },
+        {
+          "doc_id": "SYN-0397-D037-913dc66a",
+          "text": "V pooperačním průběhu: D+5 nauzea a zvracení, opakované zavedení NGS, antiemetika.",
+          "char_start": 506,
+          "char_end": 588
+        }
+      ],
+      "target_finding_ids": []
+    },
+    {
+      "finding_id": "F2",
+      "kind": "intervention",
+      "content": "D+5: terapeutická eskalace pro nauzeu a zvracení – opětovné zavedení nasogastrické sondy a podání antiemetik (Degan, Torecan).",
+      "why": "Provedená intervence dokumentuje reakci na odchylku a její rozsah; je důležitá pro klasifikaci tíže komplikace (nutnost terapeutického zásahu, nikoli pouze observace).",
+      "day_offset": 5,
+      "evidence": [
+        {
+          "doc_id": "SYN-0397-D028-042ccdd7",
+          "text": "Od noci nauzea, 2x zvracel, opětovně zavedena NGS, odvedeno 600 ml stagnační sekrece, antiemetika (Degan, Torecan).",
+          "char_start": 365,
+          "char_end": 480
+        }
+      ],
+      "target_finding_ids": [
+        "F1"
+      ]
+    },
+    {
+      "finding_id": "F3",
+      "kind": "deviation",
+      "content": "D+6 a D+7 febrilní stav, D+8 subfebrilie, bez dokumentovaného ložiska infekce; D+9 již afebrilní.",
+      "why": "Nově vzniklá febrilie po operaci je odchylkou od očekávaného průběhu a je relevantní pro hodnocení infekčních pooperačních komplikací; dokumentace zároveň uvádí nepřítomnost píštěle a klidnou ránu, což ovlivňuje další klasifikaci.",
+      "day_offset": 6,
+      "evidence": [
+        {
+          "doc_id": "SYN-0397-D029-c4e76236",
+          "text": "Obj.: febrilní, oběhově stabilní, dýchání sklípkové čisté, břicho měkké, klidné, peristaltika přítomna, rána bez sekrece.",
+          "char_start": 182,
+          "char_end": 303
+        },
+        {
+          "doc_id": "SYN-0397-D030-6f91f915",
+          "text": "Obj.: febrilní, oběhově stabilní, dýchání sklípkové čisté, břicho měkké, klidné, peristaltika přítomna, rána hojí se.",
+          "char_start": 182,
+          "char_end": 299
+        },
+        {
+          "doc_id": "SYN-0397-D031-c64fac84",
+          "text": "Obj.: subfebrilní, oběhově stabilní, dýchání bazálně oslabené, břicho měkké, citlivé v okolí rány, peristaltika přítomna, rána bez sekrece.",
+          "char_start": 182,
+          "char_end": 321
+        }
+      ],
+      "target_finding_ids": []
+    },
+    {
+      "finding_id": "F4",
+      "kind": "context",
+      "content": "D+9: NGS extrahována, pacient toleruje čaj a tekutou stravu – ústup obtíží a obnovení pasáže.",
+      "why": "Dokumentuje odeznění předchozí odchylky a její trvání, což je podstatné pro časové vymezení komplikace při následném klasifikačním hodnocení.",
+      "day_offset": 9,
+      "evidence": [
+        {
+          "doc_id": "SYN-0397-D032-a8d47ad0",
+          "text": "NGS extrahována, toleruje čaj a tekutou stravu.",
+          "char_start": 389,
+          "char_end": 436
+        }
+      ],
+      "target_finding_ids": [
+        "F1",
+        "F2"
+      ]
+    }
+  ],
+  "events": [
+    {
+      "event_id": "E1",
+      "finding_ids": [
+        "F1",
+        "F2"
+      ],
+      "assessment": {
+        "grade": "I",
+        "candidate_grades": [
+          "I"
+        ],
+        "why": "Kaskáda představuje pooperační odchylku (nauzea, zvracení, stagnace v žaludku) léčenou antiemetiky a opětovným zavedením NGS. Nejsou dokumentovány jiné léky než povolené pro stupeň I, transfuze, TPN ani chirurgický/endoskopický/radiologický výkon. Jde tedy o Clavien–Dindo I.",
+        "missing_information": [],
+        "decision": null
+      }
+    },
+    {
+      "event_id": "E2",
+      "finding_ids": [
+        "F3"
+      ],
+      "assessment": {
+        "grade": null,
+        "candidate_grades": [
+          "I",
+          "II"
+        ],
+        "why": "Febrilní stav po operaci bez dokumentovaného ložiska infekce je odchylkou od normálního pooperačního průběhu. Pokud byl léčen pouze antipyretiky nebo jen observací, odpovídá stupeň I; pokud by byla podána antibiotika pro suspektní infekci, odpovídá stupeň II. Protože skutečně provedená léčba není v podkladech dokumentována, nelze stupeň uzavřít. Podobné lékařsky ověřené případy nebyly poskytnuty, o precedens jsem se neopřel.",
+        "missing_information": [
+          "Není dokumentováno, zda byla podávána pouze antipyretika/observace, nebo antibiotika či jiná léčba.",
+          "Nejsou uvedeny výsledky kultivací, zobrazovacích vyšetření ani jiného pátrání po infekčním ložisku.",
+          "Není explicitně uvedeno, zda febrilie byla hodnocena jako infekční komplikace vyžadující farmakoterapii."
+        ],
+        "decision": null
+      }
+    }
+  ],
+  "missing_information": [
+    "Nejsou uvedeny výsledky kultivací, zobrazovacích vyšetření ani jiného pátrání po infekčním ložisku.",
+    "Není explicitně uvedeno, zda febrilie byla hodnocena jako infekční komplikace vyžadující farmakoterapii.",
+    "Není dokumentováno, zda byla podávána pouze antipyretika/observace, nebo antibiotika či jiná léčba."
+  ],
+  "why": "",
+  "structural_check": null,
+  "provenance": {
+    "model_id": "deepseek-flash",
+    "decision_model_id": "",
+    "structured_output": "prompted",
+    "prompt_fingerprint": "5a10d0cf502e7e1c",
+    "endpoint": "https://api.deepseek.com",
+    "provider": "openai-compatible"
+  },
+  "event_reviews": [],
+  "rag_precedents": [],
+  "signed_by": null,
+  "original_ai_draft_id": null,
+  "replaces_assessment_id": null,
+  "ungrounded_evidence": false
+}

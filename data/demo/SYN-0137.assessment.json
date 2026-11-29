@@ -1,0 +1,207 @@
+{
+  "assessment_id": "SYN-0137-qa-ba9208f4-preliminary",
+  "case_id": "SYN-0137",
+  "version": 1,
+  "status": "preliminary",
+  "traffic_light": "Red",
+  "explanation_cs": "Kalibrovaný model není nastaven; automatické potvrzení je bezpečně zakázáno. Vyžadována klinická kontrola. E1: Kaskáda začíná pooperační insuficiencí pankreatické anastomózy s purulentní peritonitidou, vedla k relaparotomii v celkové anestezii (IIIb) a následně k septickému šoku s progresí MODS vyžadující UPV, vazopresory a CVVHDF (IVb). Dokumentován je však exitus letalis na D+13 s bezprostřední příčinou smrti septický šok s MODS, tedy úmrtí v souvislosti s pooperační komplikací. Podle Clavien–Dindo je proto výsledný stupeň V.",
+  "grade": "V",
+  "candidate_set": [
+    "V"
+  ],
+  "cci": 100.0,
+  "findings": [
+    {
+      "finding_id": "F1",
+      "kind": "deviation",
+      "content": "CT břicha D+4: kolekce tekutiny v okolí pankreatické anastomózy s bublinami plynu, volná tekutina v DB, zesílené peritoneum; závěr susp. insuficience anastomózy.",
+      "why": "Radiologický nález svědčí pro pooperační insuficienci pankreatické anastomózy s kolekcí a plynovými bublinami, což je klíčová odchylka od nekomplikovaného průběhu a výchozí bod kaskády.",
+      "day_offset": 4,
+      "evidence": [
+        {
+          "doc_id": "SYN-0137-D025-ec00e9f7",
+          "text": "Kolekce tekutiny v okolí pankreatické anastomózy s bublinami plynu, volná tekutina v DB, zesílené peritoneum.\n\nZávěr: susp. insuficience anastomózy.",
+          "char_start": 18,
+          "char_end": 166
+        }
+      ],
+      "target_finding_ids": []
+    },
+    {
+      "finding_id": "F2",
+      "kind": "deviation",
+      "content": "D+4 operačně potvrzena insuficience pankreatické anastomózy / pankreatická píštěl grade C s purulentní peritonitidou a nekrózou peripankreatické tukové tkáně.",
+      "why": "Operační nález potvrzuje zdroj břišní infekce a pankreatickou píštěl, což vysvětluje následný septický stav a je hlavní pooperační komplikací.",
+      "day_offset": 4,
+      "evidence": [
+        {
+          "doc_id": "SYN-0137-D020-74dcea46",
+          "text": "Relaparotomie v CA. Purulentní peritonitida, insuficience pankreatické anastomózy, nekróza peripankreatické tukové tkáně. Laváž, drenáž. Prognóza nejistá.",
+          "char_start": 401,
+          "char_end": 555
+        },
+        {
+          "doc_id": "SYN-0137-D034-6e02c30b",
+          "text": "D+4 pankreatická píštěl grade C",
+          "char_start": 556,
+          "char_end": 587
+        }
+      ],
+      "target_finding_ids": [
+        "F1"
+      ]
+    },
+    {
+      "finding_id": "F3",
+      "kind": "intervention",
+      "content": "D+4 provedena relaparotomie, laváž a drenáž pro purulentní peritonitidu při insuficienci pankreatické anastomózy.",
+      "why": "Chirurgická revize a drenáž jsou terapeutickou eskalací pro zdroj břišní sepse; navazují na operační nález insuficience anastomózy.",
+      "day_offset": 4,
+      "evidence": [
+        {
+          "doc_id": "SYN-0137-D020-74dcea46",
+          "text": "Relaparotomia, lavage, drainage",
+          "char_start": 234,
+          "char_end": 265
+        },
+        {
+          "doc_id": "SYN-0137-D020-74dcea46",
+          "text": "Laváž, drenáž.",
+          "char_start": 523,
+          "char_end": 537
+        }
+      ],
+      "target_finding_ids": [
+        "F2"
+      ]
+    },
+    {
+      "finding_id": "F4",
+      "kind": "deviation",
+      "content": "D+4 septický šok s febriliemi 39,4 °C, hypotenzí 87/48, laktátem 6,7 a kalnou sekrecí z drénů; překlad na ORIM.",
+      "why": "Septický šok je závažná pooperační odchylka a přímý důsledek purulentní peritonitidy při pankreatické píštěli; určuje tíži komplikace.",
+      "day_offset": 4,
+      "evidence": [
+        {
+          "doc_id": "SYN-0137-D022-a4a1c0c0",
+          "text": "Příjem na ORIM D+4: Febrilie 39,4 °C, hypotenze 87/48, laktát 6,7, z drénů kalná sekrece, CRP 172. Septický šok, překlad na ORIM, relaparotomie.",
+          "char_start": 0,
+          "char_end": 144
+        }
+      ],
+      "target_finding_ids": [
+        "F2"
+      ]
+    },
+    {
+      "finding_id": "F5",
+      "kind": "deviation",
+      "content": "Od D+5 progrese MODS s DIC, stav kritický, přetrvávající do D+12.",
+      "why": "Progrese multiorgánového selhání s diseminovanou intravaskulární koagulací je závažná odchylka navazující na septický šok a dokumentuje zhoršování stavu.",
+      "day_offset": 5,
+      "evidence": [
+        {
+          "doc_id": "SYN-0137-D026-c400001f",
+          "text": "ORIM: progrese MODS - UPV, vysoké dávky noradrenalinu, CVVHDF, DIC. Stav kritický, rodina informována.",
+          "char_start": 351,
+          "char_end": 453
+        },
+        {
+          "doc_id": "SYN-0137-D033-525e9821",
+          "text": "ORIM: progrese MODS - UPV, vysoké dávky noradrenalinu, CVVHDF, DIC. Stav kritický, rodina informována.",
+          "char_start": 355,
+          "char_end": 457
+        }
+      ],
+      "target_finding_ids": [
+        "F4"
+      ]
+    },
+    {
+      "finding_id": "F6",
+      "kind": "intervention",
+      "content": "V rámci MODS dokumentována UPV, vysoké dávky noradrenalinu a CVVHDF.",
+      "why": "Jedná se o terapeutickou eskalaci orgánové podpory při MODS; navazuje na multiorgánové selhání a dokumentuje intenzitu pooperační péče.",
+      "day_offset": 5,
+      "evidence": [
+        {
+          "doc_id": "SYN-0137-D026-c400001f",
+          "text": "ORIM: progrese MODS - UPV, vysoké dávky noradrenalinu, CVVHDF, DIC. Stav kritický, rodina informována.",
+          "char_start": 351,
+          "char_end": 453
+        }
+      ],
+      "target_finding_ids": [
+        "F5"
+      ]
+    },
+    {
+      "finding_id": "F7",
+      "kind": "deviation",
+      "content": "D+13 exitus letalis; bezprostřední příčina smrti septický šok s MODS.",
+      "why": "Smrt je konečným důsledkem kaskády pankreatické píštěle, purulentní peritonitidy, septického šoku a MODS; uzavírá hodnocení závažnosti komplikace.",
+      "day_offset": 13,
+      "evidence": [
+        {
+          "doc_id": "SYN-0137-D034-6e02c30b",
+          "text": "Dne D+13 přes maximální intenzivní terapii exitus letalis.\nBezprostřední příčina smrti: septický šok s MODS.\nPitva: neindikována.",
+          "char_start": 717,
+          "char_end": 846
+        }
+      ],
+      "target_finding_ids": [
+        "F4",
+        "F5"
+      ]
+    },
+    {
+      "finding_id": "F8",
+      "kind": "context",
+      "content": "D+4 močová kultivace pozitivní na Escherichia coli 10^5 CFU/ml.",
+      "why": "Mikrobiologický nález potenciálně samostatného infekčního fokusu; dokumentace však neuvádí klinickou diagnózu UTI ani vztah k pankreatické píštěli, proto není zařazen do hlavní kaskády.",
+      "day_offset": 7,
+      "evidence": [
+        {
+          "doc_id": "SYN-0137-D029-408f1c23",
+          "text": "Kultivace: Escherichia coli 10^5 CFU/ml",
+          "char_start": 34,
+          "char_end": 73
+        }
+      ],
+      "target_finding_ids": []
+    }
+  ],
+  "events": [
+    {
+      "event_id": "E1",
+      "finding_ids": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6",
+        "F7"
+      ],
+      "assessment": {
+        "grade": "V",
+        "candidate_grades": [
+          "V"
+        ],
+        "why": "Kaskáda začíná pooperační insuficiencí pankreatické anastomózy s purulentní peritonitidou, vedla k relaparotomii v celkové anestezii (IIIb) a následně k septickému šoku s progresí MODS vyžadující UPV, vazopresory a CVVHDF (IVb). Dokumentován je však exitus letalis na D+13 s bezprostřední příčinou smrti septický šok s MODS, tedy úmrtí v souvislosti s pooperační komplikací. Podle Clavien–Dindo je proto výsledný stupeň V.",
+        "missing_information": [],
+        "decision": null
+      }
+    }
+  ],
+  "missing_information": [],
+  "why": "",
+  "structural_check": null,
+  "provenance": null,
+  "event_reviews": [],
+  "rag_precedents": [],
+  "signed_by": null,
+  "original_ai_draft_id": null,
+  "replaces_assessment_id": null,
+  "ungrounded_evidence": false
+}

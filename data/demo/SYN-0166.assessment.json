@@ -1,0 +1,193 @@
+{
+  "assessment_id": "SYN-0166-qa-v2-final",
+  "case_id": "SYN-0166",
+  "version": 2,
+  "status": "final",
+  "traffic_light": "Green",
+  "explanation_cs": "Lékař vybral stupeň II z kandidátní množiny.",
+  "grade": "II",
+  "candidate_set": [
+    "II"
+  ],
+  "cci": 20.9,
+  "findings": [
+    {
+      "finding_id": "F1",
+      "kind": "deviation",
+      "content": "D+4 hypokalémie 3,0 mmol/l a hypomagnezémie v pooperačním průběhu po pankreatoduodenektomii.",
+      "why": "Odchylka od očekávaného pooperačního průběhu (porucha vnitřního prostředí) vyžadující léčbu; podklad pro hodnocení závažnosti pooperační morbidity.",
+      "day_offset": 4,
+      "evidence": [
+        {
+          "doc_id": "SYN-0166-D020-72017198",
+          "text": "Laboratorně hypokalémie 3,0 mmol/l a hypomagnezémie, zahájena substituce KCl i.v. a Mg.",
+          "char_start": 374,
+          "char_end": 461
+        }
+      ],
+      "target_finding_ids": []
+    },
+    {
+      "finding_id": "F2",
+      "kind": "intervention",
+      "content": "D+4 zahájena intravenózní substituce KCl a hořčíku pro hypokalémii a hypomagnezémii.",
+      "why": "Terapeutická eskalace reagující na elektrolytovou odchylku; dokládá, že odchylka vyžadovala aktivní intervenci.",
+      "day_offset": 4,
+      "evidence": [
+        {
+          "doc_id": "SYN-0166-D020-72017198",
+          "text": "zahájena substituce KCl i.v. a Mg.",
+          "char_start": 427,
+          "char_end": 461
+        }
+      ],
+      "target_finding_ids": [
+        "F1"
+      ]
+    },
+    {
+      "finding_id": "F3",
+      "kind": "deviation",
+      "content": "Přetrvávající hypokalémie (K 3,2–3,3 mmol/l) ve dnech D+5 až D+7 s pokračující perorální substitucí.",
+      "why": "Dokládá prolongované trvání metabolické odchylky navazující na D+4, relevantní pro posouzení délky a tíže pooperační morbidity.",
+      "day_offset": 5,
+      "evidence": [
+        {
+          "doc_id": "SYN-0166-D021-e549ab97",
+          "text": "Ionty se upravují, K 3,2 mmol/l, pokračuje substituce p.o.",
+          "char_start": 394,
+          "char_end": 452
+        },
+        {
+          "doc_id": "SYN-0166-D022-1c4f01c8",
+          "text": "Ionty se upravují, K 3,2 mmol/l, pokračuje substituce p.o.",
+          "char_start": 390,
+          "char_end": 448
+        },
+        {
+          "doc_id": "SYN-0166-D023-337d8e27",
+          "text": "Ionty se upravují, K 3,3 mmol/l, pokračuje substituce p.o.",
+          "char_start": 376,
+          "char_end": 434
+        }
+      ],
+      "target_finding_ids": [
+        "F1"
+      ]
+    },
+    {
+      "finding_id": "F4",
+      "kind": "deviation",
+      "content": "D+5 febrilní stav s bolestmi břicha a citlivostí v okolí rány.",
+      "why": "Nově vzniklá pooperační odchylka (suspektní zánětlivá/infekční komplikace) od dosud afebrilního průběhu; nezávislá na elektrolytové poruše.",
+      "day_offset": 5,
+      "evidence": [
+        {
+          "doc_id": "SYN-0166-D021-e549ab97",
+          "text": "Subj. udává bolesti břicha. Obj.: febrilní, oběhově stabilní, dýchání bazálně oslabené, břicho měkké, citlivé v okolí rány, peristaltika přítomna, rána bez sekrece.",
+          "char_start": 162,
+          "char_end": 326
+        }
+      ],
+      "target_finding_ids": []
+    },
+    {
+      "finding_id": "F5",
+      "kind": "deviation",
+      "content": "D+6 přetrvávají bolesti břicha a febrilní stav.",
+      "why": "Protrahovaná febrilní odchylka navazující na D+5; podílí se na hodnocení tíže a trvání komplikace.",
+      "day_offset": 6,
+      "evidence": [
+        {
+          "doc_id": "SYN-0166-D022-1c4f01c8",
+          "text": "Subj. udává bolesti břicha. Obj.: febrilní, oběhově stabilní, dýchání bazálně oslabené, břicho měkké, citlivé v okolí rány, peristaltika přítomna, rána klidná.",
+          "char_start": 162,
+          "char_end": 321
+        }
+      ],
+      "target_finding_ids": [
+        "F4"
+      ]
+    },
+    {
+      "finding_id": "F6",
+      "kind": "deviation",
+      "content": "D+7 subfebrilie s bolestmi břicha, postupný ústup obtíží.",
+      "why": "Dokládá vývoj febrilní epizody a její odeznívání bez další dokumentované intervence; doplňuje časový průběh komplikace.",
+      "day_offset": 7,
+      "evidence": [
+        {
+          "doc_id": "SYN-0166-D023-337d8e27",
+          "text": "Subj. udává bolesti břicha. Obj.: subfebrilní, oběhově stabilní, dýchání čisté bilat., břicho měkké, klidné, peristaltika přítomna, rána hojí se.",
+          "char_start": 162,
+          "char_end": 307
+        }
+      ],
+      "target_finding_ids": [
+        "F4",
+        "F5"
+      ]
+    },
+    {
+      "finding_id": "F7",
+      "kind": "deviation",
+      "content": "D+10 vyšší glykemie vyžadující korekci inzulinem dle schématu.",
+      "why": "Nová metabolická odchylka po resekci pankreatu, samostatná komplikace nesouvisející s předchozími řadami; relevantní pro posouzení pooperační morbidity.",
+      "day_offset": 10,
+      "evidence": [
+        {
+          "doc_id": "SYN-0166-D026-8acf70af",
+          "text": "Glykemie vyšší, korekce inzulinem dle schématu.",
+          "char_start": 344,
+          "char_end": 391
+        }
+      ],
+      "target_finding_ids": []
+    },
+    {
+      "finding_id": "F8",
+      "kind": "intervention",
+      "content": "D+10 zahájena inzulinová terapie dle schématu pro vyšší glykemie.",
+      "why": "Terapeutická eskalace reagující na hyperglykemii; dokládá, že odchylka vyžadovala aktivní léčbu.",
+      "day_offset": 10,
+      "evidence": [
+        {
+          "doc_id": "SYN-0166-D026-8acf70af",
+          "text": "Glykemie vyšší, korekce inzulinem dle schématu.",
+          "char_start": 344,
+          "char_end": 391
+        }
+      ],
+      "target_finding_ids": [
+        "F7"
+      ]
+    }
+  ],
+  "events": [],
+  "missing_information": [],
+  "why": "",
+  "structural_check": null,
+  "provenance": {
+    "model_id": "deepseek-flash",
+    "decision_model_id": "",
+    "structured_output": "prompted",
+    "prompt_fingerprint": "5a10d0cf502e7e1c",
+    "endpoint": "https://api.deepseek.com",
+    "provider": "openai-compatible"
+  },
+  "event_reviews": [
+    {
+      "event_id": "E2",
+      "decision": "dismissed",
+      "grade": null,
+      "comment": "asd",
+      "practitioner": "Practitioner/demo",
+      "reviewed_at": "2026-11-29T09:45:19.182629Z"
+    }
+  ],
+  "rag_precedents": [],
+  "signed_by": "Practitioner/demo",
+  "original_ai_draft_id": "SYN-0166-qa-3c6a8f8d-preliminary",
+  "replaces_assessment_id": "SYN-0166-qa-3c6a8f8d-preliminary",
+  "ungrounded_evidence": false
+}

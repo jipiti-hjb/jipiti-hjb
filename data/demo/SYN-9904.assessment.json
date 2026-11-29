@@ -1,0 +1,494 @@
+{
+  "assessment_id": "SYN-9904-qa-b36cdaa9-preliminary",
+  "case_id": "SYN-9904",
+  "version": 1,
+  "status": "preliminary",
+  "traffic_light": "Yellow",
+  "explanation_cs": "Chybí: Není jednoznačně dokumentováno místo výkonu (lůžko vs. operační sál), což může souviset s anesteziologickým režimem.; Není uvedeno, zda revize rány a sekundární sutura proběhly v lokální anestezii/analgosedaci, nebo v celkové anestezii. Eventy: E1=IVb; E2=I; E3=II; E4=?. Celkový stupeň je maximum přes eventy. Vyberte jednu z kandidátních hodnot po doplnění chybějícího klinického rozlišovacího údaje. RAG kontext (IRIS): využity podobné lékařem ověřené případy (SYN-0397: I (0.96), SYN-0166: 0 (0.91), SYN-0166: I (0.91)). E1: Kaskáda dokumentuje insuficienci pankreatikojejunální anastomózy s purulentní peritonitidou, septický šok a následný MODS s dysfunkcí oběhu, plic a ledvin. Byly zahájeny noradrenalin, UPV a CVVHDF na ORIM, což odpovídá život ohrožující komplikaci s multiorgánovou dysfunkcí a péčí na JIP/ICU, tedy Clavien–Dindo IVb. Současně provedená relaparotomie by sama odpovídala IIIb, ale v rámci jedné kaskády rozhoduje nejzávažnější stav a orgánová podpora. Podobné lékařsky ověřené případy v podkladech se týkaly mírných odchylek bez orgánového selhání, proto pro stanovení stupně tohoto eventu nebyly rozhodující. E2: Pooperační nauzea a zvracení se stagnací v žaludku byly léčeny pouze antiemetiky (Degan, Torecan) a opětovným zavedením NGS; jde o odchylku od normálního průběhu bez chirurgického/endoskopického/radiologického výkonu a bez jiné farmakologické léčby než povolené pro stupeň I. Opřel jsem se o podobný lékařsky ověřený případ SYN-0397, ve kterém byla stejná situace klasifikována stupněm I. E3: Jde o nově vzniklou pooperační bronchopneumonii s radiologickým korelátem, elevací CRP a leukocytů, pro kterou byla zahájena antibiotická léčba (Augmentin i.v.). Antibiotika pro pneumonii nepatří mezi povolenou léčbu stupně I, proto odpovídá stupni II. Oxygenoterapie a dechová rehabilitace stupeň dále nezvyšují; není dokumentována JIP, orgánová dysfunkce ani invazivní výkon. Z podobných lékařsky ověřených případů vyplývá zdrženlivost hodnotit pouhou febrilii bez doložené infekce jako komplikaci; zde je však infekce explicitně doložena a léčena ATB, takže precedent spíše podporuje zařazení II než 0/I. E4: D+5 dehiscence břišní rány se serózní sekrecí byla řešena aktivním chirurgickým výkonem – revizí rány, evakuací seromu a sekundární suturou. To přesahuje pouhé otevření rány u lůžka (stupeň I) i farmakologickou léčbu (II). Proto přichází v úvahu IIIa, pokud byl výkon proveden bez celkové anestezie, nebo IIIb, pokud v celkové anestezii. Anesteziologický režim však není v podkladech dokumentován. Podobné lékařsky ověřené případy se týkají jiných komplikací (elektrolyty, nauzea/opožděné vyprazdňování žaludku) a nejsou pro tuto klasifikaci přímo vodítkem; nepoužil jsem je k uzavření stupně.",
+  "grade": null,
+  "candidate_set": [
+    "I",
+    "II",
+    "IIIa",
+    "IIIb",
+    "IVb"
+  ],
+  "cci": 51.5,
+  "findings": [
+    {
+      "finding_id": "F1",
+      "kind": "deviation",
+      "content": "D+2: od rana nauzea, 2x zvracení, břicho mírně meteoristické, při opětovném zavedení NGS odvedeno 250 ml stagnační sekrece.",
+      "why": "Pooperační nauzea a zvracení se stázou v NGS je odchylka od očekávaného hladkého pooperačního průběhu (porucha pasáže GIT) a je relevantní pro hodnocení pooperačních komplikací.",
+      "day_offset": 2,
+      "evidence": [
+        {
+          "doc_id": "SYN-9904-D002-97caf21f",
+          "text": "Subj.: od rana nauzea, 2x zvracela.",
+          "char_start": 14,
+          "char_end": 49
+        },
+        {
+          "doc_id": "SYN-9904-D002-97caf21f",
+          "text": "břicho měkké, mírně meteoristické, peristaltika přítomna. Pro opakované zvracení opětovně zavedena NGS, odvedeno 250 ml stagnační sekrece.",
+          "char_start": 85,
+          "char_end": 223
+        }
+      ],
+      "target_finding_ids": []
+    },
+    {
+      "finding_id": "F2",
+      "kind": "intervention",
+      "content": "D+2: pro opakované zvracení opětovně zavedena NGS a podána antiemetika (Degan, Torecan).",
+      "why": "Terapeutická eskalace (reintubace NGS, antiemetika) reagující na pooperační nauzeu a zvracení; dokumentuje tíži a léčbu této odchylky.",
+      "day_offset": 2,
+      "evidence": [
+        {
+          "doc_id": "SYN-9904-D002-97caf21f",
+          "text": "Podána antiemetika (Degan, Torecan).",
+          "char_start": 224,
+          "char_end": 260
+        }
+      ],
+      "target_finding_ids": [
+        "F1"
+      ]
+    },
+    {
+      "finding_id": "F3",
+      "kind": "deviation",
+      "content": "D+3: febrilie 38,9 °C, produktivní kašel, dušnost, vpravo bazálně oslabené dýchání s chrůpky, SpO2 89 % na vzduchu; RTG S+P infiltrace v pravém dolním poli, CRP 210 mg/l, leukocyty 16,8 x 10^9/l. Bronchopneumonie vpravo bazálně.",
+      "why": "Nově vzniklá respirační infekce s radiologickým korelátem a elevací zánětlivých parametrů je samostatná pooperační komplikace nezávislá na jiných odchylkách.",
+      "day_offset": 3,
+      "evidence": [
+        {
+          "doc_id": "SYN-9904-D003-28da40d8",
+          "text": "Subj.: febrilie 38,9 °C, produktivní kašel, dušnost.",
+          "char_start": 14,
+          "char_end": 66
+        },
+        {
+          "doc_id": "SYN-9904-D003-28da40d8",
+          "text": "Obj.: dýchání vpravo bazálně oslabené s chrůpky, SpO2 89 % na vzduchu. RTG S+P: infiltrace v pravém dolním poli. CRP 210 mg/l, leukocyty 16,8 x 10^9/l.",
+          "char_start": 67,
+          "char_end": 218
+        },
+        {
+          "doc_id": "SYN-9904-D003-28da40d8",
+          "text": "Závěr: bronchopneumonie vpravo bazálně.",
+          "char_start": 219,
+          "char_end": 258
+        }
+      ],
+      "target_finding_ids": []
+    },
+    {
+      "finding_id": "F4",
+      "kind": "intervention",
+      "content": "D+3: zahájena ATB Augmentin 1,2 g i.v. á 8 h, oxygenoterapie 2 l/min a dechová rehabilitace.",
+      "why": "Terapeutická eskalace pro bronchopneumonii; dokládá, že respirační komplikace vyžadovala aktivní léčbu.",
+      "day_offset": 3,
+      "evidence": [
+        {
+          "doc_id": "SYN-9904-D003-28da40d8",
+          "text": "Zahájena ATB Augmentin 1,2 g i.v. á 8 h, oxygenoterapie 2 l/min, dechová rehabilitace.",
+          "char_start": 259,
+          "char_end": 345
+        }
+      ],
+      "target_finding_ids": [
+        "F3"
+      ]
+    },
+    {
+      "finding_id": "F5",
+      "kind": "context",
+      "content": "D+4: nauzea a zvracení ustoupily, pacient afebrilní, kašel ustupuje.",
+      "why": "Dokumentuje odeznění gastrointestinální odchylky z D+2, což je relevantní pro posouzení trvání a tíže této komplikace.",
+      "day_offset": 4,
+      "evidence": [
+        {
+          "doc_id": "SYN-9904-D004-6d215e21",
+          "text": "Subj.: na ATB afebrilní, kašel ustupuje, nauzea neobtěžuje.",
+          "char_start": 14,
+          "char_end": 73
+        },
+        {
+          "doc_id": "SYN-9904-D004-6d215e21",
+          "text": "Závěr: bronchopneumonie se zlepšuje na ATB, nauzea a zvracení ustoupily.",
+          "char_start": 207,
+          "char_end": 279
+        }
+      ],
+      "target_finding_ids": [
+        "F1"
+      ]
+    },
+    {
+      "finding_id": "F6",
+      "kind": "context",
+      "content": "D+4: bronchopneumonie se zlepšuje na ATB, pacient afebrilní, SpO2 93 % na 2 l O2, CRP 150 mg/l.",
+      "why": "Dokládá regresi respirační komplikace při antibiotické léčbě, relevantní pro hodnocení jejího trvání a následků.",
+      "day_offset": 4,
+      "evidence": [
+        {
+          "doc_id": "SYN-9904-D004-6d215e21",
+          "text": "Obj.: dýchání vpravo bazálně oslabené, SpO2 93 % na 2 l O2, břicho měkké, klidné, rána klidná, drény bez známek úniku. CRP 150 mg/l.",
+          "char_start": 74,
+          "char_end": 206
+        }
+      ],
+      "target_finding_ids": [
+        "F3"
+      ]
+    },
+    {
+      "finding_id": "F7",
+      "kind": "deviation",
+      "content": "D+5: bolest a sekrece z rány, rozestup kožních okrajů břišní rány se serózní sekrecí, okolí klidné; bez známek nitrobřišní komplikace.",
+      "why": "Dehiscence operační rány je samostatná pooperační komplikace lokálního charakteru, nezávislá na respiračních ani nitrobřišních událostech.",
+      "day_offset": 5,
+      "evidence": [
+        {
+          "doc_id": "SYN-9904-D005-5a05ebd2",
+          "text": "Subj.: bolest v ráně, sekrece z rány.",
+          "char_start": 14,
+          "char_end": 51
+        },
+        {
+          "doc_id": "SYN-9904-D005-5a05ebd2",
+          "text": "Rána břišní: rozestup kožních okrajů, serózní sekrece, okolí klidné.",
+          "char_start": 125,
+          "char_end": 193
+        },
+        {
+          "doc_id": "SYN-9904-D005-5a05ebd2",
+          "text": "Závěr: dehiscence rány.",
+          "char_start": 194,
+          "char_end": 217
+        }
+      ],
+      "target_finding_ids": []
+    },
+    {
+      "finding_id": "F8",
+      "kind": "intervention",
+      "content": "D+5: provedena revize rány, evakuace seromu a sekundární sutura.",
+      "why": "Chirurgická intervence pro dehiscenci rány; dokumentuje terapeutickou eskalaci lokální komplikace.",
+      "day_offset": 5,
+      "evidence": [
+        {
+          "doc_id": "SYN-9904-D005-5a05ebd2",
+          "text": "Provedena revize rány, evakuace seromu a sekundární sutura. Bez známek nitrobřišní komplikace.",
+          "char_start": 218,
+          "char_end": 312
+        }
+      ],
+      "target_finding_ids": [
+        "F7"
+      ]
+    },
+    {
+      "finding_id": "F9",
+      "kind": "deviation",
+      "content": "D+6: febrilie 39,5 °C, z drénu kalná sekrece s amylázou 58 µkat/l, CRP 260 mg/l, PCT 28 ng/ml — suspektní insuficience pankreatikojejunální anastomózy s píštělí.",
+      "why": "Kalná drenážní sekrece s vysokou amylázou a vzestup zánětlivých markerů svědčí pro insuficienci pankreatikojejunální anastomózy; jde o počátek kaskády nitrobřišní sepse.",
+      "day_offset": 6,
+      "evidence": [
+        {
+          "doc_id": "SYN-9904-D006-919bd75f",
+          "text": "z drénu kalná sekrece s amylázou 58 µkat/l. CRP 260 mg/l, PCT 28 ng/ml.",
+          "char_start": 81,
+          "char_end": 152
+        }
+      ],
+      "target_finding_ids": []
+    },
+    {
+      "finding_id": "F10",
+      "kind": "deviation",
+      "content": "D+6: septický šok — tachykardie 135/min, hypotenze 80/50 mmHg, febrilie 39,5 °C, anurie.",
+      "why": "Septický šok je závažná odchylka navazující na insuficienci anastomózy a určuje tíži celé komplikace.",
+      "day_offset": 6,
+      "evidence": [
+        {
+          "doc_id": "SYN-9904-D006-919bd75f",
+          "text": "Febrilie 39,5 °C, tachykardie 135/min, hypotenze 80/50 mmHg",
+          "char_start": 20,
+          "char_end": 79
+        },
+        {
+          "doc_id": "SYN-9904-D006-919bd75f",
+          "text": "Septický šok, zahájena noradrenalin, UPV a CVVHDF pro anurii.",
+          "char_start": 153,
+          "char_end": 214
+        }
+      ],
+      "target_finding_ids": [
+        "F9"
+      ]
+    },
+    {
+      "finding_id": "F11",
+      "kind": "intervention",
+      "content": "D+6: zahájena noradrenalinová podpora, UPV a CVVHDF pro anurii, pacient překladán na ORIM.",
+      "why": "Orgánová podpora a eskalace na jednotku intenzivní péče dokumentují závažnost septického šoku.",
+      "day_offset": 6,
+      "evidence": [
+        {
+          "doc_id": "SYN-9904-D006-919bd75f",
+          "text": "Septický šok, zahájena noradrenalin, UPV a CVVHDF pro anurii. Překlad na ORIM.",
+          "char_start": 153,
+          "char_end": 231
+        }
+      ],
+      "target_finding_ids": [
+        "F10"
+      ]
+    },
+    {
+      "finding_id": "F12",
+      "kind": "context",
+      "content": "D+6: CT břicha — kolekce tekutiny v okolí pankreatikojejunální anastomózy s bublinami plynu, volná tekutina v dutině břišní, zesílené peritoneum; suspektní insuficience pankreatikojejunální anastomózy s peripankreatickou kolekcí.",
+      "why": "Zobrazovací nález potvrzuje zdroj nitrobřišní infekce a uzavírá kauzální řetězec od insuficience anastomózy k peritonitidě.",
+      "day_offset": 6,
+      "evidence": [
+        {
+          "doc_id": "SYN-9904-D007-f38a5a78",
+          "text": "Kolekce tekutiny v okolí pankreatikojejunální anastomózy s bublinami plynu, volná tekutina v dutině břišní, zesílené peritoneum. Závěr: suspektní insuficience pankreatikojejunální anastomózy s peripankreatickou kolekcí.",
+          "char_start": 31,
+          "char_end": 250
+        }
+      ],
+      "target_finding_ids": [
+        "F9"
+      ]
+    },
+    {
+      "finding_id": "F13",
+      "kind": "intervention",
+      "content": "D+6: relaparotomie pro rozpad pankreatikojejunální anastomózy s difuzní purulentní peritonitidou — nekrektomie, laváž, nová pankreatikojejunální anastomóza a mnohočetná drenáž.",
+      "why": "Chirurgická revize nejzávažnější nitrobřišní komplikace; potvrzuje insuficienci anastomózy a rozsah peritonitidy.",
+      "day_offset": 6,
+      "evidence": [
+        {
+          "doc_id": "SYN-9904-D008-49d86c6d",
+          "text": "Nález: rozpad pankreatikojejunální anastomózy, nekróza okolí, difuzní purulentní peritonitida. Provedena relaparotomie, nekrektomie, laváž, nová pankreatikojejunální anastomóza a mnohočetná drenáž.",
+          "char_start": 159,
+          "char_end": 356
+        }
+      ],
+      "target_finding_ids": [
+        "F12",
+        "F10"
+      ]
+    },
+    {
+      "finding_id": "F14",
+      "kind": "deviation",
+      "content": "D+7: na ORIM syndrom multiorgánového selhání (MODS) — oběh, plíce, ledviny, pokračuje UPV, noradrenalin 0,5 µg/kg/min a CVVHDF pro anurii.",
+      "why": "MODS je maximální orgánová dysfunkce v rámci septické kaskády a klíčový ukazatel tíže pooperační komplikace.",
+      "day_offset": 7,
+      "evidence": [
+        {
+          "doc_id": "SYN-9904-D009-9bc33c19",
+          "text": "ORIM: na UPV, noradrenalin 0,5 µg/kg/min, CVVHDF pro anurii, MODS (oběh, plíce, ledviny).",
+          "char_start": 14,
+          "char_end": 103
+        }
+      ],
+      "target_finding_ids": [
+        "F10"
+      ]
+    },
+    {
+      "finding_id": "F15",
+      "kind": "context",
+      "content": "D+12: postupně snižována noradrenalin, weaning od UPV, CVVHDF ukončena, diuréza obnovena, překlad na chirurgickou JIP.",
+      "why": "Dokládá regresi orgánového selhání a průběh hojení septické komplikace, relevantní pro celkové hodnocení.",
+      "day_offset": 12,
+      "evidence": [
+        {
+          "doc_id": "SYN-9904-D010-dc0ff1b7",
+          "text": "ORIM: postupně snižována noradrenalin, weaning od UPV, CVVHDF ukončena, diuréza obnovena. Překlad na chirurgickou JIP.",
+          "char_start": 15,
+          "char_end": 133
+        }
+      ],
+      "target_finding_ids": [
+        "F14"
+      ]
+    },
+    {
+      "finding_id": "F16",
+      "kind": "context",
+      "content": "D+16: pacient afebrilní, oběhově stabilní, jí, chodí, rána zhojena, drény odstraněny, CRP 18 mg/l.",
+      "why": "Dokumentuje úzdravu po prodělané septické kaskádě a uzavírá hodnocení jejího výsledku.",
+      "day_offset": 16,
+      "evidence": [
+        {
+          "doc_id": "SYN-9904-D011-a2b6cfc8",
+          "text": "Subj.: cítí se dobře, jí, chodí.",
+          "char_start": 15,
+          "char_end": 47
+        },
+        {
+          "doc_id": "SYN-9904-D011-a2b6cfc8",
+          "text": "Obj.: afebrilní, oběhově stabilní, dýchání čisté, břicho měkké, rána zhojena, drény odstraněny. CRP 18 mg/l.",
+          "char_start": 48,
+          "char_end": 156
+        }
+      ],
+      "target_finding_ids": [
+        "F14"
+      ]
+    }
+  ],
+  "events": [
+    {
+      "event_id": "E1",
+      "finding_ids": [
+        "F10",
+        "F11",
+        "F13",
+        "F14",
+        "F9"
+      ],
+      "assessment": {
+        "grade": "IVb",
+        "candidate_grades": [
+          "IVb"
+        ],
+        "why": "Kaskáda dokumentuje insuficienci pankreatikojejunální anastomózy s purulentní peritonitidou, septický šok a následný MODS s dysfunkcí oběhu, plic a ledvin. Byly zahájeny noradrenalin, UPV a CVVHDF na ORIM, což odpovídá život ohrožující komplikaci s multiorgánovou dysfunkcí a péčí na JIP/ICU, tedy Clavien–Dindo IVb. Současně provedená relaparotomie by sama odpovídala IIIb, ale v rámci jedné kaskády rozhoduje nejzávažnější stav a orgánová podpora. Podobné lékařsky ověřené případy v podkladech se týkaly mírných odchylek bez orgánového selhání, proto pro stanovení stupně tohoto eventu nebyly rozhodující.",
+        "missing_information": [],
+        "decision": null
+      }
+    },
+    {
+      "event_id": "E2",
+      "finding_ids": [
+        "F1",
+        "F2"
+      ],
+      "assessment": {
+        "grade": "I",
+        "candidate_grades": [
+          "I"
+        ],
+        "why": "Pooperační nauzea a zvracení se stagnací v žaludku byly léčeny pouze antiemetiky (Degan, Torecan) a opětovným zavedením NGS; jde o odchylku od normálního průběhu bez chirurgického/endoskopického/radiologického výkonu a bez jiné farmakologické léčby než povolené pro stupeň I. Opřel jsem se o podobný lékařsky ověřený případ SYN-0397, ve kterém byla stejná situace klasifikována stupněm I.",
+        "missing_information": [],
+        "decision": null
+      }
+    },
+    {
+      "event_id": "E3",
+      "finding_ids": [
+        "F3",
+        "F4"
+      ],
+      "assessment": {
+        "grade": "II",
+        "candidate_grades": [
+          "II"
+        ],
+        "why": "Jde o nově vzniklou pooperační bronchopneumonii s radiologickým korelátem, elevací CRP a leukocytů, pro kterou byla zahájena antibiotická léčba (Augmentin i.v.). Antibiotika pro pneumonii nepatří mezi povolenou léčbu stupně I, proto odpovídá stupni II. Oxygenoterapie a dechová rehabilitace stupeň dále nezvyšují; není dokumentována JIP, orgánová dysfunkce ani invazivní výkon. Z podobných lékařsky ověřených případů vyplývá zdrženlivost hodnotit pouhou febrilii bez doložené infekce jako komplikaci; zde je však infekce explicitně doložena a léčena ATB, takže precedent spíše podporuje zařazení II než 0/I.",
+        "missing_information": [],
+        "decision": null
+      }
+    },
+    {
+      "event_id": "E4",
+      "finding_ids": [
+        "F7",
+        "F8"
+      ],
+      "assessment": {
+        "grade": null,
+        "candidate_grades": [
+          "IIIa",
+          "IIIb"
+        ],
+        "why": "D+5 dehiscence břišní rány se serózní sekrecí byla řešena aktivním chirurgickým výkonem – revizí rány, evakuací seromu a sekundární suturou. To přesahuje pouhé otevření rány u lůžka (stupeň I) i farmakologickou léčbu (II). Proto přichází v úvahu IIIa, pokud byl výkon proveden bez celkové anestezie, nebo IIIb, pokud v celkové anestezii. Anesteziologický režim však není v podkladech dokumentován. Podobné lékařsky ověřené případy se týkají jiných komplikací (elektrolyty, nauzea/opožděné vyprazdňování žaludku) a nejsou pro tuto klasifikaci přímo vodítkem; nepoužil jsem je k uzavření stupně.",
+        "missing_information": [
+          "Není uvedeno, zda revize rány a sekundární sutura proběhly v lokální anestezii/analgosedaci, nebo v celkové anestezii.",
+          "Není jednoznačně dokumentováno místo výkonu (lůžko vs. operační sál), což může souviset s anesteziologickým režimem."
+        ],
+        "decision": null
+      }
+    }
+  ],
+  "missing_information": [
+    "Není jednoznačně dokumentováno místo výkonu (lůžko vs. operační sál), což může souviset s anesteziologickým režimem.",
+    "Není uvedeno, zda revize rány a sekundární sutura proběhly v lokální anestezii/analgosedaci, nebo v celkové anestezii."
+  ],
+  "why": "",
+  "structural_check": {
+    "grade": "IVb",
+    "rule": "multi-organ support or MODS wording",
+    "evidence": [
+      {
+        "doc_id": "SYN-9904-D006-919bd75f",
+        "quote": "septicky sok, zahajena noradrenalin, upv a cvvhdf pro anurii",
+        "rule": "multi-organ support or MODS wording",
+        "grade": "IVb"
+      },
+      {
+        "doc_id": "SYN-9904-D006-919bd75f",
+        "quote": "septicky sok, zahajena noradrenalin, upv a cvvhdf pro anurii",
+        "rule": "multi-organ support or MODS wording",
+        "grade": "IVb"
+      }
+    ],
+    "agrees_with_model": true,
+    "note_cs": ""
+  },
+  "provenance": {
+    "model_id": "deepseek-flash",
+    "decision_model_id": "",
+    "structured_output": "prompted",
+    "prompt_fingerprint": "5a10d0cf502e7e1c",
+    "endpoint": "https://api.deepseek.com",
+    "provider": "openai-compatible"
+  },
+  "event_reviews": [],
+  "rag_precedents": [
+    {
+      "precedent_id": "SYN-0397:E1",
+      "case_id": "SYN-0397",
+      "event_id": "E1",
+      "similarity": 0.9555928057381289,
+      "decision": "case_select",
+      "ai_grade": "I",
+      "clinician_grade": "I",
+      "comment": "Lékař vybral stupeň II z kandidátní množiny.",
+      "event_summary": "[deviation D+5] D+5: od noci nauzea, pacient 2x zvracel, při opětovném zavedení NGS odvedeno 600 ml stagnační sekrece – obraz poruchy pasáže/opožděného vyprazdňování žaludku v pooperačním průběhu po pankreatoduodenektomii. — Nauzea a zvracení se stagnací v žaludku jsou odchylkou od očekávaného hladkého pooperačního průběhu a jsou relevantní pro posouzení pooperační morbidity (opožděné vyprazdňování žaludku) i pro určení délky a tíže komplikace.\n[intervention D+5] D+5: terapeutická eskalace pro nauzeu a zvracení – opětovné zavedení nasogastrické sondy a podání antiemetik (Degan, Torecan). — Provedená intervence dokumentuje reakci na odchylku a její rozsah; je důležitá pro klasifikaci tíže komplikace (nutnost terapeutického zásahu, nikoli pouze observace).\n[context D+9] D+9: NGS extrahována, pacient toleruje čaj a tekutou stravu – ústup obtíží a obnovení pasáže. — Dokumentuje odeznění předchozí odchylky a její trvání, což je podstatné pro časové vymezení komplikace při následném klasifikačním hodnocení."
+    },
+    {
+      "precedent_id": "SYN-0166:E2",
+      "case_id": "SYN-0166",
+      "event_id": "E2",
+      "similarity": 0.91231384723851,
+      "decision": "dismissed",
+      "ai_grade": null,
+      "clinician_grade": "0",
+      "comment": "asd",
+      "event_summary": "[deviation D+5] D+5 febrilní stav s bolestmi břicha a citlivostí v okolí rány. — Nově vzniklá pooperační odchylka (suspektní zánětlivá/infekční komplikace) od dosud afebrilního průběhu; nezávislá na elektrolytové poruše.\n[deviation D+6] D+6 přetrvávají bolesti břicha a febrilní stav. — Protrahovaná febrilní odchylka navazující na D+5; podílí se na hodnocení tíže a trvání komplikace.\n[deviation D+7] D+7 subfebrilie s bolestmi břicha, postupný ústup obtíží. — Dokládá vývoj febrilní epizody a její odeznívání bez další dokumentované intervence; doplňuje časový průběh komplikace."
+    },
+    {
+      "precedent_id": "SYN-0166:E1",
+      "case_id": "SYN-0166",
+      "event_id": "E1",
+      "similarity": 0.9062348061115311,
+      "decision": "case_select",
+      "ai_grade": "I",
+      "clinician_grade": "I",
+      "comment": "Lékař vybral stupeň II z kandidátní množiny.",
+      "event_summary": "[deviation D+4] D+4 hypokalémie 3,0 mmol/l a hypomagnezémie v pooperačním průběhu po pankreatoduodenektomii. — Odchylka od očekávaného pooperačního průběhu (porucha vnitřního prostředí) vyžadující léčbu; podklad pro hodnocení závažnosti pooperační morbidity.\n[intervention D+4] D+4 zahájena intravenózní substituce KCl a hořčíku pro hypokalémii a hypomagnezémii. — Terapeutická eskalace reagující na elektrolytovou odchylku; dokládá, že odchylka vyžadovala aktivní intervenci.\n[deviation D+5] Přetrvávající hypokalémie (K 3,2–3,3 mmol/l) ve dnech D+5 až D+7 s pokračující perorální substitucí. — Dokládá prolongované trvání metabolické odchylky navazující na D+4, relevantní pro posouzení délky a tíže pooperační morbidity."
+    }
+  ],
+  "signed_by": null,
+  "original_ai_draft_id": null,
+  "replaces_assessment_id": null,
+  "ungrounded_evidence": false
+}

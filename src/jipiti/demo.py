@@ -25,6 +25,7 @@ from .models import (
     Finding,
     FindingKind,
     ModelProvenance,
+    QualityAssessment,
 )
 from .service import AssessmentService
 from .store import AssessmentRepository
@@ -109,6 +110,42 @@ class DemoDecisionModel:
         )
 
 
+def _demo_xml(case_id: str) -> Path:
+    for base in ("data/cases", "data/samples"):
+        for name in (f"{case_id}.xml", f"{case_id}_documents_content.xml"):
+            path = Path(base) / name
+            if path.is_file():
+                return path
+    raise RuntimeError(f"Demo XML not found for {case_id}")
+
+
+def seed_cached_demos(
+    repository: AssessmentRepository,
+    directory: str | Path | None = None,
+) -> int:
+    """Seed captured Quality Assessments without calling a model."""
+    root = Path(directory or os.getenv("JIPITI_DEMO_ASSESSMENTS", "data/demo"))
+    if not root.is_dir():
+        return 0
+    existing = {item.case_id for item in repository.list_assessments()}
+    seeded = 0
+    for path in sorted(root.glob("*.assessment.json")):
+        assessment = QualityAssessment.model_validate_json(path.read_text(encoding="utf-8"))
+        if assessment.case_id in existing or assessment.case_id == DEMO_CASE_ID:
+            continue
+        parsed = parse_case_xml(_demo_xml(assessment.case_id), case_id=assessment.case_id)
+        draft_path = root / f"{assessment.case_id}.draft.json"
+        if draft_path.is_file():
+            draft = QualityAssessment.model_validate_json(draft_path.read_text(encoding="utf-8"))
+            repository.create_assessment(parsed, draft)
+            repository.save_revision(assessment)
+        else:
+            repository.create_assessment(parsed, assessment)
+        existing.add(assessment.case_id)
+        seeded += 1
+    return seeded
+
+
 def seed_demo(
     repository: AssessmentRepository,
     service: AssessmentService,
@@ -116,15 +153,24 @@ def seed_demo(
     xml_path: str | Path | None = None,
 ) -> bool:
     """Seed the in-memory demo once. Returns False when data already exists."""
-    if repository.list_assessments():
-        return False
-    path = Path(xml_path or os.getenv("JIPITI_DEMO_XML", DEMO_XML))
-    if not path.is_file():
-        raise RuntimeError(f"Demo XML not found: {path}")
-    parsed = parse_case_xml(path, case_id=DEMO_CASE_ID)
-    assessment = service.assess(parsed)
-    repository.create_assessment(parsed, assessment)
-    return True
+    seeded = False
+    if not repository.list_assessments():
+        path = Path(xml_path or os.getenv("JIPITI_DEMO_XML", DEMO_XML))
+        if not path.is_file():
+            raise RuntimeError(f"Demo XML not found: {path}")
+        parsed = parse_case_xml(path, case_id=DEMO_CASE_ID)
+        assessment = service.assess(parsed)
+        repository.create_assessment(parsed, assessment)
+        seeded = True
+    if os.getenv("JIPITI_DEMO_CACHED", "").strip().lower() in {"1", "true", "yes"}:
+        seeded = seed_cached_demos(repository) > 0 or seeded
+    return seeded
 
 
-__all__ = ["DEMO_CASE_ID", "DEMO_XML", "DemoDecisionModel", "seed_demo"]
+__all__ = [
+    "DEMO_CASE_ID",
+    "DEMO_XML",
+    "DemoDecisionModel",
+    "seed_cached_demos",
+    "seed_demo",
+]

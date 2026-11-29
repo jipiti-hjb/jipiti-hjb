@@ -1,0 +1,297 @@
+{
+  "assessment_id": "SYN-0370-qa-62d80d97-preliminary",
+  "case_id": "SYN-0370",
+  "version": 1,
+  "status": "preliminary",
+  "traffic_light": "Red",
+  "explanation_cs": "Strukturální kontrola podporuje pouze I (minimal management); model uvádí II. Eventy: E1=II; E2=II; E3=II. Celkový stupeň je maximum přes eventy. Kalibrovaný model není nastaven; automatické potvrzení je bezpečně zakázáno. Vyžadována klinická kontrola. E1: Kaskáda popisuje nově vzniklou pooperační bronchopneumonii léčenou i.v. antibiotiky (amoxicilin/klavulanát), inhalacemi a dechovou rehabilitací. Antibiotická léčba pneumonie představuje farmakologickou léčbu jinými léky, než jsou povolené pro stupeň I, a odpovídá tedy stupni II. Přetrvávající febrilie a oxygenterapie 2 l/min nejsou doloženou orgánovou dysfunkcí vyžadující JIP/ICU ani ventilační podporu. Pozitivní kultivace sekretu z drénu je pouze kontext bez dokumentované další intervence a sama stupeň nezvyšuje. E2: Pooperační paralytický ileus byl léčen konzervativně:ponechaná nazogastrická sonda, mobilizace a prokinetika. Prokinetika jsou farmakologická léčba jiná než povolená pro stupeň I, proto odpovídá Clavien–Dindo II. Nejsou doloženy chirurgické/endoskopické/radiologické výkony, celková anestezie, orgánová dysfunkce ani JIP péče; stav se do D+8 upravil. Pozitivní kultivace z drénu je pouze kontext bez dokumentované cílené léčby a sama stupeň nezvyšuje. E3: Jediná dokumentovaná terapeutická eskalace je doplňková parenterální výživa (SmofKabiven) pro protrahovaný pooperační ileus s omezeným enterálním příjmem. Parenterální výživa/nutriční podpora mimo léčbu povolenou pro stupeň I odpovídá stupni II. Pozitivní kultivace sekretu z drénu je pouze kontext; není dokumentováno klinické štěpení anastomózy ani invazivnější výkon a samotný mikrobiologický nález bez odpovídající léčby stupeň nezvyšuje.",
+  "grade": "II",
+  "candidate_set": [
+    "II"
+  ],
+  "cci": 36.2,
+  "findings": [
+    {
+      "finding_id": "F1",
+      "kind": "deviation",
+      "content": "D+4 rozvoj pravostranné bazální bronchopneumonie: teplota 38,6 °C, produktivní kašel, vpravo bazálně krepitus, SpO2 86 %, RTG potvrzuje bronchopneumonii vpravo bazálně.",
+      "why": "Nově vzniklá pooperační respirační infekce je odchylkou od očekávaného pooperačního průběhu a zakládá samostatnou řadu komplikací, na kterou navazují terapeutické intervence.",
+      "day_offset": 4,
+      "evidence": [
+        {
+          "doc_id": "SYN-0370-D024-efed17fb",
+          "text": "Teplota 38,6 °C, produktivní kašel, auskultačně vpravo bazálně krepitus, SpO2 86 %. Na RTG bronchopneumonie vpravo.",
+          "char_start": 384,
+          "char_end": 499
+        },
+        {
+          "doc_id": "SYN-0370-D027-2a7a5687",
+          "text": "Závěr: obraz bronchopneumonie vpravo bazálně.",
+          "char_start": 124,
+          "char_end": 169
+        }
+      ],
+      "target_finding_ids": []
+    },
+    {
+      "finding_id": "F2",
+      "kind": "intervention",
+      "content": "D+4 zahájena i.v. antibiotická terapie amoxicilin/klavulanát, inhalace a dechová rehabilitace pro bronchopneumonii.",
+      "why": "Terapeutická eskalace reagující na nově vzniklou pneumonii; určuje rozsah léčby komplikace.",
+      "day_offset": 4,
+      "evidence": [
+        {
+          "doc_id": "SYN-0370-D024-efed17fb",
+          "text": "Zahájena ATB amoxicilin/klavulanát i.v., inhalace, dechová RHB.",
+          "char_start": 500,
+          "char_end": 563
+        }
+      ],
+      "target_finding_ids": [
+        "F1"
+      ]
+    },
+    {
+      "finding_id": "F3",
+      "kind": "deviation",
+      "content": "Přetrvávající zánětlivá aktivita a febrilie při pneumonii v průběhu D+6 až D+10 (CRP 245–287, SpO2 88–89 % na 2 l O2).",
+      "why": "Dokládá protrahovaný průběh respirační komplikace přes nasazenou antibiotickou léčbu, což je relevantní pro hodnocení závažnosti a trvání komplikace.",
+      "day_offset": 6,
+      "evidence": [
+        {
+          "doc_id": "SYN-0370-D029-5c41c87d",
+          "text": "Obj.: febrilní, oběhově stabilní, dýchání bazálně oslabené, břicho mírně meteoristické, peristaltika přítomna, rána hojí se.",
+          "char_start": 193,
+          "char_end": 317
+        },
+        {
+          "doc_id": "SYN-0370-D029-5c41c87d",
+          "text": "Na ATB afebrilní, kašel ustupuje, CRP 245, dechová RHB, SpO2 88 % na 2 l O2.",
+          "char_start": 385,
+          "char_end": 461
+        },
+        {
+          "doc_id": "SYN-0370-D036-e6f81184",
+          "text": "Na ATB afebrilní, kašel ustupuje, CRP 287, dechová RHB, SpO2 89 % na 2 l O2.",
+          "char_start": 385,
+          "char_end": 461
+        }
+      ],
+      "target_finding_ids": [
+        "F1",
+        "F2"
+      ]
+    },
+    {
+      "finding_id": "F4",
+      "kind": "intervention",
+      "content": "D+11 klinické zlepšení pneumonie, antibiotika převedena na perorální podávání, pacientka bez kyslíku.",
+      "why": "Deeskalace terapie dokumentuje ústup respirační komplikace a uzavírá její časový průběh.",
+      "day_offset": 11,
+      "evidence": [
+        {
+          "doc_id": "SYN-0370-D037-35c00734",
+          "text": "Klinicky zlepšení, ATB převedena na p.o., bez kyslíku.",
+          "char_start": 357,
+          "char_end": 411
+        }
+      ],
+      "target_finding_ids": [
+        "F2",
+        "F3"
+      ]
+    },
+    {
+      "finding_id": "F5",
+      "kind": "deviation",
+      "content": "D+4 paralytický ileus: břicho meteoristické, peristaltika neslyšná, plyny neodchází.",
+      "why": "Pooperační porucha střevní pasáže je odchylkou od očekávaného průběhu a tvoří samostatnou řadu komplikací nezávislou na respirační infekci.",
+      "day_offset": 4,
+      "evidence": [
+        {
+          "doc_id": "SYN-0370-D024-efed17fb",
+          "text": "Břicho meteoristické, peristaltika neslyšná, plyny neodchází.",
+          "char_start": 564,
+          "char_end": 625
+        }
+      ],
+      "target_finding_ids": []
+    },
+    {
+      "finding_id": "F6",
+      "kind": "intervention",
+      "content": "Pro ileus ponechána nasogastrická sonda, nasazena prokinetika a mobilizace.",
+      "why": "Konzervativní terapeutická intervence cílená na pooperační ileus; určuje způsob řešení komplikace.",
+      "day_offset": 4,
+      "evidence": [
+        {
+          "doc_id": "SYN-0370-D024-efed17fb",
+          "text": "Ponechána NGS, prokinetika, mobilizace.",
+          "char_start": 626,
+          "char_end": 665
+        }
+      ],
+      "target_finding_ids": [
+        "F5"
+      ]
+    },
+    {
+      "finding_id": "F7",
+      "kind": "deviation",
+      "content": "Prolongovaný paralytický ileus s obleněnou peristaltikou a retencí v NGS (300 ml D+5, 450 ml D+7).",
+      "why": "Protrahovaný průběh střevní parézy přes konzervativní léčbu zvyšuje závažnost komplikace a prodlužuje hojení.",
+      "day_offset": 5,
+      "evidence": [
+        {
+          "doc_id": "SYN-0370-D028-d4b733e7",
+          "text": "Peristaltika obleněná, z NGS 300 ml, pokračují prokinetika a vertikalizace.",
+          "char_start": 474,
+          "char_end": 549
+        },
+        {
+          "doc_id": "SYN-0370-D030-40b06ae2",
+          "text": "Peristaltika obleněná, z NGS 450 ml, pokračují prokinetika a vertikalizace.",
+          "char_start": 456,
+          "char_end": 531
+        }
+      ],
+      "target_finding_ids": [
+        "F5",
+        "F6"
+      ]
+    },
+    {
+      "finding_id": "F8",
+      "kind": "context",
+      "content": "D+8 úprava ileu: peristaltika obnovena, odchod plynů i stolice, zahájena postupná perorální zátěž.",
+      "why": "Dokumentuje ukončení střevní parézy a uzavírá řadu gastrointestinální komplikace.",
+      "day_offset": 8,
+      "evidence": [
+        {
+          "doc_id": "SYN-0370-D033-8c8a8009",
+          "text": "Peristaltika obnovena, odchod plynů i stolice, postupná perorální zátěž.",
+          "char_start": 471,
+          "char_end": 543
+        }
+      ],
+      "target_finding_ids": [
+        "F7"
+      ]
+    },
+    {
+      "finding_id": "F9",
+      "kind": "intervention",
+      "content": "D+12 doplňková parenterální výživa (SmofKabiven) do plného zatížení enterální výživou.",
+      "why": "Nutriční intervence navazující na protrahovaný pooperační ileus a omezený enterální příjem.",
+      "day_offset": 12,
+      "evidence": [
+        {
+          "doc_id": "SYN-0370-D038-e51f5e04",
+          "text": "Doplňková PN (SmofKabiven) do plného zatížení enterální výživou.",
+          "char_start": 424,
+          "char_end": 488
+        }
+      ],
+      "target_finding_ids": [
+        "F8"
+      ]
+    },
+    {
+      "finding_id": "F10",
+      "kind": "context",
+      "content": "Kultivace sekretu z drénu (odběr D+4) pozitivní na Enterococcus faecalis a Klebsiella pneumoniae.",
+      "why": "Mikrobiologický nález z drénu je klinicky relevantní kontext při hodnocení možného infekčního zdroje v dutině břišní, byť dokumenty nepopisují klinické známky štěpení anastomózy.",
+      "day_offset": 7,
+      "evidence": [
+        {
+          "doc_id": "SYN-0370-D032-6c81ac52",
+          "text": "Materiál: sekret z drénu",
+          "char_start": 20,
+          "char_end": 44
+        },
+        {
+          "doc_id": "SYN-0370-D032-6c81ac52",
+          "text": "# Enterococcus faecalis",
+          "char_start": 66,
+          "char_end": 89
+        },
+        {
+          "doc_id": "SYN-0370-D032-6c81ac52",
+          "text": "# Klebsiella pneumoniae",
+          "char_start": 92,
+          "char_end": 115
+        }
+      ],
+      "target_finding_ids": []
+    }
+  ],
+  "events": [
+    {
+      "event_id": "E1",
+      "finding_ids": [
+        "F1",
+        "F2",
+        "F3",
+        "F4"
+      ],
+      "assessment": {
+        "grade": "II",
+        "candidate_grades": [
+          "II"
+        ],
+        "why": "Kaskáda popisuje nově vzniklou pooperační bronchopneumonii léčenou i.v. antibiotiky (amoxicilin/klavulanát), inhalacemi a dechovou rehabilitací. Antibiotická léčba pneumonie představuje farmakologickou léčbu jinými léky, než jsou povolené pro stupeň I, a odpovídá tedy stupni II. Přetrvávající febrilie a oxygenterapie 2 l/min nejsou doloženou orgánovou dysfunkcí vyžadující JIP/ICU ani ventilační podporu. Pozitivní kultivace sekretu z drénu je pouze kontext bez dokumentované další intervence a sama stupeň nezvyšuje.",
+        "missing_information": [],
+        "decision": null
+      }
+    },
+    {
+      "event_id": "E2",
+      "finding_ids": [
+        "F5",
+        "F6",
+        "F7"
+      ],
+      "assessment": {
+        "grade": "II",
+        "candidate_grades": [
+          "II"
+        ],
+        "why": "Pooperační paralytický ileus byl léčen konzervativně:ponechaná nazogastrická sonda, mobilizace a prokinetika. Prokinetika jsou farmakologická léčba jiná než povolená pro stupeň I, proto odpovídá Clavien–Dindo II. Nejsou doloženy chirurgické/endoskopické/radiologické výkony, celková anestezie, orgánová dysfunkce ani JIP péče; stav se do D+8 upravil. Pozitivní kultivace z drénu je pouze kontext bez dokumentované cílené léčby a sama stupeň nezvyšuje.",
+        "missing_information": [],
+        "decision": null
+      }
+    },
+    {
+      "event_id": "E3",
+      "finding_ids": [
+        "F9"
+      ],
+      "assessment": {
+        "grade": "II",
+        "candidate_grades": [
+          "II"
+        ],
+        "why": "Jediná dokumentovaná terapeutická eskalace je doplňková parenterální výživa (SmofKabiven) pro protrahovaný pooperační ileus s omezeným enterálním příjmem. Parenterální výživa/nutriční podpora mimo léčbu povolenou pro stupeň I odpovídá stupni II. Pozitivní kultivace sekretu z drénu je pouze kontext; není dokumentováno klinické štěpení anastomózy ani invazivnější výkon a samotný mikrobiologický nález bez odpovídající léčby stupeň nezvyšuje.",
+        "missing_information": [],
+        "decision": null
+      }
+    }
+  ],
+  "missing_information": [],
+  "why": "",
+  "structural_check": null,
+  "provenance": {
+    "model_id": "deepseek-flash",
+    "decision_model_id": "",
+    "structured_output": "prompted",
+    "prompt_fingerprint": "5a10d0cf502e7e1c",
+    "endpoint": "https://api.deepseek.com",
+    "provider": "openai-compatible"
+  },
+  "event_reviews": [],
+  "rag_precedents": [],
+  "signed_by": null,
+  "original_ai_draft_id": null,
+  "replaces_assessment_id": null,
+  "ungrounded_evidence": false
+}

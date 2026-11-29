@@ -1,0 +1,212 @@
+{
+  "assessment_id": "SYN-0225-qa-c70b3629-preliminary",
+  "case_id": "SYN-0225",
+  "version": 1,
+  "status": "preliminary",
+  "traffic_light": "Red",
+  "explanation_cs": "Eventy: E1=IVa; E2=I. Celkový stupeň je maximum přes eventy. Kalibrovaný model není nastaven; automatické potvrzení je bezpečně zakázáno. Vyžadována klinická kontrola. E1: Pooperační akutní renální selhání si vyžádalo překlad na ORIM a zahájení CVVHDF. Jde o život ohrožující komplikaci s péčí na JIP/ICU a náhradou funkce jednoho orgánu (ledvin), odpovídá tedy stupni IVa. Doplňková parenterální výživa ani vyloučení pankreatické píštěle stupeň nezvyšují; rozhodující je dokumentovaná CVVHDF na ORIM. E2: Jde o pooperační odchylku od normálního průběhu (vzestup CRP a leukocytů, nauzea), která však byla výslovně bez potřeby terapie. Nejsou doložena antibiotika, transfuze, TPN ani žádný výkon, proto nelze hodnotit stupněm II či vyšším. Kontext vyloučené pankreatické píštěle klasifikaci nemění.",
+  "grade": "IVa",
+  "candidate_set": [
+    "IVa"
+  ],
+  "cci": 43.3,
+  "findings": [
+    {
+      "finding_id": "F1",
+      "kind": "deviation",
+      "content": "D+2 rozvoj akutního renálního selhání s oligurií, kreatininem 348 µmol/l a bez odpovědi na volumoterapii a diuretika, s překladem na ORIM.",
+      "why": "Akutní renální selhání je závažná pooperační odchylka od očekávaného průběhu a tvoří základ pro posouzení stupně komplikace; jde o hlavní komplikaci tohoto pooperačního období.",
+      "day_offset": 2,
+      "evidence": [
+        {
+          "doc_id": "SYN-0225-D023-247b172d",
+          "text": "Příjem na ORIM D+2: Oligurie, kreatinin 348 µmol/l, K 3,1 mmol/l, bez odpovědi na volumoterapii a diuretika.",
+          "char_start": 0,
+          "char_end": 108
+        },
+        {
+          "doc_id": "SYN-0225-D044-f8a1152c",
+          "text": "Pooperačně: D+2 akutní renální selhání, překlad na ORIM, CVVHDF, obnova renálních funkcí.",
+          "char_start": 458,
+          "char_end": 547
+        }
+      ],
+      "target_finding_ids": []
+    },
+    {
+      "finding_id": "F2",
+      "kind": "intervention",
+      "content": "Překlad na ORIM a zahájení CVVHDF pro akutní renální selhání.",
+      "why": "Zahájení eliminační metody je terapeutická eskalace vyvolaná renálním selháním a určuje závažnost komplikace.",
+      "day_offset": 2,
+      "evidence": [
+        {
+          "doc_id": "SYN-0225-D023-247b172d",
+          "text": "Překlad na ORIM, zahájena CVVHDF.",
+          "char_start": 109,
+          "char_end": 142
+        }
+      ],
+      "target_finding_ids": [
+        "F1"
+      ]
+    },
+    {
+      "finding_id": "F3",
+      "kind": "context",
+      "content": "D+3 amyláza v drénu 1,4 µkat/l, méně než trojnásobek sérové hodnoty – bez známek píštěle.",
+      "why": "Cílené vyloučení pooperační pankreatické píštěle je relevantní pro interpretaci dalších břišních nálezů a odlišuje renální komplikaci od anastomotické komplikace.",
+      "day_offset": 3,
+      "evidence": [
+        {
+          "doc_id": "SYN-0225-D024-bb1b8fe7",
+          "text": "Amyláza v drénu 1,4 µkat/l, méně než trojnásobek sérové hodnoty - bez známek píštěle.",
+          "char_start": 396,
+          "char_end": 481
+        }
+      ],
+      "target_finding_ids": []
+    },
+    {
+      "finding_id": "F4",
+      "kind": "deviation",
+      "content": "D+7 přetrvává renální selhání vyžadující CVVHDF, kreatinin 495 µmol/l; podávána doplňková parenterální výživa.",
+      "why": "Dokumentuje prolongované trvání renální komplikace navzdory eliminační léčbě a potřebu nutriční podpory, což ovlivňuje hodnocení tíže a délky komplikace.",
+      "day_offset": 7,
+      "evidence": [
+        {
+          "doc_id": "SYN-0225-D028-912a7bc0",
+          "text": "ORIM: CVVHDF, kreatinin 495, oběhově stabilní, spontánní ventilace.",
+          "char_start": 315,
+          "char_end": 382
+        },
+        {
+          "doc_id": "SYN-0225-D028-912a7bc0",
+          "text": "Doplňková PN (SmofKabiven) do plného zatížení enterální výživou.",
+          "char_start": 383,
+          "char_end": 447
+        }
+      ],
+      "target_finding_ids": [
+        "F1",
+        "F2"
+      ]
+    },
+    {
+      "finding_id": "F5",
+      "kind": "context",
+      "content": "D+10 CT břicha s kontrastem bez známek úniku kontrastní látky z anastomóz, bez organizovaných kolekcí, pouze drobné množství volné tekutiny.",
+      "why": "Zobrazovací vyšetření vylučuje anastomotický únik či absces jako alternativní příčinu pooperačního stavu a podporuje zařazení potíží do renální kaskády.",
+      "day_offset": 10,
+      "evidence": [
+        {
+          "doc_id": "SYN-0225-D034-979bd94d",
+          "text": "Stav po resekci pankreatu, anastomózy bez známek úniku kontrastní látky, bez organizovaných kolekcí, drobné množství volné tekutiny pooperačně.",
+          "char_start": 18,
+          "char_end": 161
+        },
+        {
+          "doc_id": "SYN-0225-D034-979bd94d",
+          "text": "Závěr: bez známek komplikace.",
+          "char_start": 163,
+          "char_end": 192
+        }
+      ],
+      "target_finding_ids": [
+        "F3"
+      ]
+    },
+    {
+      "finding_id": "F6",
+      "kind": "context",
+      "content": "D+11 obnovena diuréza, CVVHDF ukončena a pacient přeložen zpět na chirurgii.",
+      "why": "Ukončení eliminační léčby a obnova diurézy dokumentují ústup renální komplikace a uzavírají kauzální řadu.",
+      "day_offset": 11,
+      "evidence": [
+        {
+          "doc_id": "SYN-0225-D036-fc360c55",
+          "text": "Obnovena diuréza, CVVHDF ukončena, zpětný překlad na chirurgii.",
+          "char_start": 299,
+          "char_end": 362
+        }
+      ],
+      "target_finding_ids": [
+        "F2",
+        "F4"
+      ]
+    },
+    {
+      "finding_id": "F7",
+      "kind": "deviation",
+      "content": "D+16 vzestup CRP na 67 mg/l při leu 12,5 a nauzee, bez potřeby terapie.",
+      "why": "Nový vzestup zánětlivých parametrů a nauzea představují odchylku od jinak stabilizovaného průběhu a jsou relevantní pro posouzení případné infekční komplikace.",
+      "day_offset": 16,
+      "evidence": [
+        {
+          "doc_id": "SYN-0225-D041-3bbc7a7d",
+          "text": "Lab.: CRP 67, leu 12,5, Hb 112, vnitřní prostředí kompenzované.",
+          "char_start": 303,
+          "char_end": 366
+        },
+        {
+          "doc_id": "SYN-0225-D041-3bbc7a7d",
+          "text": "Pacient udává nauzeu, bez zvracení, bez nutnosti terapie.",
+          "char_start": 367,
+          "char_end": 424
+        }
+      ],
+      "target_finding_ids": []
+    }
+  ],
+  "events": [
+    {
+      "event_id": "E1",
+      "finding_ids": [
+        "F1",
+        "F2",
+        "F4"
+      ],
+      "assessment": {
+        "grade": "IVa",
+        "candidate_grades": [
+          "IVa"
+        ],
+        "why": "Pooperační akutní renální selhání si vyžádalo překlad na ORIM a zahájení CVVHDF. Jde o život ohrožující komplikaci s péčí na JIP/ICU a náhradou funkce jednoho orgánu (ledvin), odpovídá tedy stupni IVa. Doplňková parenterální výživa ani vyloučení pankreatické píštěle stupeň nezvyšují; rozhodující je dokumentovaná CVVHDF na ORIM.",
+        "missing_information": [],
+        "decision": null
+      }
+    },
+    {
+      "event_id": "E2",
+      "finding_ids": [
+        "F7"
+      ],
+      "assessment": {
+        "grade": "I",
+        "candidate_grades": [
+          "I"
+        ],
+        "why": "Jde o pooperační odchylku od normálního průběhu (vzestup CRP a leukocytů, nauzea), která však byla výslovně bez potřeby terapie. Nejsou doložena antibiotika, transfuze, TPN ani žádný výkon, proto nelze hodnotit stupněm II či vyšším. Kontext vyloučené pankreatické píštěle klasifikaci nemění.",
+        "missing_information": [],
+        "decision": null
+      }
+    }
+  ],
+  "missing_information": [],
+  "why": "",
+  "structural_check": null,
+  "provenance": {
+    "model_id": "deepseek-flash",
+    "decision_model_id": "",
+    "structured_output": "prompted",
+    "prompt_fingerprint": "5a10d0cf502e7e1c",
+    "endpoint": "https://api.deepseek.com",
+    "provider": "openai-compatible"
+  },
+  "event_reviews": [],
+  "rag_precedents": [],
+  "signed_by": null,
+  "original_ai_draft_id": null,
+  "replaces_assessment_id": null,
+  "ungrounded_evidence": false
+}

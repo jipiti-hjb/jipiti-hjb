@@ -1,0 +1,157 @@
+{
+  "assessment_id": "SYN-9903-qa-v2-final",
+  "case_id": "SYN-9903",
+  "version": 2,
+  "status": "final",
+  "traffic_light": "Green",
+  "explanation_cs": "Lékař vybral stupeň IVb z kandidátní množiny.",
+  "grade": "IVb",
+  "candidate_set": [
+    "IVb"
+  ],
+  "cci": 46.2,
+  "findings": [
+    {
+      "finding_id": "F1",
+      "kind": "context",
+      "content": "Provedena pylorus-preserving pancreatoduodenektomie v celkové anestezii.",
+      "why": "Jde o výchozí operační výkon, na který navazují pooperační komplikace; sám o sobě není komplikací.",
+      "day_offset": 0,
+      "evidence": [
+        {
+          "doc_id": "SYN-9903-D000-8a6de103",
+          "text": "V celkové anestezii horní střední laparotomie.",
+          "char_start": 213,
+          "char_end": 259
+        },
+        {
+          "doc_id": "SYN-9903-D000-8a6de103",
+          "text": "Pancreatoduodenectomia - pylorus preserving.",
+          "char_start": 310,
+          "char_end": 354
+        }
+      ],
+      "target_finding_ids": []
+    },
+    {
+      "finding_id": "F2",
+      "kind": "deviation",
+      "content": "Při příjmu na ORIM byl přítomen septický šok a MODS.",
+      "why": "Septický šok a multiorgánová dysfunkce jsou závažné pooperační odchylky a jsou podkladem pro stupeň IVb.",
+      "day_offset": 2,
+      "evidence": [
+        {
+          "doc_id": "SYN-9903-D002-7e970ea4",
+          "text": "Příjem na ORIM: septický šok, na UPV, noradrenalin, CVVHDF pro anurii, MODS.",
+          "char_start": 14,
+          "char_end": 90
+        }
+      ],
+      "target_finding_ids": [
+        "F1"
+      ]
+    },
+    {
+      "finding_id": "F3",
+      "kind": "intervention",
+      "content": "Na ORIM byla zahájena UPV, podpora noradrenalinem a CVVHDF pro anurii.",
+      "why": "Jde o intenzivní orgánovou podporu na JIP; tato eskalace léčby potvrzuje závažnou pooperační komplikaci.",
+      "day_offset": 2,
+      "evidence": [
+        {
+          "doc_id": "SYN-9903-D002-7e970ea4",
+          "text": "Příjem na ORIM: septický šok, na UPV, noradrenalin, CVVHDF pro anurii, MODS.",
+          "char_start": 14,
+          "char_end": 90
+        }
+      ],
+      "target_finding_ids": [
+        "F2"
+      ]
+    },
+    {
+      "finding_id": "F4",
+      "kind": "deviation",
+      "content": "Na ORIM nadále přetrvává MODS, UPV, CVVHDF a noradrenalin.",
+      "why": "Dokládá pokračující multiorgánovou dysfunkci a intenzivní orgánovou podporu, což podporuje hodnocení IVb.",
+      "day_offset": 5,
+      "evidence": [
+        {
+          "doc_id": "SYN-9903-D003-8ec18a7f",
+          "text": "ORIM: nadále MODS, UPV, CVVHDF a noradrenalin.",
+          "char_start": 14,
+          "char_end": 60
+        }
+      ],
+      "target_finding_ids": [
+        "F2",
+        "F3"
+      ]
+    },
+    {
+      "finding_id": "F5",
+      "kind": "deviation",
+      "content": "Na ORIM došlo k progresi MODS při UPV, kontinuální CVVHDF a vysokých dávkách noradrenalinu.",
+      "why": "Progrese multiorgánové dysfunkce a vysoká intenzivní podpora odpovídají závažné komplikaci stupně IVb.",
+      "day_offset": 8,
+      "evidence": [
+        {
+          "doc_id": "SYN-9903-D004-769aac0c",
+          "text": "ORIM: progrese MODS, UPV, kontinuální CVVHDF, vysoké dávky noradrenalinu.",
+          "char_start": 14,
+          "char_end": 87
+        }
+      ],
+      "target_finding_ids": [
+        "F4"
+      ]
+    },
+    {
+      "finding_id": "F6",
+      "kind": "deviation",
+      "content": "Na ORIM přetrvává MODS, UPV, CVVHDF a vazopresorická podpora noradrenalinem.",
+      "why": "Trvající multiorgánová dysfunkce a oběhová podpora potvrzují závažnost pooperačního stavu a stupeň IVb.",
+      "day_offset": 11,
+      "evidence": [
+        {
+          "doc_id": "SYN-9903-D005-5cf75b1c",
+          "text": "ORIM: přetrvává MODS, UPV, CVVHDF, vazopresory noradrenalin.",
+          "char_start": 15,
+          "char_end": 75
+        }
+      ],
+      "target_finding_ids": [
+        "F5"
+      ]
+    },
+    {
+      "finding_id": "F7",
+      "kind": "deviation",
+      "content": "Na ORIM je nadále přítomen MODS, UPV, CVVHDF a septický šok.",
+      "why": "Přetrvávající multiorgánová dysfunkce a septický šok jsou rozhodující pro celkový stupeň IVb.",
+      "day_offset": 14,
+      "evidence": [
+        {
+          "doc_id": "SYN-9903-D006-fb66aec3",
+          "text": "ORIM: MODS, UPV, CVVHDF, septický šok.",
+          "char_start": 15,
+          "char_end": 53
+        }
+      ],
+      "target_finding_ids": [
+        "F6"
+      ]
+    }
+  ],
+  "events": [],
+  "missing_information": [],
+  "why": "Po pancreatoduodenektomii došlo k pooperačnímu septickému šoku s explicitně uvedeným MODS a potřebou JIP, UPV, vazopresorické podpory a CVVHDF. Protože dokumenty popisují multiorgánovou dysfunkci (MODS), nejde pouze o jednoorganové život ohrožující postižení stupně IVa, ale o stupeň IVb.",
+  "structural_check": null,
+  "provenance": null,
+  "event_reviews": [],
+  "rag_precedents": [],
+  "signed_by": "Practitioner/demo",
+  "original_ai_draft_id": "SYN-9903-qa-b7129a2c-preliminary",
+  "replaces_assessment_id": "SYN-9903-qa-b7129a2c-preliminary",
+  "ungrounded_evidence": false
+}

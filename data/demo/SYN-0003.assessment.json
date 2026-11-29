@@ -1,0 +1,58 @@
+{
+  "assessment_id": "SYN-0003-qa-71d08205-preliminary",
+  "case_id": "SYN-0003",
+  "version": 1,
+  "status": "preliminary",
+  "traffic_light": "Red",
+  "explanation_cs": "Kalibrovaný model není nastaven; automatické potvrzení je bezpečně zakázáno. Vyžadována klinická kontrola. E1: Pooperační nižší diuréza byla řešena pouze doplněním tekutin u lůžka. Jde o mírnou odchylku od normálního pooperačního průběhu bez invazivního výkonu, transfuze, TPN nebo orgánové dysfunkce, proto odpovídá stupni Clavien–Dindo I.",
+  "grade": "I",
+  "candidate_set": [
+    "I"
+  ],
+  "cci": 8.7,
+  "findings": [
+    {
+      "finding_id": "F1",
+      "kind": "deviation",
+      "content": "D+4 nižší diuréza, upravena doplněním tekutin.",
+      "why": "Transientní pokles diurézy je odchylka od očekávaného pooperačního průběhu; úprava po tekutinách je relevantní pro posouzení možného hypovolemického nebo renálního podnětu, i když bez dokumentované závažné komplikace.",
+      "day_offset": 4,
+      "evidence": [
+        {
+          "doc_id": "SYN-0003-D017-d2974c8d",
+          "text": "Diuréza nižší, po doplnění tekutin upravena.",
+          "char_start": 360,
+          "char_end": 404
+        }
+      ],
+      "target_finding_ids": []
+    }
+  ],
+  "events": [
+    {
+      "event_id": "E1",
+      "finding_ids": [
+        "F1"
+      ],
+      "assessment": {
+        "grade": "I",
+        "candidate_grades": [
+          "I"
+        ],
+        "why": "Pooperační nižší diuréza byla řešena pouze doplněním tekutin u lůžka. Jde o mírnou odchylku od normálního pooperačního průběhu bez invazivního výkonu, transfuze, TPN nebo orgánové dysfunkce, proto odpovídá stupni Clavien–Dindo I.",
+        "missing_information": [],
+        "decision": null
+      }
+    }
+  ],
+  "missing_information": [],
+  "why": "",
+  "structural_check": null,
+  "provenance": null,
+  "event_reviews": [],
+  "rag_precedents": [],
+  "signed_by": null,
+  "original_ai_draft_id": null,
+  "replaces_assessment_id": null,
+  "ungrounded_evidence": false
+}

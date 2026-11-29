@@ -1,0 +1,147 @@
+{
+  "assessment_id": "SYN-0004-qa-v2-final",
+  "case_id": "SYN-0004",
+  "version": 2,
+  "status": "final",
+  "traffic_light": "Green",
+  "explanation_cs": "Lékař vybral stupeň IIIa z kandidátní množiny.",
+  "grade": "IIIa",
+  "candidate_set": [
+    "IIIa"
+  ],
+  "cci": 26.2,
+  "findings": [
+    {
+      "finding_id": "F1",
+      "kind": "deviation",
+      "content": "D+7 febrilie 38,5 °C, tlak v epigastriu, CRP 317, leukocyty 23,0; CT břicha popisuje ohraničenou kolekci 4,9 cm v subhepatiu s plynovými bublinkami – absces, indikována CT navigovaná drenáž.",
+      "why": "Pooperační absces je odchylka od očekávaného průběhu a indikace drenáže signalizuje terapeutickou eskalaci; pro Clavien–Dindo je rozhodující provedený výkon.",
+      "day_offset": 7,
+      "evidence": [
+        {
+          "doc_id": "SYN-0004-D022-5648a9b3",
+          "text": "Febrilie 38,5 °C, tlak v epigastriu, CRP 317, leu 23,0. CT břicha: ohraničená kolekce 4,9 cm v subhepatiu s plynovými bublinkami - absces. Indikována CT navigovaná drenáž.",
+          "char_start": 322,
+          "char_end": 493
+        }
+      ],
+      "target_finding_ids": []
+    },
+    {
+      "finding_id": "F2",
+      "kind": "context",
+      "content": "CT břicha potvrzuje v subhepatiu ohraničenou kolekci s plynem a sycením stěny, cca 64x22 mm, v kontaktu s anastomózou; závěr: absces v subhepatiu, vhodný k perkutánní drenáži.",
+      "why": "Potvrzuje pooperační absces a vhodnost perkutánní drenáže, tedy typ komplikace a směr léčby.",
+      "day_offset": 7,
+      "evidence": [
+        {
+          "doc_id": "SYN-0004-D025-f90e521a",
+          "text": "V subhepatiu ohraničená kolekce s plynem a sycením stěny, rozměr cca 64x22 mm, v kontaktu s anastomózou.\n\nZávěr: absces v subhepatiu, vhodný k perkutánní drenáži.",
+          "char_start": 18,
+          "char_end": 180
+        }
+      ],
+      "target_finding_ids": [
+        "F1"
+      ]
+    },
+    {
+      "finding_id": "F3",
+      "kind": "intervention",
+      "content": "D+8 provedena perkutánní drenáž pod CT kontrolou v lokální anestezii (pigtail 10F), evakuováno 450 ml hnisu; zahájena ATB Tazocin 4,5 g i.v. á 8 h dle citlivosti.",
+      "why": "Perkutánní radiologická drenáž v lokální anestezii je terapeutická intervence rozhodující pro stupeň IIIa; ATB sama odpovídá II.",
+      "day_offset": 8,
+      "evidence": [
+        {
+          "doc_id": "SYN-0004-D026-dbc4113f",
+          "text": "Po drenáži pod CT kontrolou v LA (pigtail 10F) evakuováno 450 ml hnisu, kultivace, ATB (Tazocin 4,5 g i.v. á 8 h, dle citlivosti), z drénu 40 ml.",
+          "char_start": 321,
+          "char_end": 466
+        }
+      ],
+      "target_finding_ids": [
+        "F1",
+        "F2"
+      ]
+    },
+    {
+      "finding_id": "F4",
+      "kind": "intervention",
+      "content": "Opakované evakuace hnisu pod CT kontrolou v lokální anestezii pokračují; D+9 evakuováno 300 ml, D+11 450 ml a D+18 600 ml hnisu, pokračuje ATB Tazocin dle citlivosti.",
+      "why": "Opakované drenáže svědčí pro přetrvávající abscesovou komplikaci a další radiologické intervence v lokální anestezii; stupeň zůstává IIIa, pokud nebyla celková anestezie.",
+      "day_offset": 9,
+      "evidence": [
+        {
+          "doc_id": "SYN-0004-D027-06c87aa4",
+          "text": "Po drenáži pod CT kontrolou v LA (pigtail 10F) evakuováno 300 ml hnisu, kultivace, ATB (Tazocin 4,5 g i.v. á 8 h, dle citlivosti), z drénu 350 ml.",
+          "char_start": 323,
+          "char_end": 469
+        },
+        {
+          "doc_id": "SYN-0004-D031-b12d3e5d",
+          "text": "Po drenáži pod CT kontrolou v LA (pigtail 10F) evakuováno 450 ml hnisu, kultivace, ATB (Tazocin 4,5 g i.v. á 8 h, dle citlivosti), z drénu 60 ml.",
+          "char_start": 321,
+          "char_end": 466
+        },
+        {
+          "doc_id": "SYN-0004-D038-1c007b88",
+          "text": "Po drenáži pod CT kontrolou v LA (pigtail 10F) evakuováno 600 ml hnisu, kultivace, ATB (Tazocin 4,5 g i.v. á 8 h, dle citlivosti), z drénu 350 ml.",
+          "char_start": 335,
+          "char_end": 481
+        }
+      ],
+      "target_finding_ids": [
+        "F1",
+        "F3"
+      ]
+    },
+    {
+      "finding_id": "F5",
+      "kind": "intervention",
+      "content": "D+14 nasazena doplňková parenterální výživa (SmofKabiven) do plného zatížení enterální výživou.",
+      "why": "Parenterální výživa je farmakologická intervence řazená do Clavien–Dindo II; zde ji lze považovat za doplňkovou, nikoli rozhodující pro celkový stupeň.",
+      "day_offset": 14,
+      "evidence": [
+        {
+          "doc_id": "SYN-0004-D034-4c97f118",
+          "text": "Doplňková PN (SmofKabiven) do plného zatížení enterální výživou.",
+          "char_start": 485,
+          "char_end": 549
+        }
+      ],
+      "target_finding_ids": [
+        "F1",
+        "F3"
+      ]
+    },
+    {
+      "finding_id": "F6",
+      "kind": "context",
+      "content": "Závěrečná zpráva shrnuje pooperační průběh: D+7 absces v subhepatiu, CT navigovaná perkutánní drenáž v lokální anestezii a ATB; následně stav stabilizován, rána se hojí, dieta tolerována, mobilní.",
+      "why": "Souhrn potvrzuje, že jedinou dokumentovanou pooperační komplikací byl absces léčený perkutánní drenáží v LA, což podporuje celkový stupeň IIIa.",
+      "day_offset": 24,
+      "evidence": [
+        {
+          "doc_id": "SYN-0004-D051-f10706ed",
+          "text": "V pooperačním průběhu: D+7 absces v subhepatiu, CT navigovaná perkutánní drenáž v LA, ATB. Následně stav stabilizován, rána se hojí, dieta tolerována, mobilní.",
+          "char_start": 469,
+          "char_end": 628
+        }
+      ],
+      "target_finding_ids": [
+        "F3"
+      ]
+    }
+  ],
+  "events": [],
+  "missing_information": [],
+  "why": "Pooperační průběh byl komplikován subhepatálním abscesem na D+7, který byl léčen CT navigovanou perkutánní drenáží (pigtail 10F) v lokální anestezii, opakovaně, a antibiotiky. Rozhodující je radiologický perkutánní výkon bez celkové anestezie, proto Clavien–Dindo IIIa. Nejsou dokumentovány známky orgánové dysfunkce ani život ohrožující komplikace, které by odůvodnily IVa/IVb.",
+  "structural_check": null,
+  "provenance": null,
+  "event_reviews": [],
+  "rag_precedents": [],
+  "signed_by": "Practitioner/demo",
+  "original_ai_draft_id": "SYN-0004-qa-487b6bcb-preliminary",
+  "replaces_assessment_id": "SYN-0004-qa-487b6bcb-preliminary",
+  "ungrounded_evidence": false
+}

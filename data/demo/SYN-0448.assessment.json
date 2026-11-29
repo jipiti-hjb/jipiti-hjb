@@ -1,0 +1,214 @@
+{
+  "assessment_id": "SYN-0448-qa-0eccbcf2-preliminary",
+  "case_id": "SYN-0448",
+  "version": 1,
+  "status": "preliminary",
+  "traffic_light": "Red",
+  "explanation_cs": "Eventy: E1=IVb; E2=II. Celkový stupeň je maximum přes eventy. Kalibrovaný model není nastaven; automatické potvrzení je bezpečně zakázáno. Vyžadována klinická kontrola. E1: Kaskáda dokumentuje pankreatickou píštěl s insuficiencí anastomózy, septický šok a následný MODS s potřebou intenzivní péče. Je doložena simultánní orgánová podpora: umělá plicní ventilace, vazopresory (noradrenalin) a CVVHDF pro renální selhání, tedy multiorgánová dysfunkce na JIP/ICU. To odpovídá stupni IVb. Relaparotomie v celkové anestezii by sama byla IIIb, ale rozhoduje nejtěžší doložená komplikace v rámci kaskády. Vstup neobsahoval pole similar_clinician_verified_cases, proto jsem se o lékařský precedens neopíral. E2: Hyperglykemie po pankreatektomii vyžadovala korekci inzulinem dle schématu. Inzulin není mezi povolenými farmakologickými prostředky pro stupeň I, jde tedy o farmakologickou léčbu jiným lékem, což odpovídá Clavien–Dindo II.",
+  "grade": "IVb",
+  "candidate_set": [
+    "IVb"
+  ],
+  "cci": 50.7,
+  "findings": [
+    {
+      "finding_id": "F1",
+      "kind": "deviation",
+      "content": "D+6 vznikla pankreatická píštěl: z drénů kalná sekrece s amylázou 59 a na CT kolekce tekutiny v okolí pankreatické anastomózy s bublinami plynu, závěr susp. insuficience anastomózy.",
+      "why": "Jde o první pooperační odchylku od očekávaného průběhu a zdroj následné sepse; navazuje na operační výkon a vysvětluje rozvoj septického šoku.",
+      "day_offset": 6,
+      "evidence": [
+        {
+          "doc_id": "SYN-0448-D020-da74960e",
+          "text": "z drénů kalná sekrece s amylázou 59",
+          "char_start": 416,
+          "char_end": 451
+        },
+        {
+          "doc_id": "SYN-0448-D026-cd3f238e",
+          "text": "Kolekce tekutiny v okolí pankreatické anastomózy s bublinami plynu, volná tekutina v DB, zesílené peritoneum.",
+          "char_start": 18,
+          "char_end": 127
+        },
+        {
+          "doc_id": "SYN-0448-D026-cd3f238e",
+          "text": "Závěr: susp. insuficience anastomózy.",
+          "char_start": 129,
+          "char_end": 166
+        },
+        {
+          "doc_id": "SYN-0448-D053-cb890117",
+          "text": "D+6 pankreatická píštěl grade C se septickým šokem a MODS (oběh, plíce, ledviny), relaparotomie, ORIM - UPV, vazopresory, CVVHDF; postupná stabilizace.",
+          "char_start": 544,
+          "char_end": 695
+        }
+      ],
+      "target_finding_ids": []
+    },
+    {
+      "finding_id": "F2",
+      "kind": "deviation",
+      "content": "Rozvoj septického šoku: febrilie 39,3 °C, tachykardie 132/min, hypotenze 82/45, CRP 156, PCT 35,2; zahájen noradrenalin a překlad na ORIM.",
+      "why": "Septický šok je závažná odchylka od pooperačního průběhu, přímo navazuje na pankreatickou píštěl a zdůvodňuje akutní relaparotomii a intenzivní péči.",
+      "day_offset": 6,
+      "evidence": [
+        {
+          "doc_id": "SYN-0448-D020-da74960e",
+          "text": "Febrilie 39,3 °C, tachykardie 132/min, hypotenze 82/45, z drénů kalná sekrece s amylázou 59, CRP 156, PCT 35,2. Septický šok, noradrenalin, překlad na ORIM, akutní relaparotomie.",
+          "char_start": 360,
+          "char_end": 538
+        }
+      ],
+      "target_finding_ids": [
+        "F1"
+      ]
+    },
+    {
+      "finding_id": "F3",
+      "kind": "intervention",
+      "content": "D+6 akutní relaparotomie: difuzní purulentní peritonitida, rozpad pankreatické anastomózy s peripankreatickou nekrózou; provedena nekrektomie, laváž, zevní drenáž pankreatického vývodu a mnohočetná drenáž, předání na ORIM na UPV.",
+      "why": "Terapeutická eskalace pro zdroj sepse; operační nález potvrzuje insuficienci anastomózy a komplikuje pooperační průběh.",
+      "day_offset": 6,
+      "evidence": [
+        {
+          "doc_id": "SYN-0448-D023-9ff12d52",
+          "text": "Relaparotomie v CA. Difuzní purulentní peritonitida, rozpad pankreatické anastomózy s peripankreatickou nekrózou. Nekrektomie, laváž, zevní drenáž pankreatického vývodu, mnohočetná drenáž. Pacient předán na ORIM na UPV.",
+          "char_start": 412,
+          "char_end": 631
+        }
+      ],
+      "target_finding_ids": [
+        "F2"
+      ]
+    },
+    {
+      "finding_id": "F4",
+      "kind": "deviation",
+      "content": "Pooperační MODS s oběhovou, plicní a renální dysfunkcí: na ORIM UPV, noradrenalin 0,6 µg/kg/min, CVVHDF pro anurii, širokospektrá ATB a opakované revize dle CT.",
+      "why": "MODS je závažná orgánová odchylka navazující na septický šok a relaparotomii; dokumentuje tíži komplikace a potřebu orgánové podpory.",
+      "day_offset": 7,
+      "evidence": [
+        {
+          "doc_id": "SYN-0448-D027-32f04c20",
+          "text": "ORIM: na UPV, noradrenalin 0,6 µg/kg/min, CVVHDF pro anurii, ATB (Meronem, Vancomycin, Fluconazol), opakované revize dle CT. CRP 121.",
+          "char_start": 373,
+          "char_end": 506
+        },
+        {
+          "doc_id": "SYN-0448-D053-cb890117",
+          "text": "D+6 pankreatická píštěl grade C se septickým šokem a MODS (oběh, plíce, ledviny), relaparotomie, ORIM - UPV, vazopresory, CVVHDF; postupná stabilizace.",
+          "char_start": 544,
+          "char_end": 695
+        }
+      ],
+      "target_finding_ids": [
+        "F2",
+        "F3"
+      ]
+    },
+    {
+      "finding_id": "F5",
+      "kind": "context",
+      "content": "Protrahovaný kritický stav s postupnou stabilizací: D+26 vysazeny vazopresory, provedena extubace, ukončena CVVHDF a pacientka přeložena na JIP chirurgie.",
+      "why": "Dokumentuje odeznívání MODS a uzavírá komplikovanou řadu; je relevantní pro posouzení celkového klinického vývoje.",
+      "day_offset": 26,
+      "evidence": [
+        {
+          "doc_id": "SYN-0448-D040-b7b75f2e",
+          "text": "Vysazeny vazopresory, extubace, CVVHDF ukončena, zpětný překlad na JIP chirurgie.",
+          "char_start": 376,
+          "char_end": 457
+        }
+      ],
+      "target_finding_ids": [
+        "F4"
+      ]
+    },
+    {
+      "finding_id": "F6",
+      "kind": "deviation",
+      "content": "D+30 glykemie vyšší, vyžadující korekci inzulinem dle schématu.",
+      "why": "Jde o samostatnou metabolickou odchylku po pankreatektomii; není součástí sepse ani píštěle, proto bez odkazu na tuto řadu.",
+      "day_offset": 30,
+      "evidence": [
+        {
+          "doc_id": "SYN-0448-D044-e3307449",
+          "text": "Glykemie vyšší, korekce inzulinem dle schématu.",
+          "char_start": 445,
+          "char_end": 492
+        }
+      ],
+      "target_finding_ids": []
+    },
+    {
+      "finding_id": "F7",
+      "kind": "context",
+      "content": "Pacientka byla D+37 propuštěna domů po stabilizaci stavu.",
+      "why": "Uzavírá hospitalizační průběh a potvrzuje zotavení po komplikované pooperační fázi.",
+      "day_offset": 37,
+      "evidence": [
+        {
+          "doc_id": "SYN-0448-D053-cb890117",
+          "text": "Nemocný PROPUŠTĚN domů",
+          "char_start": 1114,
+          "char_end": 1136
+        }
+      ],
+      "target_finding_ids": [
+        "F5"
+      ]
+    }
+  ],
+  "events": [
+    {
+      "event_id": "E1",
+      "finding_ids": [
+        "F1",
+        "F2",
+        "F3",
+        "F4"
+      ],
+      "assessment": {
+        "grade": "IVb",
+        "candidate_grades": [
+          "IVb"
+        ],
+        "why": "Kaskáda dokumentuje pankreatickou píštěl s insuficiencí anastomózy, septický šok a následný MODS s potřebou intenzivní péče. Je doložena simultánní orgánová podpora: umělá plicní ventilace, vazopresory (noradrenalin) a CVVHDF pro renální selhání, tedy multiorgánová dysfunkce na JIP/ICU. To odpovídá stupni IVb. Relaparotomie v celkové anestezii by sama byla IIIb, ale rozhoduje nejtěžší doložená komplikace v rámci kaskády. Vstup neobsahoval pole similar_clinician_verified_cases, proto jsem se o lékařský precedens neopíral.",
+        "missing_information": [],
+        "decision": null
+      }
+    },
+    {
+      "event_id": "E2",
+      "finding_ids": [
+        "F6"
+      ],
+      "assessment": {
+        "grade": "II",
+        "candidate_grades": [
+          "II"
+        ],
+        "why": "Hyperglykemie po pankreatektomii vyžadovala korekci inzulinem dle schématu. Inzulin není mezi povolenými farmakologickými prostředky pro stupeň I, jde tedy o farmakologickou léčbu jiným lékem, což odpovídá Clavien–Dindo II.",
+        "missing_information": [],
+        "decision": null
+      }
+    }
+  ],
+  "missing_information": [],
+  "why": "",
+  "structural_check": null,
+  "provenance": {
+    "model_id": "deepseek-flash",
+    "decision_model_id": "",
+    "structured_output": "prompted",
+    "prompt_fingerprint": "5a10d0cf502e7e1c",
+    "endpoint": "https://api.deepseek.com",
+    "provider": "openai-compatible"
+  },
+  "event_reviews": [],
+  "rag_precedents": [],
+  "signed_by": null,
+  "original_ai_draft_id": null,
+  "replaces_assessment_id": null,
+  "ungrounded_evidence": false
+}

@@ -1,0 +1,120 @@
+{
+  "assessment_id": "SYN-0491-qa-4b175103-preliminary",
+  "case_id": "SYN-0491",
+  "version": 1,
+  "status": "preliminary",
+  "traffic_light": "Red",
+  "explanation_cs": "Kalibrovaný model není nastaven; automatické potvrzení je bezpečně zakázáno. Vyžadována klinická kontrola. E1: Pooperační mechanický ileus tenkého střeva byl odchylkou od normálního průběhu; konzervativní léčba (NGS, PN) selhala a byla provedena relaparotomie s adheziolýzou. Výkon byl dle dokumentace proveden v celkové anestezii, jde tedy o chirurgický výkon v CA — stupeň IIIb. Nejinvazivnější intervence v kaskádě určuje výsledek; kontext JIP po výkonu sám stupeň nezvyšuje, protože není doložena orgánová dysfunkce ani multiorgánové selhání.",
+  "grade": "IIIb",
+  "candidate_set": [
+    "IIIb"
+  ],
+  "cci": 33.7,
+  "findings": [
+    {
+      "finding_id": "F1",
+      "kind": "deviation",
+      "content": "D+6 se objevily kolikovité bolesti břicha, zvracení a distenze břicha; RTG nativ břicha ukázal hladinky v tenkém střevě a obraz mechanického ileu tenkého střeva. Konzervativní terapie byla po 24 h bez efektu.",
+      "why": "Pooperační mechanický ileus je odchylkou od očekávaného průběhu a vysvětluje následnou chirurgickou intervenci; jde o hlavní komplikaci hospitalizace.",
+      "day_offset": 6,
+      "evidence": [
+        {
+          "doc_id": "SYN-0491-D018-30e3e846",
+          "text": "Kolikovité bolesti, zvracení, distenze břicha, RTG nativ: hladinky v tenkém střevě. Po 24 h konzervativní terapie bez efektu, indikována relaparotomie.",
+          "char_start": 384,
+          "char_end": 535
+        },
+        {
+          "doc_id": "SYN-0491-D021-57103d72",
+          "text": "Distendované kličky tenkého střeva s hladinkami, plyn v tračníku chybí.",
+          "char_start": 18,
+          "char_end": 89
+        },
+        {
+          "doc_id": "SYN-0491-D021-57103d72",
+          "text": "Závěr: obraz mechanického ileu tenkého střeva.",
+          "char_start": 91,
+          "char_end": 137
+        }
+      ],
+      "target_finding_ids": []
+    },
+    {
+      "finding_id": "F2",
+      "kind": "intervention",
+      "content": "D+7 byla provedena relaparotomie s adheziolýzou pro mechanický ileus na podkladě adheze kličky jejuna v pravém mezogastriu.",
+      "why": "Terapeutická eskalace po neúspěchu konzervativní léčby; operační nález potvrzuje příčinu ileu a je klíčový pro hodnocení závažnosti komplikace.",
+      "day_offset": 6,
+      "evidence": [
+        {
+          "doc_id": "SYN-0491-D018-30e3e846",
+          "text": "Po 24 h konzervativní terapie bez efektu, indikována relaparotomie.",
+          "char_start": 468,
+          "char_end": 535
+        },
+        {
+          "doc_id": "SYN-0491-D023-0c8f05b0",
+          "text": "Relaparotomie v CA. Mechanický ileus na podkladě adheze kličky jejuna v pravém mezogastriu, adheziolýza, kličky vitální. Anastomózy těsné, laváž.",
+          "char_start": 397,
+          "char_end": 542
+        }
+      ],
+      "target_finding_ids": [
+        "F1"
+      ]
+    },
+    {
+      "finding_id": "F3",
+      "kind": "context",
+      "content": "Po adheziolýze se peristaltika obnovuje; pacientka zůstává na JIP s NGS a parenterální výživou.",
+      "why": "Dokumentuje časný pooperační průběh po chirurgickém řešení ileu a navazuje na komplikaci; je kontextem pro další sledování.",
+      "day_offset": 7,
+      "evidence": [
+        {
+          "doc_id": "SYN-0491-D022-ca842216",
+          "text": "Po adheziolýze peristaltika se obnovuje, NGS, PN.",
+          "char_start": 391,
+          "char_end": 440
+        }
+      ],
+      "target_finding_ids": [
+        "F2"
+      ]
+    }
+  ],
+  "events": [
+    {
+      "event_id": "E1",
+      "finding_ids": [
+        "F1",
+        "F2"
+      ],
+      "assessment": {
+        "grade": "IIIb",
+        "candidate_grades": [
+          "IIIb"
+        ],
+        "why": "Pooperační mechanický ileus tenkého střeva byl odchylkou od normálního průběhu; konzervativní léčba (NGS, PN) selhala a byla provedena relaparotomie s adheziolýzou. Výkon byl dle dokumentace proveden v celkové anestezii, jde tedy o chirurgický výkon v CA — stupeň IIIb. Nejinvazivnější intervence v kaskádě určuje výsledek; kontext JIP po výkonu sám stupeň nezvyšuje, protože není doložena orgánová dysfunkce ani multiorgánové selhání.",
+        "missing_information": [],
+        "decision": null
+      }
+    }
+  ],
+  "missing_information": [],
+  "why": "",
+  "structural_check": null,
+  "provenance": {
+    "model_id": "deepseek-flash",
+    "decision_model_id": "",
+    "structured_output": "prompted",
+    "prompt_fingerprint": "5a10d0cf502e7e1c",
+    "endpoint": "https://api.deepseek.com",
+    "provider": "openai-compatible"
+  },
+  "event_reviews": [],
+  "rag_precedents": [],
+  "signed_by": null,
+  "original_ai_draft_id": null,
+  "replaces_assessment_id": null,
+  "ungrounded_evidence": false
+}

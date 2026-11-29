@@ -1,0 +1,162 @@
+{
+  "assessment_id": "SYN-0332-qa-c09ad047-preliminary",
+  "case_id": "SYN-0332",
+  "version": 1,
+  "status": "preliminary",
+  "traffic_light": "Yellow",
+  "explanation_cs": "Strukturální kontrola podporuje pouze II (therapeutic drug or blood product); model uvádí IIIa. Chybí: Anestezie akutní GFS není v záznamu explicitně uvedena; klasifikace vychází z příkladu endoskopické hemostázy jako IIIa. Pokud by byl výkon proveden v celkové anestezii, odpovídal by stupni IIIb. Eventy: E1=IIIa; E2=I. Celkový stupeň je maximum přes eventy. Vyberte jednu z kandidátních hodnot po doplnění chybějícího klinického rozlišovacího údaje. E1: Nejinvazivnější provedená intervence je akutní endoskopická hemostáza (klipy a adrenalin) pro pooperační krvácení z gastrojejunoanastomózy. Endoskopický výkon bez celkové anestezie odpovídá stupni IIIa; samotná transfuze 2 TU erymasy by byla stupněm II, ale je překonána endoskopickou léčbou. E2: Kaskáda dokumentuje asymptomatický biochemický únik pankreatické šťávy z drénu (amyláza v drénu >3× sérová hodnota) bez klinických obtíží a bez horečky. Nebyla podána antibiotika, transfuze ani TPN a nebyl proveden chirurgický, endoskopický ani radiologický výkon; drén byl pouze ponechán a později extrahován. Jde tedy o odchylku od normálního pooperačního průběhu bez aktivní léčby, což odpovídá Clavien–Dindo I. Kontextové záznamy o přechodném vzestupu odpadu a následném ústupu amyláz stupeň neeskalují.",
+  "grade": "IIIa",
+  "candidate_set": [
+    "IIIa"
+  ],
+  "cci": 27.6,
+  "findings": [
+    {
+      "finding_id": "F1",
+      "kind": "deviation",
+      "content": "D+2 pooperačně meléna, z NGS natrávená krev, pokles Hb na 70 g/l a tachykardie; zdroj krvácení z linie gastrojejunoanastomózy.",
+      "why": "Pooperační krvácení do GIT po pankreatoduodenektomii je závažná odchylka od očekávaného průběhu a dokumentuje klinicky relevantní komplikaci.",
+      "day_offset": 2,
+      "evidence": [
+        {
+          "doc_id": "SYN-0332-D022-06e0edb4",
+          "text": "Meléna, z NGS natrávená krev, pokles Hb na 70 g/l, tachykardie. Akutní GFS: krvácení z linie gastrojejunoanastomózy, hemostáza klipy a aplikace adrenalinu. Podány 2 TU erymasy.",
+          "char_start": 433,
+          "char_end": 609
+        }
+      ],
+      "target_finding_ids": []
+    },
+    {
+      "finding_id": "F2",
+      "kind": "intervention",
+      "content": "Provedena akutní GFS s hemostázou klipy a aplikací adrenalinu; podány 2 TU erymasy.",
+      "why": "Endoskopická hemostáza a transfuze představují terapeutickou eskalaci řešící krvácení z F1 a jsou relevantní pro hodnocení závažnosti komplikace.",
+      "day_offset": 2,
+      "evidence": [
+        {
+          "doc_id": "SYN-0332-D022-06e0edb4",
+          "text": "Akutní GFS: krvácení z linie gastrojejunoanastomózy, hemostáza klipy a aplikace adrenalinu. Podány 2 TU erymasy.",
+          "char_start": 497,
+          "char_end": 609
+        }
+      ],
+      "target_finding_ids": [
+        "F1"
+      ]
+    },
+    {
+      "finding_id": "F3",
+      "kind": "deviation",
+      "content": "D+5 biochemický únik z drénu: amyláza v drénu 54 µkat/l (> 3x sérová hodnota), klinicky bez obtíží, afebrilní; drén ponechán.",
+      "why": "Biochemický únik pankreatické šťávy je pooperační odchylka odpovídající biochemickému leaku i při absenci klinických obtíží; je relevantní pro sledování pankreatické fistuly.",
+      "day_offset": 5,
+      "evidence": [
+        {
+          "doc_id": "SYN-0332-D025-15c29f7c",
+          "text": "Amyláza v drénu 54 µkat/l (> 3x sérová hodnota), klinicky bez obtíží, afebrilní - biochemický únik, drén ponechán.",
+          "char_start": 419,
+          "char_end": 533
+        }
+      ],
+      "target_finding_ids": []
+    },
+    {
+      "finding_id": "F4",
+      "kind": "context",
+      "content": "D+9 a D+10 z drénu 600 ml čiré sekrece, amyláza klesá, klinicky bez dopadu.",
+      "why": "Vzestup odpadu z drénu při klesající amyláze dokumentuje vývoj a monitoraci biochemického úniku z F3; klinický dopad zůstává nulový.",
+      "day_offset": 9,
+      "evidence": [
+        {
+          "doc_id": "SYN-0332-D031-dd7d6d27",
+          "text": "Z drénu 600 ml čiré sekrece, amyláza klesá, klinicky bez dopadu.",
+          "char_start": 366,
+          "char_end": 430
+        },
+        {
+          "doc_id": "SYN-0332-D032-eb2f0699",
+          "text": "Z drénu 600 ml čiré sekrece, amyláza klesá, klinicky bez dopadu.",
+          "char_start": 374,
+          "char_end": 438
+        }
+      ],
+      "target_finding_ids": [
+        "F3"
+      ]
+    },
+    {
+      "finding_id": "F5",
+      "kind": "context",
+      "content": "D+11 amylázy v drénu negativní, drén extrahován.",
+      "why": "Negativní amylázy a extrakce drénu dokumentují ústup biochemického úniku a ukončení drenáže; uzavírá řadu F3.",
+      "day_offset": 11,
+      "evidence": [
+        {
+          "doc_id": "SYN-0332-D033-45039655",
+          "text": "Amylázy v drénu negativní, drén extrahován.",
+          "char_start": 430,
+          "char_end": 473
+        }
+      ],
+      "target_finding_ids": [
+        "F3",
+        "F4"
+      ]
+    }
+  ],
+  "events": [
+    {
+      "event_id": "E1",
+      "finding_ids": [
+        "F1",
+        "F2"
+      ],
+      "assessment": {
+        "grade": "IIIa",
+        "candidate_grades": [
+          "IIIa"
+        ],
+        "why": "Nejinvazivnější provedená intervence je akutní endoskopická hemostáza (klipy a adrenalin) pro pooperační krvácení z gastrojejunoanastomózy. Endoskopický výkon bez celkové anestezie odpovídá stupni IIIa; samotná transfuze 2 TU erymasy by byla stupněm II, ale je překonána endoskopickou léčbou.",
+        "missing_information": [
+          "Anestezie akutní GFS není v záznamu explicitně uvedena; klasifikace vychází z příkladu endoskopické hemostázy jako IIIa. Pokud by byl výkon proveden v celkové anestezii, odpovídal by stupni IIIb."
+        ],
+        "decision": null
+      }
+    },
+    {
+      "event_id": "E2",
+      "finding_ids": [
+        "F3"
+      ],
+      "assessment": {
+        "grade": "I",
+        "candidate_grades": [
+          "I"
+        ],
+        "why": "Kaskáda dokumentuje asymptomatický biochemický únik pankreatické šťávy z drénu (amyláza v drénu >3× sérová hodnota) bez klinických obtíží a bez horečky. Nebyla podána antibiotika, transfuze ani TPN a nebyl proveden chirurgický, endoskopický ani radiologický výkon; drén byl pouze ponechán a později extrahován. Jde tedy o odchylku od normálního pooperačního průběhu bez aktivní léčby, což odpovídá Clavien–Dindo I. Kontextové záznamy o přechodném vzestupu odpadu a následném ústupu amyláz stupeň neeskalují.",
+        "missing_information": [],
+        "decision": null
+      }
+    }
+  ],
+  "missing_information": [
+    "Anestezie akutní GFS není v záznamu explicitně uvedena; klasifikace vychází z příkladu endoskopické hemostázy jako IIIa. Pokud by byl výkon proveden v celkové anestezii, odpovídal by stupni IIIb."
+  ],
+  "why": "",
+  "structural_check": null,
+  "provenance": {
+    "model_id": "deepseek-flash",
+    "decision_model_id": "",
+    "structured_output": "prompted",
+    "prompt_fingerprint": "5a10d0cf502e7e1c",
+    "endpoint": "https://api.deepseek.com",
+    "provider": "openai-compatible"
+  },
+  "event_reviews": [],
+  "rag_precedents": [],
+  "signed_by": null,
+  "original_ai_draft_id": null,
+  "replaces_assessment_id": null,
+  "ungrounded_evidence": false
+}

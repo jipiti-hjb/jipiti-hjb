@@ -49,9 +49,10 @@ The detailed list of what is and is not built is in `docs/IMPLEMENTATION_STATUS.
 
 ## See it without an API key
 
-`JIPITI_DEMO_MODE=1` seeds the synthetic `SYN-DEMO` case with a fixed fixture model. The actual
-service, FHIR mapping, review UI, and sign-off run; no provider, IRIS, vectors, or RAG are used.
-The fixture rejects every other case, and the default stays fail-closed.
+`JIPITI_DEMO_MODE=1` seeds the synthetic `SYN-DEMO` case with a fixed fixture model. Set
+`JIPITI_DEMO_CACHED=1` to also load the captured assessments in `data/demo`, including the
+multi-event `SYN-9904` case. The actual service, FHIR mapping, review UI, and sign-off run;
+no provider, IRIS, vectors, or RAG are used. The default stays fail-closed.
 
 ```bash
 docker compose -f docker-compose.demo.yml up --build
@@ -62,12 +63,14 @@ Local:
 
 ```bash
 uv sync --extra test
-JIPITI_DEMO_MODE=1 JIPITI_PORT=8061 uv run python -m jipiti.api
+JIPITI_DEMO_MODE=1 JIPITI_DEMO_CACHED=1 JIPITI_PORT=8061 uv run python -m jipiti.api
 cd frontend
 npm ci
 VITE_API_PROXY_TARGET=http://127.0.0.1:8061 npm run dev
 # http://127.0.0.1:5174/
 ```
+
+The captured files and their limits are described in `data/demo/README.md`.
 
 ## Review UI
 

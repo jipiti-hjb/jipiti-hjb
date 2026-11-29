@@ -1,0 +1,102 @@
+{
+  "assessment_id": "SYN-DEMO-qa-v2-final",
+  "case_id": "SYN-DEMO",
+  "version": 2,
+  "status": "final",
+  "traffic_light": "Green",
+  "explanation_cs": "Live IRIS end-to-end test.",
+  "grade": "IIIb",
+  "candidate_set": [
+    "IIIb"
+  ],
+  "cci": 33.7,
+  "findings": [
+    {
+      "finding_id": "F1",
+      "kind": "context",
+      "content": "Pankreatoduodenektomie provedena v celkové anestézii, peroperačně bez komplikací, podána profylaxe ATB.",
+      "why": "Výchozí stav po velkém chirurgickém výkonu; peroperační bezkomplikační průběh nevylučuje pozdější pooperační komplikaci, proto slouží jako kontext k hodnocení dalšího průběhu.",
+      "day_offset": 0,
+      "evidence": [
+        {
+          "doc_id": "SYN-DEMO-D000-3c482e49",
+          "text": "Průběh v celkové anestézii, peroperačně bez komplikací. Profylaxe ATB podána.",
+          "char_start": 62,
+          "char_end": 139
+        }
+      ],
+      "target_finding_ids": []
+    },
+    {
+      "finding_id": "F2",
+      "kind": "deviation",
+      "content": "Na D+5 zjištěna kolekce v prostoru anastomózy, pro kterou byla indikována revize.",
+      "why": "Pooperační kolekce v oblasti anastomózy je odchylkou od očekávaného průběhu a vedla k terapeutické eskalaci; rozhodující je provedená intervence.",
+      "day_offset": 5,
+      "evidence": [
+        {
+          "doc_id": "SYN-DEMO-D002-815661db",
+          "text": "Pro kolekci v prostoru anastomózy indikována revize.",
+          "char_start": 0,
+          "char_end": 52
+        }
+      ],
+      "target_finding_ids": [
+        "F1"
+      ]
+    },
+    {
+      "finding_id": "F3",
+      "kind": "intervention",
+      "content": "Na D+5 provedena relaparotomie v celkové anestézii s drenáží.",
+      "why": "Chirurgický výkon v celkové anestézii pro pooperační komplikaci odpovídá stupni IIIb Clavien–Dindo.",
+      "day_offset": 5,
+      "evidence": [
+        {
+          "doc_id": "SYN-DEMO-D002-815661db",
+          "text": "Provedena relaparotomie v celkové anestézii s drenáží.",
+          "char_start": 53,
+          "char_end": 107
+        },
+        {
+          "doc_id": "SYN-DEMO-D003-c5047e02",
+          "text": "D+5 relaparotomie v celkové anestézii, další průběh bez komplikací.",
+          "char_start": 22,
+          "char_end": 89
+        }
+      ],
+      "target_finding_ids": [
+        "F2"
+      ]
+    },
+    {
+      "finding_id": "F4",
+      "kind": "context",
+      "content": "Po relaparotomii byl další průběh bez komplikací a pacient byl propuštěn.",
+      "why": "Dokládá, že po rozhodující intervenci nenásledovaly další komplikace vyžadující eskalaci péče, a nezvýšuje tedy celkový stupeň.",
+      "day_offset": 7,
+      "evidence": [
+        {
+          "doc_id": "SYN-DEMO-D003-c5047e02",
+          "text": "další průběh bez komplikací. Stav: pacient propuštěn.",
+          "char_start": 61,
+          "char_end": 114
+        }
+      ],
+      "target_finding_ids": [
+        "F3"
+      ]
+    }
+  ],
+  "events": [],
+  "missing_information": [],
+  "why": "Po pankreatoduodenektomii v celkové anestézii se na D+5 objevila kolekce v prostoru anastomózy, pro kterou byla provedena relaparotomie v celkové anestézii s drenáží. Rozhodující je provedený chirurgický výkon v celkové anestézii pro pooperační komplikaci, což odpovídá stupni IIIb Clavien–Dindo. Následný průběh byl bez komplikací, nejsou doloženy známky orgánové dysfunkce ani úmrtí v souvislosti s komplikací.",
+  "structural_check": null,
+  "provenance": null,
+  "event_reviews": [],
+  "rag_precedents": [],
+  "signed_by": "Practitioner/demo",
+  "original_ai_draft_id": "SYN-DEMO-qa-1a49990a-preliminary",
+  "replaces_assessment_id": "SYN-DEMO-qa-1a49990a-preliminary",
+  "ungrounded_evidence": false
+}

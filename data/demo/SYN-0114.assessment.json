@@ -1,0 +1,293 @@
+{
+  "assessment_id": "SYN-0114-qa-244e3e1b-preliminary",
+  "case_id": "SYN-0114",
+  "version": 1,
+  "status": "preliminary",
+  "traffic_light": "Red",
+  "explanation_cs": "Strukturální kontrola podporuje pouze I (minimal management); model uvádí II. Eventy: E1=II; E2=II; E3=I. Celkový stupeň je maximum přes eventy. Kalibrovaný model není nastaven; automatické potvrzení je bezpečně zakázáno. Vyžadována klinická kontrola. E1: D+7 nová hyperglykemie po resekci pankreatu byla řešena zahájením korekce inzulinem dle schématu. Inzulin není mezi povolenými farmakologickými intervencemi pro stupeň I, jde tedy o farmakologickou léčbu jinými léky odpovídající stupni II. Mikrobiologický nález E. coli v moči je pouze kontext bez dokumentované cílené terapie nebo symptomů, a proto sám nezakládá další komplikaci ani neovlivňuje stupeň. E2: Pooperační bronchopneumonie vpravo bazálně byla léčena antibiotikem Augmentin i.v., což odpovídá farmakologické léčbě jinými než povolenými léky pro stupeň I, tedy Clavien–Dindo II. Přechodná hypoxemie na 2 l O2 ani vzestup CRP nejsou doloženy jako respirační selhání vyžadující JIP/umělou plicní ventilaci, proto neskýtají podklad pro IVa. Nález E. coli v moči bez symptomů a bez cílené léčby hodnotím jako doplňující kontext, nikoli jako samostatnou komplikaci. E3: D+5 nauzea a 2x zvracení po pankreatoduodenektomii byly řešeny podáním antiemetik (Degan, Torecan) a opětovným zavedením nazogastrické sondy s odvodem 150 ml stagnační sekrece. Antiemetika patří mezi povolenou léčbu pro stupeň I. Zavedení NGS je lůžkový výkon bez celkové anestezie, nikoli chirurgický, endoskopický ani radiologický výkon odpovídající IIIa. Stav se následně konzervativně upravil bez doložené nitrobřišní komplikace či orgánové dysfunkce. Bakteriurie E. coli bez cílené terapie a bez symptomů se jako samostatná komplikace nehodnotí.",
+  "grade": "II",
+  "candidate_set": [
+    "II"
+  ],
+  "cci": 30.8,
+  "findings": [
+    {
+      "finding_id": "F1",
+      "kind": "deviation",
+      "content": "D+3 febrilie 39,1 °C, vlhký kašel, dýchání vpravo bazálně oslabené s chrůpky; RTG S+P infiltrace v pravém dolním poli, CRP 192, leukocyty 17,3 – bronchopneumonie vpravo bazálně.",
+      "why": "Pooperační nová infekce dolních dýchacích cest představuje odchylku od očekávaného průběhu po pankreatoduodenektomii a je relevantní pro hodnocení pooperačních komplikací.",
+      "day_offset": 3,
+      "evidence": [
+        {
+          "doc_id": "SYN-0114-D023-0e072b26",
+          "text": "Febrilie 39,1 °C, vlhký kašel, dýchání vpravo bazálně oslabené s chrůpky. RTG S+P: infiltrace v pravém dolním poli. CRP 192, leu 17,3.",
+          "char_start": 441,
+          "char_end": 575
+        },
+        {
+          "doc_id": "SYN-0114-D026-f1eb30df",
+          "text": "Závěr: obraz bronchopneumonie vpravo bazálně.",
+          "char_start": 124,
+          "char_end": 169
+        }
+      ],
+      "target_finding_ids": []
+    },
+    {
+      "finding_id": "F2",
+      "kind": "intervention",
+      "content": "D+3 zahájena antibiotická terapie Augmentin 1,2 g i.v. á 8 h a odběr sputa pro pneumonii.",
+      "why": "Terapeutická eskalace (nasazení ATB) dokládá závažnost a řešení infekční komplikace, což vstupuje do klasifikace komplikací.",
+      "day_offset": 3,
+      "evidence": [
+        {
+          "doc_id": "SYN-0114-D023-0e072b26",
+          "text": "Zahájena ATB (Augmentin 1,2 g i.v. á 8 h), odběr sputa.",
+          "char_start": 576,
+          "char_end": 631
+        }
+      ],
+      "target_finding_ids": [
+        "F1"
+      ]
+    },
+    {
+      "finding_id": "F3",
+      "kind": "context",
+      "content": "Kultivace moče odebrané D+3 prokázala Escherichia coli 10^5 CFU/ml; v dokumentaci není uvedena cílená terapie ani symptomy močové infekce.",
+      "why": "Mikrobiologický nález je klinicky relevantní kontext pro posouzení případných infekčních komplikací, není však doložena léčebná intervence ani symptomatologie.",
+      "day_offset": 6,
+      "evidence": [
+        {
+          "doc_id": "SYN-0114-D031-1156edc6",
+          "text": "Kultivace: Escherichia coli 10^5 CFU/ml",
+          "char_start": 34,
+          "char_end": 73
+        }
+      ],
+      "target_finding_ids": []
+    },
+    {
+      "finding_id": "F4",
+      "kind": "context",
+      "content": "D+4 došlo při ATB k poklesu CRP na 132 a ústupu kašle, přetrvává však hypoxemie SpO2 88 % na 2 l O2.",
+      "why": "Dokládá částečnou odpověď pneumonie na léčbu a zároveň přetrvávající oxygenační deficit, což je důležité pro sledování dalšího vývoje infekční komplikace.",
+      "day_offset": 4,
+      "evidence": [
+        {
+          "doc_id": "SYN-0114-D027-6ebaf6f6",
+          "text": "Na ATB afebrilní, kašel ustupuje, CRP 132, dechová RHB, SpO2 88 % na 2 l O2.",
+          "char_start": 443,
+          "char_end": 519
+        }
+      ],
+      "target_finding_ids": [
+        "F1",
+        "F2"
+      ]
+    },
+    {
+      "finding_id": "F5",
+      "kind": "deviation",
+      "content": "Přetrvávající febrilie při antibiotické léčbě s rostoucí zánětlivou aktivitou – CRP 182 (D+5), 288 (D+6), 302 (D+9), SpO2 88–90 % na 2 l O2.",
+      "why": "Protrahovaný febrilní stav s rostoucím CRP navzdory ATB ukazuje na ne zcela zvládnutou infekční komplikaci, což je podstatné pro hodnocení pooperačního průběhu.",
+      "day_offset": 5,
+      "evidence": [
+        {
+          "doc_id": "SYN-0114-D028-7199b303",
+          "text": "Obj.: febrilní, oběhově stabilní, dýchání bazálně oslabené, břicho mírně meteoristické, peristaltika přítomna, rána klidná.",
+          "char_start": 245,
+          "char_end": 368
+        },
+        {
+          "doc_id": "SYN-0114-D034-d0e0c466",
+          "text": "CRP 302, dechová RHB, SpO2 88 % na 2 l O2.",
+          "char_start": 468,
+          "char_end": 510
+        }
+      ],
+      "target_finding_ids": [
+        "F1"
+      ]
+    },
+    {
+      "finding_id": "F6",
+      "kind": "context",
+      "content": "D+11 klinické zlepšení, antibiotika převedena na perorální formu, pacientka bez kyslíku.",
+      "why": "Dokumentuje ústup infekční komplikace a deeskalaci léčby, což uzavírá řadu pneumonie a je relevantní pro výsledné hodnocení.",
+      "day_offset": 11,
+      "evidence": [
+        {
+          "doc_id": "SYN-0114-D036-729dc0e2",
+          "text": "Klinicky zlepšení, ATB převedena na p.o., bez kyslíku.",
+          "char_start": 407,
+          "char_end": 461
+        }
+      ],
+      "target_finding_ids": [
+        "F5"
+      ]
+    },
+    {
+      "finding_id": "F7",
+      "kind": "deviation",
+      "content": "D+5 od noci nauzea a 2x zvracení – nová pooperační gastrointestinální intolerance.",
+      "why": "Nauzea a zvracení po pankreatoduodenektomii jsou odchylkou od očekávaného pooperačního průběhu a mohou signalizovat poruchu pasáže či jinou nitrobřišní komplikaci.",
+      "day_offset": 5,
+      "evidence": [
+        {
+          "doc_id": "SYN-0114-D028-7199b303",
+          "text": "Od noci nauzea, 2x zvracela",
+          "char_start": 514,
+          "char_end": 541
+        }
+      ],
+      "target_finding_ids": []
+    },
+    {
+      "finding_id": "F8",
+      "kind": "intervention",
+      "content": "D+5 opětovné zavedení nazogastrické sondy s odvodem 150 ml stagnační sekrece a podání antiemetik (Degan, Torecan).",
+      "why": "Terapeutická intervence pro gastrointestinální intoleranci dokládá klinickou závažnost stavu a jeho řešení.",
+      "day_offset": 5,
+      "evidence": [
+        {
+          "doc_id": "SYN-0114-D028-7199b303",
+          "text": "opětovně zavedena NGS, odvedeno 150 ml stagnační sekrece, antiemetika (Degan, Torecan).",
+          "char_start": 543,
+          "char_end": 630
+        }
+      ],
+      "target_finding_ids": [
+        "F7"
+      ]
+    },
+    {
+      "finding_id": "F9",
+      "kind": "context",
+      "content": "D+6 nauzea ustupuje, odpady z NGS klesající (80 ml); D+9 NGS extrahována, pacientka toleruje čaj a tekutou stravu.",
+      "why": "Dokládá ústup gastrointestinální intolerance a uzavírá řadu nauzey/zvracení, což je potřebné pro odlišení přechodné odchylky od závažné komplikace.",
+      "day_offset": 6,
+      "evidence": [
+        {
+          "doc_id": "SYN-0114-D029-8171fd4b",
+          "text": "Z NGS klesající odpady (80 ml), nauzea ustupuje, antiemetika dle potřeby.",
+          "char_start": 520,
+          "char_end": 593
+        },
+        {
+          "doc_id": "SYN-0114-D034-d0e0c466",
+          "text": "NGS extrahována, toleruje čaj a tekutou stravu.",
+          "char_start": 511,
+          "char_end": 558
+        }
+      ],
+      "target_finding_ids": [
+        "F7",
+        "F8"
+      ]
+    },
+    {
+      "finding_id": "F10",
+      "kind": "deviation",
+      "content": "D+7 dokumentována vyšší glykemie vyžadující korekci – nová metabolická odchylka po resekci pankreatu.",
+      "why": "Hyperglykemie po pankreatoduodenektomii je odchylkou od očekávaného průběhu relevantní pro hodnocení pooperační morbidity.",
+      "day_offset": 7,
+      "evidence": [
+        {
+          "doc_id": "SYN-0114-D032-78a16c84",
+          "text": "Glykemie vyšší",
+          "char_start": 586,
+          "char_end": 600
+        }
+      ],
+      "target_finding_ids": []
+    },
+    {
+      "finding_id": "F11",
+      "kind": "intervention",
+      "content": "D+7 zahájena korekce glykemie inzulinem dle schématu.",
+      "why": "Terapeutický zásah pro novou metabolickou odchylku dokládá její klinický dopad a řešení.",
+      "day_offset": 7,
+      "evidence": [
+        {
+          "doc_id": "SYN-0114-D032-78a16c84",
+          "text": "korekce inzulinem dle schématu",
+          "char_start": 602,
+          "char_end": 632
+        }
+      ],
+      "target_finding_ids": [
+        "F10"
+      ]
+    }
+  ],
+  "events": [
+    {
+      "event_id": "E1",
+      "finding_ids": [
+        "F10",
+        "F11"
+      ],
+      "assessment": {
+        "grade": "II",
+        "candidate_grades": [
+          "II"
+        ],
+        "why": "D+7 nová hyperglykemie po resekci pankreatu byla řešena zahájením korekce inzulinem dle schématu. Inzulin není mezi povolenými farmakologickými intervencemi pro stupeň I, jde tedy o farmakologickou léčbu jinými léky odpovídající stupni II. Mikrobiologický nález E. coli v moči je pouze kontext bez dokumentované cílené terapie nebo symptomů, a proto sám nezakládá další komplikaci ani neovlivňuje stupeň.",
+        "missing_information": [],
+        "decision": null
+      }
+    },
+    {
+      "event_id": "E2",
+      "finding_ids": [
+        "F1",
+        "F2",
+        "F5"
+      ],
+      "assessment": {
+        "grade": "II",
+        "candidate_grades": [
+          "II"
+        ],
+        "why": "Pooperační bronchopneumonie vpravo bazálně byla léčena antibiotikem Augmentin i.v., což odpovídá farmakologické léčbě jinými než povolenými léky pro stupeň I, tedy Clavien–Dindo II. Přechodná hypoxemie na 2 l O2 ani vzestup CRP nejsou doloženy jako respirační selhání vyžadující JIP/umělou plicní ventilaci, proto neskýtají podklad pro IVa. Nález E. coli v moči bez symptomů a bez cílené léčby hodnotím jako doplňující kontext, nikoli jako samostatnou komplikaci.",
+        "missing_information": [],
+        "decision": null
+      }
+    },
+    {
+      "event_id": "E3",
+      "finding_ids": [
+        "F7",
+        "F8"
+      ],
+      "assessment": {
+        "grade": "I",
+        "candidate_grades": [
+          "I"
+        ],
+        "why": "D+5 nauzea a 2x zvracení po pankreatoduodenektomii byly řešeny podáním antiemetik (Degan, Torecan) a opětovným zavedením nazogastrické sondy s odvodem 150 ml stagnační sekrece. Antiemetika patří mezi povolenou léčbu pro stupeň I. Zavedení NGS je lůžkový výkon bez celkové anestezie, nikoli chirurgický, endoskopický ani radiologický výkon odpovídající IIIa. Stav se následně konzervativně upravil bez doložené nitrobřišní komplikace či orgánové dysfunkce. Bakteriurie E. coli bez cílené terapie a bez symptomů se jako samostatná komplikace nehodnotí.",
+        "missing_information": [],
+        "decision": null
+      }
+    }
+  ],
+  "missing_information": [],
+  "why": "",
+  "structural_check": null,
+  "provenance": {
+    "model_id": "deepseek-flash",
+    "decision_model_id": "",
+    "structured_output": "prompted",
+    "prompt_fingerprint": "5a10d0cf502e7e1c",
+    "endpoint": "https://api.deepseek.com",
+    "provider": "openai-compatible"
+  },
+  "event_reviews": [],
+  "rag_precedents": [],
+  "signed_by": null,
+  "original_ai_draft_id": null,
+  "replaces_assessment_id": null,
+  "ungrounded_evidence": false
+}
