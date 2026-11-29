@@ -404,12 +404,20 @@ def build_assessment_resources(assessment: QualityAssessment) -> list[dict[str, 
         span.doc_id for finding in assessment.findings for span in finding.evidence if span.grounded
     }
     comp["section"] = [
-        {"title": "Quality metrics", "entry": [{"reference": f"Observation/{obs['id']}"} for obs in metrics]},
         {
-            "title": "Findings",
-            "entry": [{"reference": f"{resource['resourceType']}/{resource['id']}"} for resource in findings],
+            "title": "Quality metrics",
+            "entry": [{"reference": f"Observation/{obs['id']}"} for obs in metrics],
         },
     ]
+    if findings:
+        comp["section"].append(
+            {
+                "title": "Findings",
+                "entry": [
+                    {"reference": f"{resource['resourceType']}/{resource['id']}"} for resource in findings
+                ],
+            }
+        )
     provenance = {
         "resourceType": "Provenance",
         "id": resource_id(comp_id, "provenance"),
@@ -419,11 +427,12 @@ def build_assessment_resources(assessment: QualityAssessment) -> list[dict[str, 
         "agent": [
             {"type": coding("author"), "who": {"reference": assessment.signed_by or "Device/cdc-ai-pipeline"}}
         ],
-        "entity": [
+    }
+    if evidence_docs:
+        provenance["entity"] = [
             {"role": "source", "what": {"reference": f"DocumentReference/{doc_id}"}}
             for doc_id in sorted(evidence_docs)
-        ],
-    }
+        ]
     return [*device, comp, *metrics, *findings, provenance]
 
 
@@ -481,6 +490,27 @@ class IrisFhirGateway:
         )
         response.raise_for_status()
         return response.json()
+
+    def case_context(self, case_id: str) -> dict[str, Any]:
+        entries: list[dict[str, Any]] = []
+        headers = {"Accept": "application/fhir+json"}
+        patient_resp = self.client.get(f"/Patient/{case_id}", headers=headers)
+        if patient_resp.status_code == 404:
+            raise LookupError("Case not found.")
+        patient_resp.raise_for_status()
+        entries.append({"resource": patient_resp.json()})
+        for resource_type in ("Encounter", "Procedure", "DocumentReference"):
+            resp = self.client.get(
+                f"/{resource_type}",
+                params={"patient": f"Patient/{case_id}", "_count": "200"},
+                headers=headers,
+            )
+            resp.raise_for_status()
+            bundle = resp.json()
+            for item in bundle.get("entry", []):
+                if "resource" in item:
+                    entries.append({"resource": item["resource"]})
+        return {"resourceType": "Bundle", "type": "searchset", "entry": entries}
 
     def close(self) -> None:
         if self.owns_client:

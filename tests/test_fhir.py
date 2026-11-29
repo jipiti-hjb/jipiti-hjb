@@ -60,6 +60,10 @@ class FhirAssessmentTests(unittest.TestCase):
         )
         resources = build_assessment_resources(assessment)
         self.assertNotIn("AdverseEvent", {resource["resourceType"] for resource in resources})
+        composition = next(resource for resource in resources if resource["resourceType"] == "Composition")
+        self.assertTrue(all(section.get("entry") for section in composition["section"]))
+        provenance = next(resource for resource in resources if resource["resourceType"] == "Provenance")
+        self.assertNotIn("entity", provenance)
 
     def test_ungrounded_evidence_has_no_document_reference_or_provenance_entity(self):
         assessment = draft()
@@ -78,7 +82,7 @@ class FhirAssessmentTests(unittest.TestCase):
         self.assertIn("doc-id", urls)
 
         provenance = next(r for r in resources if r["resourceType"] == "Provenance")
-        self.assertEqual(provenance["entity"], [])
+        self.assertNotIn("entity", provenance)
 
     def test_grade_zero_with_deviation_is_rejected(self):
         assessment = draft().model_copy(

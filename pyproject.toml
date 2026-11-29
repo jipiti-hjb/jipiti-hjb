@@ -16,6 +16,8 @@ dependencies = [
 
 [project.optional-dependencies]
 agent = ["pydantic-ai-slim[openai]>=2.0,<3"]
+vectors = ["fastembed>=0.4,<1", "hnswlib>=0.8,<1"]
+iris = ["fastembed>=0.4,<1", "intersystems-irispython>=5.0.0"]
 test = ["pytest>=8,<10", "fhir.resources>=8,<9", "pydantic-ai-slim[openai]>=2.0,<3"]
 
 [tool.setuptools.packages.find]
@@ -36,9 +38,21 @@ ignore = ["RUF001"]
 
 [tool.ruff.lint.per-file-ignores]
 "src/jipiti/models.py" = ["E741"]
+"src/jipiti/ai_review.py" = ["BLE001"]
+"src/jipiti/api.py" = ["BLE001"]
+"src/jipiti/vector_index.py" = ["BLE001"]
+"src/jipiti/vector_store.py" = ["BLE001"]
+"scripts/backfill_vectors.py" = ["BLE001", "SIM108"]
+"tests/test_vector_store.py" = ["E402"]
 
 [tool.ty.environment]
 python-version = "3.11"
 
 [tool.ty.src]
 exclude = ["docker/**"]
+
+[[tool.ty.overrides]]
+include = ["src/jipiti/similarity.py", "src/jipiti/vector_store.py"]
+
+[tool.ty.overrides.rules]
+import-not-found = "ignore"

@@ -1,0 +1,1543 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  font-size: 16px;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-ui);
+  background: var(--gov-bg);
+  color: var(--gov-text);
+  font-size: 16px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  padding-bottom: 112px;
+}
+
+:focus-visible {
+  outline: 3px solid var(--gov-primary-300);
+  outline-offset: 1px;
+}
+
+/* Institutional Sticky Header (gov.cz + #1B2D60) */
+.kmr-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: var(--gov-surface);
+  border-top: 4px solid var(--gov-primary-600);
+  border-bottom: 1px solid var(--gov-border);
+}
+
+.kmr-header-inner {
+  max-width: 1140px;
+  margin: 0 auto;
+  min-height: 68px;
+  padding: 10px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.kmr-header-left {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.kmr-patient-name {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--gov-primary-900);
+  line-height: 22px;
+}
+
+.kmr-patient-sub {
+  font-size: 13.5px;
+  color: var(--gov-text-sec);
+  line-height: 18px;
+}
+
+.kmr-header-metrics {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.kmr-progress-text {
+  font-size: 13.5px;
+  color: var(--gov-text-sec);
+  white-space: nowrap;
+}
+
+.kmr-grade-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  border-radius: var(--gov-radius);
+  background: var(--gov-primary-50);
+  border: 1px solid var(--gov-primary-300);
+  color: var(--gov-primary-600);
+  font-size: 13.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.kmr-grade-pill strong {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.kmr-grade-numeral {
+  font-family: var(--font-grade);
+  letter-spacing: 0.03em;
+}
+
+.kmr-pill-sep {
+  width: 1px;
+  height: 14px;
+  background: var(--gov-primary-300);
+}
+
+/* Main Case Feed — Container Query root for EHR iframe adaptability */
+.kmr-feed-shell {
+  max-width: 1140px;
+  margin: 22px auto 0;
+  padding: 0 20px;
+  container-type: inline-size;
+  container-name: case-feed;
+}
+
+.kmr-feed {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Case-Level Check Banner (ungrounded / cross-doc / forced Red IVa-V) */
+.kmr-case-check-card {
+  background: var(--gov-surface);
+  border: 1px solid var(--gov-border);
+  border-radius: var(--gov-radius);
+  padding: 18px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  scroll-margin-top: 88px;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.kmr-case-check-card.pulse {
+  border-color: var(--gov-primary-600);
+  box-shadow: 0 0 0 3px var(--gov-primary-300);
+}
+
+.kmr-case-check-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.kmr-case-check-links {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.kmr-doc-jump-link {
+  background: none;
+  border: none;
+  padding: 0;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--gov-primary-600);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.kmr-doc-jump-link:hover {
+  color: var(--gov-primary-700);
+}
+
+/* Collapsed Document Tiles (Layout A) */
+.kmr-tile {
+  width: 100%;
+  background: var(--gov-surface);
+  border: 1px solid var(--gov-border);
+  border-radius: var(--gov-radius);
+  padding: 12px 18px;
+  min-height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.kmr-tile:hover {
+  border-color: var(--gov-primary-600);
+  background: var(--gov-primary-50);
+}
+
+.kmr-tile.routine {
+  min-height: 46px;
+  padding: 10px 18px;
+  background: #fafbfd;
+}
+
+.kmr-tile.routine:hover {
+  background: var(--gov-primary-50);
+  border-color: var(--gov-primary-300);
+}
+
+.kmr-tile-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.kmr-chevron {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  color: var(--gov-primary-600);
+}
+
+.kmr-tile.routine .kmr-chevron {
+  color: var(--gov-text-muted);
+}
+
+.kmr-tile-day {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--gov-primary-900);
+  white-space: nowrap;
+}
+
+.kmr-tile.routine .kmr-tile-day {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--gov-text-sec);
+}
+
+.kmr-tile-title {
+  font-size: 14.5px;
+  color: var(--gov-text-sec);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kmr-tile.routine .kmr-tile-title {
+  font-size: 14px;
+  color: var(--gov-text-muted);
+}
+
+.kmr-tile-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-shrink: 0;
+}
+
+.kmr-tile-status {
+  font-size: 13px;
+  color: var(--gov-text-muted);
+  white-space: nowrap;
+}
+
+.kmr-badge-grade {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--gov-radius);
+  background: var(--gov-primary-50);
+  border: 1px solid var(--gov-primary-300);
+  color: var(--gov-primary-600);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.kmr-badge-grade strong {
+  font-family: var(--font-grade);
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+/* Expanded Report Document Card */
+.kmr-report-card {
+  position: relative;
+  background: var(--gov-surface);
+  border: 1px solid var(--gov-border);
+  border-radius: var(--gov-radius);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 376px;
+  overflow: hidden;
+  scroll-margin-top: 88px;
+  transition: box-shadow 160ms ease, border-color 160ms ease;
+}
+
+.kmr-report-card.pulse {
+  border-color: var(--gov-primary-600);
+  box-shadow: 0 0 0 3px var(--gov-primary-300);
+}
+
+/* Container query for narrow EHR iframes + viewport fallback */
+@container case-feed (max-width: 900px) {
+  .kmr-report-card {
+    grid-template-columns: 1fr;
+  }
+
+  .kmr-margin-col {
+    border-left: none;
+    border-top: 1px solid var(--gov-border);
+  }
+}
+
+@media (max-width: 960px) {
+  .kmr-report-card {
+    grid-template-columns: 1fr;
+  }
+
+  .kmr-margin-col {
+    border-left: none;
+    border-top: 1px solid var(--gov-border);
+  }
+}
+
+.kmr-paper-col {
+  padding: 28px 32px;
+}
+
+.kmr-paper-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 14px;
+  margin-bottom: 18px;
+  border-bottom: 2px solid var(--gov-bg);
+}
+
+.kmr-paper-title {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--gov-primary-900);
+  margin: 0;
+}
+
+.kmr-paper-meta {
+  font-size: 13.5px;
+  color: var(--gov-text-sec);
+  white-space: nowrap;
+}
+
+.kmr-paper-body {
+  font-size: 15.5px;
+  line-height: 1.72;
+  color: var(--gov-text);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* Paper-highlighter marks (ZERO underline) */
+.kmr-hl {
+  display: inline;
+  padding: 1px 4px;
+  border-radius: 2px;
+  color: var(--gov-text);
+  cursor: pointer;
+  text-decoration: none;
+  background-color: transparent;
+  transition: box-shadow 140ms ease, filter 120ms ease;
+}
+
+.kmr-hl:hover {
+  filter: brightness(0.95);
+}
+
+.kmr-hl.red {
+  background: var(--gov-red-bg);
+  box-shadow: inset 0 0 0 1px #f5b5b5;
+}
+
+.kmr-hl.amber {
+  background: var(--gov-warn-bg);
+  box-shadow: inset 0 0 0 1px #f0c975;
+}
+
+.kmr-hl.green {
+  background: var(--gov-ok-bg);
+  box-shadow: inset 0 0 0 1px #9fd6b0;
+}
+
+.kmr-hl.resolved {
+  background: var(--gov-resolved-bg);
+  box-shadow: inset 0 0 0 1px #cbd2d9;
+}
+
+/* Bidirectional traffic-light hover & focus ring (replaces default blue) */
+.kmr-hl.red.tl-hover,
+.kmr-hl.red.active-hl {
+  box-shadow: inset 0 0 0 1.5px var(--tl-red-stroke), 0 0 0 2px var(--tl-red-ring);
+}
+
+.kmr-hl.amber.tl-hover,
+.kmr-hl.amber.active-hl {
+  box-shadow: inset 0 0 0 1.5px var(--tl-amber-stroke), 0 0 0 2px var(--tl-amber-ring);
+}
+
+.kmr-hl.green.tl-hover,
+.kmr-hl.green.active-hl {
+  box-shadow: inset 0 0 0 1.5px var(--tl-green-stroke), 0 0 0 2px var(--tl-green-ring);
+}
+
+.kmr-hl.resolved.tl-hover,
+.kmr-hl.resolved.active-hl {
+  box-shadow: inset 0 0 0 1.5px var(--tl-resolved-stroke), 0 0 0 2px var(--tl-resolved-ring);
+}
+
+/* Right Review Margin */
+.kmr-margin-col {
+  background: var(--gov-surface-alt);
+  border-left: 1px solid var(--gov-border);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.kmr-margin-top-bar {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.kmr-link-btn {
+  background: none;
+  border: none;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--gov-primary-600);
+  cursor: pointer;
+  padding: 4px 8px;
+  text-decoration: underline;
+}
+
+.kmr-link-btn:hover {
+  color: var(--gov-primary-700);
+}
+
+.kmr-mcard {
+  background: var(--gov-surface);
+  border: 1px solid var(--gov-border);
+  border-radius: var(--gov-radius);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.kmr-mcard[data-tier='red'].tl-hover,
+.kmr-mcard[data-tier='red'].focused {
+  border-color: var(--tl-red-stroke);
+  box-shadow: 0 0 0 2px var(--tl-red-ring);
+}
+
+.kmr-mcard[data-tier='amber'].tl-hover,
+.kmr-mcard[data-tier='amber'].focused {
+  border-color: var(--tl-amber-stroke);
+  box-shadow: 0 0 0 2px var(--tl-amber-ring);
+}
+
+.kmr-mcard[data-tier='green'].tl-hover,
+.kmr-mcard[data-tier='green'].focused {
+  border-color: var(--tl-green-stroke);
+  box-shadow: 0 0 0 2px var(--tl-green-ring);
+}
+
+.kmr-mcard[data-tier='resolved'].tl-hover,
+.kmr-mcard[data-tier='resolved'].focused {
+  border-color: var(--tl-resolved-stroke);
+  box-shadow: 0 0 0 2px var(--tl-resolved-ring);
+}
+
+.kmr-mcard-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.kmr-mtag {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 3px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.kmr-mtag.red {
+  background: var(--gov-red-bg);
+  color: var(--gov-red-fg);
+}
+
+.kmr-mtag.amber {
+  background: var(--gov-warn-bg);
+  color: var(--gov-warn-fg);
+}
+
+.kmr-mtag.green {
+  background: var(--gov-ok-bg);
+  color: var(--gov-ok-fg);
+}
+
+.kmr-event-ref {
+  font-size: 12px;
+  color: var(--gov-text-muted);
+}
+
+.kmr-mcard-title {
+  font-size: 14.5px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--gov-text);
+}
+
+.kmr-mcard-footnote {
+  font-size: 12.5px;
+  color: var(--gov-text-sec);
+  line-height: 17px;
+}
+
+/* Radio Candidate Set Options */
+.kmr-opt-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.kmr-opt-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--gov-border);
+  border-radius: var(--gov-radius);
+  background: var(--gov-surface);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 14px;
+  color: var(--gov-text);
+  text-align: left;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+.kmr-opt-row:hover {
+  border-color: var(--gov-primary-600);
+  background: var(--gov-primary-50);
+}
+
+.kmr-opt-row.selected {
+  border-color: var(--gov-primary-600);
+  background: var(--gov-primary-50);
+}
+
+.kmr-opt-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.kmr-radio-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid var(--gov-border-strong);
+  background: #ffffff;
+  flex-shrink: 0;
+}
+
+.kmr-opt-row.selected .kmr-radio-dot {
+  border-color: var(--gov-primary-600);
+  background: var(--gov-primary-600);
+  box-shadow: inset 0 0 0 3px #ffffff;
+}
+
+.kmr-opt-grade {
+  font-family: var(--font-grade);
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--gov-text-sec);
+  flex-shrink: 0;
+}
+
+.kmr-opt-row.selected .kmr-opt-grade {
+  color: var(--gov-primary-600);
+}
+
+/* Manual Grade Picker */
+.kmr-grade-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.kmr-grade-chip {
+  padding: 6px 11px;
+  border: 1px solid var(--gov-border-strong);
+  border-radius: var(--gov-radius);
+  background: #ffffff;
+  font-family: var(--font-grade);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  color: var(--gov-text);
+}
+
+.kmr-grade-chip:hover {
+  border-color: var(--gov-primary-600);
+}
+
+.kmr-grade-chip.active {
+  background: var(--gov-primary-600);
+  border-color: var(--gov-primary-600);
+  color: #ffffff;
+}
+
+.kmr-edit-input {
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--gov-border-strong);
+  border-radius: var(--gov-radius);
+  font-family: inherit;
+  font-size: 14px;
+  color: var(--gov-text);
+  background: #ffffff;
+}
+
+/* Unified #1B2D60 gov-button alignment (style outer .gov-button host; keep inner .element transparent) */
+.kmr-btn-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.kmr-btn-row.equal > .gov-button {
+  flex: 1;
+  min-width: 0;
+  max-width: none;
+}
+
+.kmr-full-btn {
+  width: 100%;
+  max-width: none;
+}
+
+.gov-button.kmr-btn {
+  --height: 40px;
+  --padding-x: 16px;
+  --border-radius: var(--gov-radius);
+  font-family: var(--font-ui);
+}
+
+.gov-button.kmr-btn > .element {
+  background-color: transparent;
+  border: 0;
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.gov-button.kmr-btn[type='solid'][color='primary'] {
+  --background: var(--gov-primary-600);
+  --hover-background: var(--gov-primary-700);
+  --active-background: var(--gov-primary-900);
+  --color: #ffffff;
+}
+
+.gov-button.kmr-btn[type='outlined'][color='primary'] {
+  --background: #ffffff;
+  --hover-background: var(--gov-primary-50);
+  --active-background: #e4e9f4;
+  --border: var(--gov-primary-600);
+  --color: var(--gov-primary-600);
+}
+
+.gov-button.kmr-btn[type='base'][color='primary'] {
+  --background: transparent;
+  --hover-background: var(--gov-primary-50);
+  --active-background: #e4e9f4;
+  --color: var(--gov-primary-600);
+}
+
+/* Per-Report Resolved Panel */
+.kmr-resolved-panel {
+  background: var(--gov-surface);
+  border: 1px solid var(--gov-border);
+  border-radius: var(--gov-radius);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.kmr-res-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--gov-text-sec);
+}
+
+.kmr-res-grade {
+  font-family: var(--font-grade);
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--gov-primary-600);
+  line-height: 36px;
+}
+
+.kmr-res-divider {
+  height: 1px;
+  background: var(--gov-border);
+}
+
+.kmr-res-summaries {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.kmr-res-note {
+  font-size: 14px;
+  color: var(--gov-text-sec);
+  line-height: 20px;
+}
+
+/* Sticky Bottom Floating Gate Bar */
+.kmr-floating-wrap {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 40;
+}
+
+.kmr-floating-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 48px;
+  padding: 0 22px;
+  border-radius: var(--gov-radius);
+  border: none;
+  font-family: var(--font-ui);
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(17, 29, 64, 0.24);
+  white-space: nowrap;
+}
+
+.kmr-floating-bar.blocked {
+  background: var(--gov-primary-900);
+  color: #ffffff;
+}
+
+.kmr-floating-bar.blocked .kmr-bar-sep {
+  width: 1px;
+  height: 16px;
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.kmr-floating-bar.blocked .kmr-bar-cta {
+  color: var(--gov-primary-300);
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.kmr-floating-bar.ready {
+  background: var(--gov-primary-600);
+  color: #ffffff;
+  font-weight: 700;
+  padding: 0 28px;
+}
+
+.kmr-floating-bar.ready:hover {
+  background: var(--gov-primary-700);
+}
+
+/* Native HTML <dialog> for Clinician Sign-Off */
+dialog.kmr-dialog {
+  width: min(560px, calc(100vw - 32px));
+  max-height: 90vh;
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--gov-border);
+  border-top: 4px solid var(--gov-primary-600);
+  border-radius: var(--gov-radius);
+  background: var(--gov-surface);
+  color: var(--gov-text);
+  box-shadow: 0 14px 36px rgba(17, 29, 64, 0.22);
+  overflow-y: auto;
+}
+
+dialog.kmr-dialog::backdrop {
+  background: rgba(17, 29, 64, 0.45);
+}
+
+.kmr-dialog-body {
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.kmr-dialog-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.kmr-dialog-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--gov-primary-900);
+}
+
+.kmr-dialog-sub {
+  font-size: 14px;
+  color: var(--gov-text-sec);
+  margin-top: 2px;
+}
+
+.kmr-close-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--gov-text-sec);
+  padding: 6px;
+  border-radius: var(--gov-radius);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.kmr-close-btn:hover {
+  background: var(--gov-bg);
+  color: var(--gov-text);
+}
+
+.kmr-hero-strip {
+  background: var(--gov-primary-50);
+  border: 1px solid var(--gov-primary-300);
+  border-radius: var(--gov-radius);
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.kmr-hero-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--gov-primary-600);
+}
+
+.kmr-hero-grade {
+  font-family: var(--font-grade);
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--gov-primary-600);
+  line-height: 38px;
+}
+
+.kmr-hero-right {
+  text-align: right;
+}
+
+.kmr-hero-sublabel {
+  font-size: 13px;
+  color: var(--gov-text-sec);
+}
+
+.kmr-hero-count {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--gov-primary-900);
+}
+
+.kmr-ev-heading {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--gov-text-sec);
+  margin-bottom: 8px;
+}
+
+.kmr-ev-items {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.kmr-ev-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  background: var(--gov-bg);
+  border-radius: var(--gov-radius);
+  font-size: 14px;
+}
+
+.kmr-ev-grade {
+  font-family: var(--font-grade);
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--gov-primary-600);
+  white-space: nowrap;
+}
+
+.kmr-cb-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14.5px;
+  cursor: pointer;
+}
+
+.kmr-cb-label input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--gov-primary-600);
+}
+
+.kmr-fhir-note {
+  font-size: 13.5px;
+  color: var(--gov-text-sec);
+}
+
+.kmr-inline-error {
+  padding: 10px 14px;
+  border-radius: var(--gov-radius);
+  background: var(--gov-red-bg);
+  color: var(--gov-red-fg);
+  border: 1px solid #f5b5b5;
+  font-size: 14px;
+}
+
+.kmr-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+/* Closed / Saved Screen & Loading / Error States */
+.kmr-status-card {
+  max-width: 560px;
+  margin: 110px auto;
+  background: var(--gov-surface);
+  border: 1px solid var(--gov-border);
+  border-top: 4px solid var(--gov-primary-600);
+  border-radius: var(--gov-radius);
+  padding: 32px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  align-items: center;
+}
+
+.kmr-status-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--gov-primary-900);
+}
+
+.kmr-status-sub {
+  font-size: 15px;
+  color: var(--gov-text-sec);
+}
+
+.kmr-status-hint {
+  font-size: 13.5px;
+  color: var(--gov-text-muted);
+}
+
+.kmr-status-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.kmr-saved-grade {
+  font-family: var(--font-grade);
+  letter-spacing: 0.03em;
+  color: var(--gov-primary-600);
+  font-weight: 700;
+}
+
+/* AI Second-Read Comparison Panel */
+.kmr-ai-panel {
+  background: var(--gov-surface);
+  border: 1px solid var(--gov-border);
+  border-top: 4px solid var(--gov-primary-600);
+  border-radius: var(--gov-radius);
+  margin-bottom: 24px;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.kmr-ai-panel-header {
+  padding: 14px 20px;
+  background: var(--gov-surface-alt);
+  border-bottom: 1px solid var(--gov-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.kmr-ai-header-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.kmr-ai-panel-pill {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 2px 8px;
+  background: var(--gov-primary-600);
+  color: #ffffff;
+  border-radius: var(--gov-radius);
+}
+
+.kmr-ai-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--gov-primary-900);
+}
+
+.kmr-ai-toggle-btn {
+  background: transparent;
+  border: 1px solid var(--gov-border);
+  border-radius: var(--gov-radius);
+  color: var(--gov-primary-600);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 5px 12px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.kmr-ai-toggle-btn:hover {
+  background: var(--gov-primary-50);
+  border-color: var(--gov-primary-300);
+}
+
+.kmr-ai-panel-body {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.kmr-ai-lead {
+  margin: 0;
+  font-size: 14px;
+  color: var(--gov-text-sec);
+  line-height: 1.5;
+}
+
+.kmr-ai-alert {
+  padding: 12px 16px;
+  border-radius: var(--gov-radius);
+  font-size: 13.5px;
+  line-height: 1.45;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.kmr-ai-alert-warn {
+  background: var(--gov-warn-bg);
+  border: 1px solid var(--tl-amber-stroke);
+  color: var(--gov-warn-fg);
+}
+
+.kmr-ai-alert-error {
+  background: var(--gov-red-bg);
+  border: 1px solid var(--tl-red-stroke);
+  color: var(--gov-red-fg);
+}
+
+.kmr-ai-alert-strong {
+  font-weight: 700;
+}
+
+.kmr-ai-config-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  background: var(--gov-surface-alt);
+  border: 1px solid var(--gov-border);
+  border-radius: var(--gov-radius);
+  padding: 16px;
+}
+
+.kmr-ai-input-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.kmr-ai-label {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--gov-primary-900);
+}
+
+.kmr-ai-text-input {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--gov-border-strong);
+  border-radius: var(--gov-radius);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  color: var(--gov-text);
+  background: var(--gov-surface);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.kmr-ai-text-input:focus {
+  outline: none;
+  border-color: var(--gov-primary-600);
+  box-shadow: 0 0 0 3px var(--gov-primary-300);
+}
+
+.kmr-ai-error-text {
+  font-size: 12px;
+  color: var(--gov-red-fg);
+  font-weight: 600;
+}
+
+.kmr-ai-actions-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.kmr-ai-checkbox-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  color: var(--gov-text);
+  cursor: pointer;
+  user-select: none;
+}
+
+.kmr-ai-checkbox {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--gov-primary-600);
+  cursor: pointer;
+}
+
+.kmr-ai-loading-state {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  background: var(--gov-primary-50);
+  border: 1px solid var(--gov-primary-300);
+  border-radius: var(--gov-radius);
+  color: var(--gov-primary-700);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.kmr-ai-results {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.kmr-ai-results-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+  color: var(--gov-text-muted);
+  border-bottom: 1px solid var(--gov-border);
+  padding-bottom: 8px;
+}
+
+.kmr-ai-meta-note {
+  font-style: italic;
+}
+
+/* Comparison side-by-side cards grid */
+.kmr-ai-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 18px;
+  align-items: start;
+}
+
+.kmr-ai-model-card {
+  background: var(--gov-surface);
+  border: 1px solid var(--gov-border);
+  border-radius: var(--gov-radius);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  transition: border-color 0.15s ease;
+}
+
+.kmr-ai-card-baseline {
+  border-left: 4px solid var(--gov-primary-600);
+  background: linear-gradient(180deg, var(--gov-primary-50) 0%, var(--gov-surface) 60px);
+}
+
+.kmr-ai-card-top {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.kmr-ai-card-title-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.kmr-ai-card-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--gov-primary-900);
+  line-height: 1.3;
+}
+
+.kmr-ai-card-badges {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.kmr-ai-source-badge {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: var(--gov-radius);
+  background: var(--gov-surface-alt);
+  border: 1px solid var(--gov-border);
+  color: var(--gov-text-sec);
+}
+
+.kmr-ai-source-badge.baseline {
+  background: var(--gov-primary-100);
+  border-color: var(--gov-primary-300);
+  color: var(--gov-primary-700);
+}
+
+.kmr-ai-status-badge {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: var(--gov-radius);
+}
+
+.kmr-ai-status-badge.success {
+  background: var(--gov-ok-bg);
+  color: var(--gov-ok-fg);
+  border: 1px solid var(--tl-green-stroke);
+}
+
+.kmr-ai-status-badge.error {
+  background: var(--gov-red-bg);
+  color: var(--gov-red-fg);
+  border: 1px solid var(--tl-red-stroke);
+}
+
+.kmr-ai-card-summary {
+  margin: 0;
+  font-size: 13px;
+  color: var(--gov-text-sec);
+  line-height: 1.45;
+}
+
+.kmr-ai-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  background: var(--gov-surface-alt);
+  border: 1px solid var(--gov-border);
+  border-radius: var(--gov-radius);
+  padding: 10px 12px;
+}
+
+.kmr-ai-metric-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.kmr-ai-metric-name {
+  font-size: 11.5px;
+  color: var(--gov-text-muted);
+}
+
+.kmr-ai-metric-value {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--gov-primary-900);
+}
+
+.kmr-ai-model-error-banner {
+  background: var(--gov-red-bg);
+  border: 1px solid var(--tl-red-stroke);
+  color: var(--gov-red-fg);
+  border-radius: var(--gov-radius);
+  padding: 10px 12px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.kmr-ai-error-label {
+  font-weight: 700;
+  margin-right: 4px;
+}
+
+.kmr-ai-findings-container {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.kmr-ai-findings-title {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--gov-primary-900);
+  border-bottom: 1px solid var(--gov-border);
+  padding-bottom: 4px;
+}
+
+.kmr-ai-no-findings {
+  font-size: 13px;
+  color: var(--gov-text-muted);
+  font-style: italic;
+  padding: 8px 0;
+}
+
+.kmr-ai-findings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.kmr-ai-finding-item {
+  background: var(--gov-surface);
+  border: 1px solid var(--gov-border);
+  border-radius: var(--gov-radius);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.kmr-ai-finding-item:hover,
+.kmr-ai-finding-item:focus-visible {
+  border-color: var(--gov-primary-600);
+  box-shadow: 0 0 0 2px var(--gov-primary-300);
+  background: var(--gov-primary-50);
+}
+
+.kmr-ai-finding-row-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.kmr-ai-finding-label {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--gov-primary-900);
+  line-height: 1.3;
+}
+
+.kmr-ai-finding-tags {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.kmr-ai-finding-grade {
+  font-size: 12px;
+  font-weight: 700;
+  font-family: var(--font-grade);
+  padding: 1px 6px;
+  border-radius: var(--gov-radius);
+  background: var(--gov-primary-100);
+  border: 1px solid var(--gov-primary-300);
+  color: var(--gov-primary-700);
+}
+
+.kmr-ai-finding-grade.muted {
+  background: var(--gov-surface-alt);
+  border-color: var(--gov-border);
+  color: var(--gov-text-muted);
+}
+
+.kmr-ai-finding-conf {
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: var(--gov-radius);
+  background: var(--gov-surface-alt);
+  border: 1px solid var(--gov-border);
+  color: var(--gov-text-sec);
+}
+
+.kmr-ai-finding-grounded {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: var(--gov-radius);
+}
+
+.kmr-ai-finding-grounded.grounded-ok {
+  background: var(--gov-ok-bg);
+  color: var(--gov-ok-fg);
+  border: 1px solid var(--tl-green-stroke);
+}
+
+.kmr-ai-finding-grounded.grounded-warn {
+  background: var(--gov-warn-bg);
+  color: var(--gov-warn-fg);
+  border: 1px solid var(--tl-amber-stroke);
+}
+
+.kmr-ai-finding-quote {
+  margin: 0;
+  padding: 6px 10px;
+  border-left: 3px solid var(--gov-primary-300);
+  background: var(--gov-surface-alt);
+  font-size: 12.5px;
+  color: var(--gov-text);
+  font-style: italic;
+  line-height: 1.4;
+  border-radius: 0 var(--gov-radius) var(--gov-radius) 0;
+}
+
+.kmr-ai-finding-rationale {
+  font-size: 12.5px;
+  color: var(--gov-text-sec);
+  line-height: 1.4;
+}
+
+.kmr-ai-dim-text {
+  color: var(--gov-primary-900);
+  font-weight: 600;
+}
+
+.kmr-ai-finding-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--gov-border);
+}
+
+.kmr-ai-doc-jump-btn {
+  background: transparent;
+  border: none;
+  padding: 0;
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--gov-primary-600);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.kmr-ai-doc-jump-btn:hover {
+  color: var(--gov-primary-700);
+}
+
+.kmr-ai-matched-tag {
+  font-size: 11.5px;
+  color: var(--gov-text-muted);
+}
+
+.kmr-ai-matched-tag code {
+  font-family: monospace;
+  background: var(--gov-surface-alt);
+  padding: 1px 4px;
+  border-radius: 2px;
+  border: 1px solid var(--gov-border);
+  color: var(--gov-primary-700);
+}
+

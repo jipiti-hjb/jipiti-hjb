@@ -29,12 +29,22 @@ mechanisms from capabilities that require clinical data, trained artifacts, or e
   `Observation`; links use `urn:jipiti:target-finding` and evidence uses
   `urn:jipiti:evidence-document`.
 - Metric Observations for the overall grade, CCI, traffic light, explanation, `why`, and each
-  `missing_information` item. AIAST on the draft, standard Composition replacement links, and
-  separate AI/clinician Provenance.
-- Reconstruction of the current assessment from FHIR itself, including findings and evidence,
-  for sign-off. The in-memory test repository likewise stores FHIR resources, not a parallel
-  clinical object model.
-- Typed FastAPI endpoints for assessment, current state, history, and clinician sign-off.
+  `missing_information` item. Grade `0` with no deviation findings writes no `AdverseEvent`.
+  AIAST on the draft, standard Composition replacement links, and separate AI/clinician
+  Provenance.
+- Reconstruction of the current assessment and source case context from FHIR itself, including
+  findings and evidence, for sign-off and the frontend. The in-memory test repository likewise
+  stores FHIR resources, not a parallel clinical object model.
+- Typed FastAPI endpoints for assessment, current state, history, case context, clinician
+  sign-off, case-to-case vector similarity, and the optional AI second read.
+- Strict-offline local E5 embeddings with an IRIS-managed, derived HNSW vector cache populated
+  automatically after ingestion and rebuildable from canonical FHIR documents.
+- Optional OpenAI-compatible AI second read with provider/model comparison, strict JSON output,
+  verbatim quote grounding, ungrounded-quote rejection, a typed-findings baseline, and
+  server-only credentials. AI findings are presentation-only and never mutate the clinical
+  assessment.
+- Dockerized React clinical review frontend with evidence highlighting, sign-off, similar cases,
+  and an AI comparison panel.
 
 ## Contract for future backend work
 
@@ -51,6 +61,12 @@ decision-model contract; do not infer it from the finding order.
 
 Without a calibration artifact the service deliberately returns `Red` for a single grade and
 `Yellow` for an unresolved or ambiguous grade.
+
+The `Jipiti.VectorCache` HNSW cache is derived from canonical FHIR DocumentReference state and
+is never a separate clinical source of truth. It stores no raw clinical document text. A
+backfill is idempotent and can rebuild the cache after model or index changes. Production-like
+volume testing and explicit model-version migration still need to run on the target IRIS
+Community/Enterprise configuration.
 
 ## Mandatory before a hospital pilot
 
@@ -75,5 +91,6 @@ Without a calibration artifact the service deliberately returns `Red` for a sing
 7. **Model provenance:** store the model identifier, prompt version, and provider endpoint in
    the AI `Provenance` record so a draft can be reproduced or audited.
 
-Store authentication, security headers, production analytics, DSPy optimization, trained local
-language models, and frontend presentation are deliberately not claimed by this backend PR.
+Store authentication, security headers, production analytics, DSPy optimization, and trained local
+language models are deliberately not claimed. The included AI comparison is an evidence-marking
+demonstrator, not a validated diagnostic model.

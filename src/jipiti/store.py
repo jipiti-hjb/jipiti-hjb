@@ -2,18 +2,26 @@
 
 from __future__ import annotations
 
+import base64
+import binascii
+import re
 from copy import deepcopy
+from datetime import datetime
 from typing import Any, Protocol
 
 import httpx
 from pydantic import ValidationError
 
-from .fhir import CASE_SYSTEM, IrisFhirGateway, build_assessment_resources, build_case_resources
+from .fhir import ANCHOR, CASE_SYSTEM, IrisFhirGateway, build_assessment_resources, build_case_resources
 from .models import CDGrade, EvidenceSpan, Finding, FindingKind, QualityAssessment
 
 
 class AssessmentNotFound(LookupError):
     """No Quality Assessment exists for the requested case."""
+
+
+class CaseContextNotFound(LookupError):
+    """No source case context exists for the requested case."""
 
 
 class AssessmentCorrupt(ValueError):
@@ -191,10 +199,95 @@ def _assessment_from_bundle(bundle: dict[str, Any]) -> QualityAssessment:
     )
 
 
+def _parse_iso_day_offset(value: str | None) -> tuple[int, str]:
+    if not value:
+        return 0, ""
+    try:
+        dt = datetime.fromisoformat(value)
+        delta = dt - ANCHOR
+        return delta.days, dt.strftime("%H:%M")
+    except ValueError:
+        return 0, ""
+
+
+def case_context_from_bundle(case_id: str, bundle: dict[str, Any]) -> dict[str, Any]:
+    """Reconstruct source patient, procedure, and clinical documents from FHIR R4 resources."""
+    resources = [entry["resource"] for entry in bundle.get("entry", []) if "resource" in entry]
+    patient = next((r for r in resources if r.get("resourceType") == "Patient"), None)
+    encounter = next((r for r in resources if r.get("resourceType") == "Encounter"), None)
+    procedures = [
+        r
+        for r in resources
+        if r.get("resourceType") == "Procedure"
+        and not any(
+            extension_item.get("url") == "urn:jipiti:finding-kind"
+            for extension_item in r.get("extension", [])
+        )
+    ]
+    doc_refs = [r for r in resources if r.get("resourceType") == "DocumentReference"]
+
+    if patient is None and not doc_refs:
+        raise CaseContextNotFound("Case context not found.")
+
+    gender = (patient or {}).get("gender", "unknown")
+    sex = "žena" if gender == "female" else "muž" if gender == "male" else None
+    age_ext = extension(patient or {}, "urn:jipiti:age-at-operation") if patient else None
+    age = age_ext.get("valueInteger") if age_ext else None
+
+    diagnosis_code = None
+    if encounter:
+        diag_list = encounter.get("diagnosis") or []
+        if diag_list:
+            diagnosis_code = (diag_list[0].get("condition") or {}).get("display")
+
+    period = (encounter or {}).get("period") or {}
+    admit_day = _parse_iso_day_offset(period.get("start"))[0] if period.get("start") else 0
+    discharge_day = _parse_iso_day_offset(period.get("end"))[0] if period.get("end") else 0
+
+    operation_titles = [text for proc in procedures if (text := (proc.get("code") or {}).get("text"))]
+
+    documents = []
+    for doc in doc_refs:
+        attachment = ((doc.get("content") or [{}])[0]).get("attachment") or {}
+        raw_b64 = attachment.get("data") or ""
+        try:
+            content = base64.b64decode(raw_b64).decode("utf-8") if raw_b64 else ""
+        except (binascii.Error, UnicodeDecodeError):
+            content = ""
+        description = doc.get("description") or ""
+        iso_day, time_label = _parse_iso_day_offset(doc.get("date"))
+        day_match = re.search(r"\bD([+-]\d+)\b", description)
+        day_offset = int(day_match.group(1)) if day_match else iso_day
+        documents.append(
+            {
+                "doc_id": doc["id"],
+                "doc_type": (doc.get("type") or {}).get("text") or "ClinicalDocument",
+                "day_offset": day_offset,
+                "time_label": time_label,
+                "date_raw": doc.get("date") or "",
+                "description": description,
+                "content": content,
+            }
+        )
+
+    documents.sort(key=lambda d: (d["day_offset"], d["time_label"], d["doc_id"]), reverse=True)
+    return {
+        "case_id": case_id,
+        "sex": sex,
+        "age": age,
+        "diagnosis_code": diagnosis_code,
+        "admit_day": admit_day,
+        "discharge_day": discharge_day,
+        "operation_titles": operation_titles,
+        "documents": documents,
+    }
+
+
 class AssessmentRepository(Protocol):
     def save_assessment(self, case: Any | None, assessment: QualityAssessment) -> None: ...
     def get_assessment(self, case_id: str) -> QualityAssessment: ...
     def history(self, case_id: str) -> dict[str, Any]: ...
+    def get_case_context(self, case_id: str) -> dict[str, Any]: ...
 
 
 class InMemoryFhirRepository:
@@ -252,6 +345,19 @@ class InMemoryFhirRepository:
     def get_assessment(self, case_id: str) -> QualityAssessment:
         return assessment_from_bundle(self.history(case_id))
 
+    def get_case_context(self, case_id: str) -> dict[str, Any]:
+        patient_ref = f"Patient/{case_id}"
+        entries: list[dict[str, Any]] = []
+        for (rtype, rid), resource in sorted(self.resources.items()):
+            if (rtype == "Patient" and rid == case_id) or (
+                rtype in ("Encounter", "Procedure", "DocumentReference")
+                and (resource.get("subject") or {}).get("reference") == patient_ref
+            ):
+                entries.append({"resource": deepcopy(resource)})
+        return case_context_from_bundle(
+            case_id, {"resourceType": "Bundle", "type": "searchset", "entry": entries}
+        )
+
 
 class IrisFhirRepository:
     def __init__(self, client: httpx.Client):
@@ -269,12 +375,21 @@ class IrisFhirRepository:
     def get_assessment(self, case_id: str) -> QualityAssessment:
         return assessment_from_bundle(self.history(case_id))
 
+    def get_case_context(self, case_id: str) -> dict[str, Any]:
+        try:
+            bundle = self.gateway.case_context(case_id)
+        except LookupError as error:
+            raise CaseContextNotFound("Case context not found.") from error
+        return case_context_from_bundle(case_id, bundle)
+
 
 __all__ = [
     "AssessmentCorrupt",
     "AssessmentNotFound",
     "AssessmentRepository",
+    "CaseContextNotFound",
     "InMemoryFhirRepository",
     "IrisFhirRepository",
     "assessment_from_bundle",
+    "case_context_from_bundle",
 ]
