@@ -13,7 +13,16 @@ import httpx
 from pydantic import ValidationError
 
 from .fhir import ANCHOR, CASE_SYSTEM, IrisFhirGateway, build_assessment_resources, build_case_resources
-from .models import CDGrade, EvidenceSpan, Finding, FindingKind, QualityAssessment
+from .models import (
+    CDGrade,
+    EvidenceSpan,
+    Finding,
+    FindingKind,
+    FindingReview,
+    FindingReviewDecision,
+    FindingTriage,
+    QualityAssessment,
+)
 
 
 class AssessmentNotFound(LookupError):
@@ -60,7 +69,10 @@ def _assessment_from_bundle(bundle: dict[str, Any]) -> QualityAssessment:
         item = extension(composition, "urn:jipiti:assessment-version") or {}
         return item.get("valueInteger", 1)
 
-    composition = max(compositions, key=version)
+    def updated(composition):
+        return composition.get("date") or ""
+
+    composition = max(compositions, key=lambda item: (version(item), updated(item)))
     linked_resources = {
         entry["reference"] for section in composition.get("section", []) for entry in section.get("entry", [])
     }
@@ -132,6 +144,11 @@ def _assessment_from_bundle(bundle: dict[str, Any]) -> QualityAssessment:
         why = extension_value(resource, "urn:jipiti:finding-why")
         if not content or not why:
             raise AssessmentCorrupt(f"Finding {reference} lacks content or reasoning.")
+        triage_value = extension_value(resource, "urn:jipiti:finding-triage", default="yellow")
+        try:
+            triage = FindingTriage(triage_value)
+        except ValueError as error:
+            raise AssessmentCorrupt(f"Finding {reference} has an unknown triage value.") from error
         targets = []
         for item in resource.get("extension", []):
             if item.get("url") != "urn:jipiti:target-finding":
@@ -166,10 +183,35 @@ def _assessment_from_bundle(bundle: dict[str, Any]) -> QualityAssessment:
                 content=content,
                 why=why,
                 day_offset=extension_value(resource, "urn:jipiti:day-offset", "valueInteger"),
+                triage=triage,
                 evidence=evidence,
                 target_finding_ids=targets,
             )
         )
+
+    reviews: list[FindingReview] = []
+    for item in composition.get("extension", []):
+        if item.get("url") != "urn:jipiti:finding-review":
+            continue
+        fields = {nested["url"]: nested for nested in item.get("extension", [])}
+        finding_id = fields.get("finding-id", {}).get("valueString")
+        decision_value = fields.get("decision", {}).get("valueString")
+        practitioner = fields.get("practitioner", {}).get("valueString")
+        reviewed_at_value = fields.get("reviewed-at", {}).get("valueDateTime")
+        if not finding_id or not decision_value or not practitioner or not reviewed_at_value:
+            raise AssessmentCorrupt("Clinician review extension is incomplete.")
+        try:
+            reviews.append(
+                FindingReview(
+                    finding_id=finding_id,
+                    decision=FindingReviewDecision(decision_value),
+                    comment=fields.get("comment", {}).get("valueString", ""),
+                    practitioner=practitioner,
+                    reviewed_at=datetime.fromisoformat(reviewed_at_value),
+                )
+            )
+        except (ValueError, ValidationError) as error:
+            raise AssessmentCorrupt("Clinician review extension is invalid.") from error
 
     author = (composition.get("author") or [{}])[0].get("reference")
     original = extension(composition, "urn:jipiti:original-ai-draft")
@@ -192,6 +234,7 @@ def _assessment_from_bundle(bundle: dict[str, Any]) -> QualityAssessment:
         findings=findings,
         why=(first("assessment-why") or {}).get("valueString", ""),
         missing_information=missing,
+        finding_reviews=reviews,
         signed_by=None if author == "Device/cdc-ai-pipeline" else author,
         original_ai_draft_id=(original or {}).get("valueReference", {}).get("reference", "").split("/")[-1]
         or None,
@@ -286,6 +329,7 @@ def case_context_from_bundle(case_id: str, bundle: dict[str, Any]) -> dict[str, 
 class AssessmentRepository(Protocol):
     def save_assessment(self, case: Any | None, assessment: QualityAssessment) -> None: ...
     def get_assessment(self, case_id: str) -> QualityAssessment: ...
+    def list_assessments(self) -> list[QualityAssessment]: ...
     def history(self, case_id: str) -> dict[str, Any]: ...
     def get_case_context(self, case_id: str) -> dict[str, Any]: ...
 
@@ -345,6 +389,18 @@ class InMemoryFhirRepository:
     def get_assessment(self, case_id: str) -> QualityAssessment:
         return assessment_from_bundle(self.history(case_id))
 
+    def list_assessments(self) -> list[QualityAssessment]:
+        case_ids = sorted(
+            {
+                resource["identifier"]["value"]
+                for (resource_type, _), resource in self.resources.items()
+                if resource_type == "Composition"
+                and (resource.get("identifier") or {}).get("system") == CASE_SYSTEM
+                and resource["identifier"].get("value")
+            }
+        )
+        return [self.get_assessment(case_id) for case_id in case_ids]
+
     def get_case_context(self, case_id: str) -> dict[str, Any]:
         patient_ref = f"Patient/{case_id}"
         entries: list[dict[str, Any]] = []
@@ -374,6 +430,9 @@ class IrisFhirRepository:
 
     def get_assessment(self, case_id: str) -> QualityAssessment:
         return assessment_from_bundle(self.history(case_id))
+
+    def list_assessments(self) -> list[QualityAssessment]:
+        return [self.get_assessment(case_id) for case_id in self.gateway.list_case_ids()]
 
     def get_case_context(self, case_id: str) -> dict[str, Any]:
         try:

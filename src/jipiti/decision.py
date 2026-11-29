@@ -56,6 +56,9 @@ eskalace), nebo "context" (klinicky relevantní kontext, který není ani odchyl
 - content: stručný popis česky, pouze fakta doložená citací.
 - why: proč je zjištění relevantní pro Clavien–Dindo a proč navazuje na cíle.
 - day_offset: den hospitalizace, pokud je zřejmý; jinak null.
+- triage: "green", pokud je zjištění jednoznačně doložené a jeho vztah ke klasifikaci je jasný; \
+"yellow", pokud je výklad nebo relevance nejistá a musí jej rozhodnout lékař. V pochybnostech \
+použij "yellow".
 - evidence: seznam objektů {"doc_id": "...", "text": "..."} s přesnou verbatim citací z \
 uvedeného dokumentu. Citace musí být doslovná, včetně diakritiky; nesmí být parafráze.
 - target_finding_ids: ID dřívějších findingů, na které toto zjištění navazuje (kauzálně nebo \

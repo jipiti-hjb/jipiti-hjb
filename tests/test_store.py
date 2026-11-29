@@ -152,6 +152,28 @@ class FhirRepositoryTests(unittest.TestCase):
         self.assertEqual(current.cci, 26.2)
         self.assertIn("Device", types)
 
+    def test_newer_preliminary_draft_wins_when_versions_tie(self):
+        repo = InMemoryFhirRepository()
+        older = draft().model_copy(update={"assessment_id": "CASE-001-qa-old-preliminary"})
+        newer = draft().model_copy(
+            update={"assessment_id": "CASE-001-qa-new-preliminary", "why": "Novější návrh."}
+        )
+        repo.save_assessment(None, older)
+        repo.save_assessment(None, newer)
+        for resource in repo.resources.values():
+            if resource.get("resourceType") != "Composition":
+                continue
+            resource["date"] = (
+                "2024-01-01T00:00:00Z"
+                if resource["id"] == "CASE-001-qa-old-preliminary"
+                else "2024-01-02T00:00:00Z"
+            )
+
+        current = repo.get_assessment("CASE-001")
+
+        self.assertEqual(current.assessment_id, "CASE-001-qa-new-preliminary")
+        self.assertEqual(current.why, "Novější návrh.")
+
     def test_iris_repository_uses_fhir_http_and_reconstructs_current_version(self):
         resources = build_assessment_resources(draft())
         requests = []

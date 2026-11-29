@@ -4,9 +4,15 @@ from types import SimpleNamespace
 from pydantic import ValidationError
 
 from jipiti.decision import DecisionModelUnavailable
-from jipiti.models import CDGrade
-from jipiti.service import AssessmentService, ClinicianSignOff, assessment_id, revise_assessment
-from tests.support import Document, FakeDecisionModel, analysis_for
+from jipiti.models import CDGrade, FindingKind, FindingReviewDecision, FindingTriage
+from jipiti.service import (
+    AssessmentService,
+    ClinicianSignOff,
+    FindingReviewInput,
+    assessment_id,
+    revise_assessment,
+)
+from tests.support import Document, FakeDecisionModel, analysis_for, draft
 
 
 def parsed_case(content="Dnes provedena revize v celkové anestézii."):
@@ -243,6 +249,122 @@ class AssessmentWorkflowTests(unittest.TestCase):
         self.assertEqual(final.grade, CDGrade.IIIA)
         self.assertEqual(final.cci, 26.2)
         self.assertEqual(final.findings, draft.findings)
+
+    def test_yellow_finding_requires_a_clinician_decision(self):
+        yellow = draft().model_copy(
+            update={
+                "findings": [
+                    finding.model_copy(update={"triage": FindingTriage.YELLOW})
+                    if finding.finding_id == "F1"
+                    else finding
+                    for finding in draft().findings
+                ]
+            }
+        )
+
+        with self.assertRaisesRegex(ValueError, "Nejistá zjištění"):
+            revise_assessment(
+                yellow,
+                ClinicianSignOff(action="select", practitioner="Practitioner/surgeon", grade="IIIb"),
+            )
+
+        final = revise_assessment(
+            yellow,
+            ClinicianSignOff(
+                action="select",
+                practitioner="Practitioner/surgeon",
+                grade="IIIb",
+                finding_reviews=[FindingReviewInput(finding_id="F1", decision="confirmed")],
+            ),
+        )
+
+        self.assertEqual(len(final.finding_reviews), 1)
+        self.assertEqual(final.finding_reviews[0].finding_id, "F1")
+        self.assertEqual(final.finding_reviews[0].practitioner, "Practitioner/surgeon")
+        self.assertIsNotNone(final.finding_reviews[0].reviewed_at)
+
+    def test_yellow_context_finding_does_not_block_sign_off(self):
+        context_only = draft().model_copy(
+            update={
+                "findings": [
+                    finding.model_copy(update={"triage": FindingTriage.YELLOW})
+                    if finding.kind == FindingKind.CONTEXT
+                    else finding
+                    for finding in draft().findings
+                ]
+            }
+        )
+
+        final = revise_assessment(
+            context_only,
+            ClinicianSignOff(action="select", practitioner="Practitioner/surgeon", grade="IIIb"),
+        )
+
+        self.assertEqual(final.status, "final")
+        self.assertEqual(final.finding_reviews, [])
+
+    def test_review_can_dismiss_with_a_reason_and_carries_into_amendment(self):
+        yellow = draft().model_copy(
+            update={
+                "findings": [
+                    finding.model_copy(update={"triage": FindingTriage.YELLOW})
+                    if finding.finding_id == "F1"
+                    else finding
+                    for finding in draft().findings
+                ]
+            }
+        )
+        final = revise_assessment(
+            yellow,
+            ClinicianSignOff(
+                action="select",
+                practitioner="Practitioner/surgeon",
+                grade="IIIb",
+                finding_reviews=[
+                    FindingReviewInput(
+                        finding_id="F1",
+                        decision="dismissed",
+                        comment="Není pooperační komplikace.",
+                    )
+                ],
+            ),
+        )
+        amended = revise_assessment(
+            final, ClinicianSignOff(action="amend", practitioner="Practitioner/surgeon", grade="IIIb")
+        )
+
+        self.assertEqual(final.finding_reviews[0].decision, FindingReviewDecision.DISMISSED)
+        self.assertEqual(amended.finding_reviews[0].comment, "Není pooperační komplikace.")
+
+    def test_review_rejects_unknown_and_duplicate_findings(self):
+        with self.assertRaisesRegex(ValueError, "neznámá"):
+            revise_assessment(
+                draft(),
+                ClinicianSignOff(
+                    action="select",
+                    practitioner="Practitioner/surgeon",
+                    grade="IIIb",
+                    finding_reviews=[FindingReviewInput(finding_id="F9", decision="confirmed")],
+                ),
+            )
+
+        with self.assertRaisesRegex(ValueError, "jen jednou"):
+            revise_assessment(
+                draft(),
+                ClinicianSignOff(
+                    action="select",
+                    practitioner="Practitioner/surgeon",
+                    grade="IIIb",
+                    finding_reviews=[
+                        FindingReviewInput(finding_id="F1", decision="confirmed"),
+                        FindingReviewInput(finding_id="F1", decision="confirmed"),
+                    ],
+                ),
+            )
+
+    def test_dismissed_review_requires_a_comment(self):
+        with self.assertRaises(ValidationError):
+            FindingReviewInput(finding_id="F1", decision="dismissed")
 
 
 if __name__ == "__main__":

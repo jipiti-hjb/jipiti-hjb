@@ -1,7 +1,9 @@
 import unittest
+from datetime import UTC, datetime
 
 from jipiti.fhir import build_assessment_resources, build_case_resources, transaction
-from jipiti.models import CDGrade
+from jipiti.models import CDGrade, FindingReview, FindingTriage
+from jipiti.store import assessment_from_bundle
 from tests.support import case, draft
 
 
@@ -164,6 +166,62 @@ class FhirAssessmentTests(unittest.TestCase):
         )
         self.assertEqual(provenance["agent"][0]["who"]["reference"], "Practitioner/surgeon")
         self.assertNotIn("AIAST", str(composition.get("meta", {})))
+
+    def test_finding_triage_and_clinician_reviews_round_trip(self):
+        final = draft().model_copy(
+            update={
+                "assessment_id": "CASE-001-qa-v2-final",
+                "version": 2,
+                "status": "final",
+                "traffic_light": "Green",
+                "signed_by": "Practitioner/surgeon",
+                "findings": [
+                    finding.model_copy(update={"triage": FindingTriage.YELLOW})
+                    if finding.finding_id == "F1"
+                    else finding
+                    for finding in draft().findings
+                ],
+                "finding_reviews": [
+                    FindingReview(
+                        finding_id="F1",
+                        decision="confirmed",
+                        practitioner="Practitioner/surgeon",
+                        reviewed_at=datetime.now(UTC),
+                    )
+                ],
+            }
+        )
+        resources = build_assessment_resources(final)
+        adverse_event = next(r for r in resources if r["resourceType"] == "AdverseEvent")
+        composition = next(r for r in resources if r["resourceType"] == "Composition")
+        triage = next(
+            item for item in adverse_event["extension"] if item["url"] == "urn:jipiti:finding-triage"
+        )
+        review = next(item for item in composition["extension"] if item["url"] == "urn:jipiti:finding-review")
+
+        self.assertEqual(triage["valueString"], "yellow")
+        self.assertEqual(
+            next(field for field in review["extension"] if field["url"] == "finding-id")["valueString"],
+            "F1",
+        )
+
+        restored = assessment_from_bundle(
+            {
+                "resourceType": "Bundle",
+                "type": "searchset",
+                "entry": [{"resource": resource} for resource in resources],
+            }
+        )
+        self.assertEqual(restored.findings[0].triage, FindingTriage.YELLOW)
+        self.assertEqual(restored.finding_reviews[0].finding_id, "F1")
+        self.assertEqual(restored.finding_reviews[0].decision.value, "confirmed")
+        self.assertEqual(restored.finding_reviews[0].practitioner, "Practitioner/surgeon")
+
+        from fhir.resources.R4B.adverseevent import AdverseEvent
+        from fhir.resources.R4B.composition import Composition
+
+        Composition.model_validate(composition)
+        AdverseEvent.model_validate(adverse_event)
 
 
 if __name__ == "__main__":

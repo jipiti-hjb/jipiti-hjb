@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from datetime import datetime
 from enum import StrEnum
 from typing import Literal
 
@@ -40,6 +41,13 @@ class FindingKind(StrEnum):
     CONTEXT = "context"
 
 
+class FindingTriage(StrEnum):
+    """Whether the model is sure enough to leave a finding alone or a clinician must review it."""
+
+    GREEN = "green"
+    YELLOW = "yellow"
+
+
 class EvidenceSpan(BaseModel):
     """A verbatim quote. Offsets stay unset until the pipeline resolves them."""
 
@@ -66,6 +74,7 @@ class Finding(BaseModel):
     content: str = Field(min_length=1, max_length=4000)
     why: str = Field(min_length=1, max_length=4000)
     day_offset: int | None = Field(default=None, ge=-3650, le=3650)
+    triage: FindingTriage = FindingTriage.YELLOW
     evidence: list[EvidenceSpan] = Field(min_length=1)
     target_finding_ids: list[str] = Field(default_factory=list)
 
@@ -88,6 +97,47 @@ class Finding(BaseModel):
         if len(value) != len(set(value)):
             raise ValueError("target_finding_ids must be unique")
         return value
+
+
+class FindingReviewDecision(StrEnum):
+    """The clinician's resolution of an ambiguous finding."""
+
+    CONFIRMED = "confirmed"
+    DISMISSED = "dismissed"
+    NEEDS_INFORMATION = "needs_information"
+
+
+class FindingReview(BaseModel):
+    """A clinician's auditable decision about one finding. It never mutates the AI draft."""
+
+    finding_id: str = Field(min_length=1, max_length=64)
+    decision: FindingReviewDecision
+    comment: str = Field(default="", max_length=4000)
+    practitioner: str = Field(pattern=r"^Practitioner/[A-Za-z0-9][A-Za-z0-9.-]{0,63}$")
+    reviewed_at: datetime
+
+    @field_validator("finding_id")
+    @classmethod
+    def safe_finding_id(cls, value: str) -> str:
+        return validate_fhir_id(value, field="finding_id")
+
+    @field_validator("practitioner")
+    @classmethod
+    def safe_practitioner(cls, value: str) -> str:
+        _, _, identifier = value.partition("/")
+        validate_fhir_id(identifier, field="practitioner")
+        return f"Practitioner/{identifier}"
+
+    @field_validator("comment")
+    @classmethod
+    def clean_comment(cls, value: str) -> str:
+        return value.strip()
+
+    @model_validator(mode="after")
+    def decision_needs_a_reason(self) -> FindingReview:
+        if self.decision != FindingReviewDecision.CONFIRMED and not self.comment:
+            raise ValueError("dismissed and needs_information reviews require a comment")
+        return self
 
 
 class Assessment(BaseModel):
@@ -184,6 +234,7 @@ class QualityAssessment(BaseModel):
     findings: list[Finding] = Field(default_factory=list)
     why: str = Field(default="", max_length=8000)
     missing_information: list[str] = Field(default_factory=list)
+    finding_reviews: list[FindingReview] = Field(default_factory=list)
     signed_by: str | None = None
     original_ai_draft_id: str | None = None
     replaces_assessment_id: str | None = None
@@ -206,6 +257,12 @@ class QualityAssessment(BaseModel):
         if self.grade is None and not self.missing_information:
             raise ValueError("an unresolved grade requires missing_information")
         validate_grade_support(self.grade, self.findings)
+        review_ids = [review.finding_id for review in self.finding_reviews]
+        if len(review_ids) != len(set(review_ids)):
+            raise ValueError("finding_reviews must have unique finding ids")
+        unknown = set(review_ids) - {finding.finding_id for finding in self.findings}
+        if unknown:
+            raise ValueError(f"finding_reviews reference unknown findings: {sorted(unknown)}")
         return self
 
     @computed_field
@@ -215,13 +272,63 @@ class QualityAssessment(BaseModel):
         return any(not span.grounded for finding in self.findings for span in finding.evidence)
 
 
+class CaseSummary(BaseModel):
+    """Small payload for the review worklist; it never carries clinical document text."""
+
+    case_id: str
+    status: Literal["preliminary", "final", "amended"]
+    traffic_light: TrafficLight
+    grade: CDGrade | None = None
+    candidate_set: tuple[CDGrade, ...] = ()
+    cci: float | None = None
+    version: int
+    signed_by: str | None = None
+    finding_count: int = 0
+    open_review_count: int = 0
+    missing_information_count: int = 0
+    ungrounded_evidence: bool = False
+
+    @classmethod
+    def from_assessment(cls, assessment: QualityAssessment) -> CaseSummary:
+        reviewed = {review.finding_id for review in assessment.finding_reviews}
+        open_reviews = (
+            0
+            if assessment.status != "preliminary"
+            else sum(
+                1
+                for finding in assessment.findings
+                if finding.triage == FindingTriage.YELLOW
+                and finding.kind != FindingKind.CONTEXT
+                and finding.finding_id not in reviewed
+            )
+        )
+        return cls(
+            case_id=assessment.case_id,
+            status=assessment.status,
+            traffic_light=assessment.traffic_light,
+            grade=assessment.grade,
+            candidate_set=assessment.candidate_set,
+            cci=assessment.cci,
+            version=assessment.version,
+            signed_by=assessment.signed_by,
+            finding_count=len(assessment.findings),
+            open_review_count=open_reviews,
+            missing_information_count=len(assessment.missing_information),
+            ungrounded_evidence=assessment.ungrounded_evidence,
+        )
+
+
 __all__ = [
     "Assessment",
     "CDGrade",
+    "CaseSummary",
     "DocumentAnalysis",
     "EvidenceSpan",
     "Finding",
     "FindingKind",
+    "FindingReview",
+    "FindingReviewDecision",
+    "FindingTriage",
     "QualityAssessment",
     "TrafficLight",
     "validate_fhir_id",

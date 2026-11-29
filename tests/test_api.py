@@ -83,6 +83,19 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(body["signed_by"], "Practitioner/surgeon")
         self.assertEqual(self.repo.get_assessment("CASE-001").status, "final")
 
+    def test_case_worklist_returns_latest_summary(self):
+        self.repo.save_assessment(None, draft())
+        response = self.client.get("/api/v1/cases")
+
+        self.assertEqual(response.status_code, 200, response.text)
+        items = response.json()["items"]
+        self.assertEqual(len(items), 1)
+        self.assertEqual(items[0]["case_id"], "CASE-001")
+        self.assertEqual(items[0]["status"], "preliminary")
+        self.assertEqual(items[0]["grade"], "IIIb")
+        self.assertEqual(items[0]["finding_count"], 3)
+        self.assertEqual(items[0]["open_review_count"], 0)
+
     def test_unowned_missing_case_is_404(self):
         self.assertEqual(self.client.get("/api/v1/cases/UNKNOWN").status_code, 404)
 

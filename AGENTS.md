@@ -2,13 +2,14 @@
 
 ## Project
 
-`jipiti-hjb` is the FHIR-native backend for retrospective surgical quality assessment. It
-ingests Czech NIS XML, sends the document text with a pseudonymous case id to one configured
-decision model, and persists the resulting assessment as FHIR R4 resources in IRIS. The backend
-does not de-identify free text.
+`jipiti-hjb` is the FHIR-native backend and clinician review frontend for retrospective surgical
+quality assessment. It ingests Czech NIS XML, sends the document text with a pseudonymous case id
+to one configured decision model, and persists the resulting assessment as FHIR R4 resources in
+IRIS. The backend does not de-identify free text.
 
-There is no product web UI in this repository. The browser interface is FastAPI's Swagger UI at
-`/docs`.
+The review UI lives in `frontend/` (Vite + React + the gov.cz design system). It shows the case as
+one clinical document, opens evidence spans in a side panel, and records clinician decisions only
+through sign-off. The UI is a demo shell: the mock practitioner is not authentication.
 
 ## Toolchain
 
@@ -41,6 +42,18 @@ uvx ty check --python .venv/bin/python
 ```
 
 Run `uvx ruff format .` before finishing. The tree is formatted with ruff.
+
+The review UI uses npm and Vite:
+
+```bash
+cd frontend
+npm ci
+npm test
+npm run build
+```
+
+Vite serves on `127.0.0.1:5174` during development and proxies `/api` to the backend. The
+production nginx image proxies to `backend:8050`.
 
 ## Runtime configuration
 
@@ -81,6 +94,17 @@ Never print, commit, or log secret values. `.env` is ignored by git.
 - One call returns `DocumentAnalysis`: findings plus `Assessment` (`grade`, `candidate_grades`,
   `why`, `missing_information`).
 - Findings have only three kinds: `deviation`, `intervention`, `context`. Content is freetext.
+- Each finding carries `triage`: `green` (clear and relevant) or `yellow` (clinician must
+  decide). Default is `yellow`, so a model that omits the field cannot skip review.
+- A yellow deviation or intervention finding requires a `FindingReview` (`confirmed`, `dismissed`,
+  or `needs_information`) before sign-off. Context findings are informational: they stay in the
+  assessment and in FHIR, but they do not require a review, do not block sign-off, and are hidden
+  from the review UI. Reviews are stored as `urn:jipiti:finding-review` Composition extensions; the
+  AI draft is never mutated. `dismissed` and `needs_information` require a comment.
+- The final grade remains case-level. Finding reviews are audit evidence, not a rule engine and
+  not a per-finding grade.
+- `GET /api/v1/cases` returns worklist summaries for the latest version of each case. It is the
+  only list endpoint; do not add a parallel UI-only case store.
 - `target_finding_ids` may point only to earlier findings, so the chain is a DAG by
   construction. Do not add a relation enum.
 - Evidence is a verbatim quote plus document id. The pipeline resolves offsets against the source
@@ -97,6 +121,12 @@ Never print, commit, or log secret values. `.env` is ignored by git.
   the grade. Clinician review is the only guard; do not describe the output as autonomous.
 - Drafts stay `Yellow` or `Red` because no calibration artifact exists. Do not add a fake
   `Green` path or a `confirm` action for new drafts.
+
+## UI copy
+
+- Never use em dashes (—), en dashes (–), or vertical dots (·) in UI strings, test
+  expectations, or frontend components. Use a comma, colon, period, or separate elements.
+  Write ranges with "až"; a plain hyphen is only for compound names.
 
 ## Tests and review
 

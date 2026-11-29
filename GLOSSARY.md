@@ -28,6 +28,14 @@ _Avoid_: Quote, snippet, citation
 A single extracted statement from a **Clinical Document**, typed as a **Deviation**, an **Intervention**, or a **Context Finding**. Its `content` is freetext; it carries verifiable **Evidence Spans** and optional links to earlier findings.
 _Avoid_: Claim, event, item, entity
 
+**Finding Triage**:
+The model's own, non-clinical estimate of whether a **Finding** needs a human decision: `green` for clear and relevant, `yellow` when relevance or interpretation is uncertain. It is not a grade and not a confidence percentage.
+_Avoid_: Confidence, probability, severity
+
+**Finding Review**:
+A clinician's auditable decision on a **Finding**: `confirmed`, `dismissed`, or `needs_information`, with a comment and practitioner identity. A **Yellow** finding requires a review before **Clinician Sign-Off**; reviews never modify the original AI draft.
+_Avoid_: Override, correction, annotation, label
+
 **Finding Kind**:
 One of `deviation`, `intervention`, or `context`. The kind is the only clinical type on a **Finding**; there are no sub-kinds such as bleeding, leak, or drug.
 _Avoid_: Category, label, class

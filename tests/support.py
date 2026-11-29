@@ -10,6 +10,7 @@ from jipiti.models import (
     EvidenceSpan,
     Finding,
     FindingKind,
+    FindingTriage,
     QualityAssessment,
 )
 
@@ -56,6 +57,7 @@ def findings(quote: str = "Revize v CA.", doc_id: str = "CASE-DOC-001") -> list[
             content="Pooperační kolekce v podbřišku.",
             why="Odchylka od očekávaného pooperačního průběhu.",
             day_offset=4,
+            triage=FindingTriage.GREEN,
             evidence=span(),
         ),
         Finding(
@@ -64,6 +66,7 @@ def findings(quote: str = "Revize v CA.", doc_id: str = "CASE-DOC-001") -> list[
             content="Revize v celkové anestezii.",
             why="Terapeutická eskalace v CA odpovídá stupni IIIb.",
             day_offset=4,
+            triage=FindingTriage.GREEN,
             evidence=span(),
             target_finding_ids=["F1"],
         ),
@@ -73,6 +76,7 @@ def findings(quote: str = "Revize v CA.", doc_id: str = "CASE-DOC-001") -> list[
             content="Stav po pankreatoduodenektomii.",
             why="Kontext primární operace, nikoli nová komplikace.",
             day_offset=4,
+            triage=FindingTriage.GREEN,
             evidence=span(),
         ),
     ]

@@ -3,13 +3,46 @@
 from __future__ import annotations
 
 import hashlib
+from datetime import UTC, datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field, ValidationError, field_validator
+from pydantic import BaseModel, Field, ValidationError, field_validator, model_validator
 
 from .decision import DecisionModel, DecisionModelError, DecisionModelUnavailable
 from .grading import cci
-from .models import CDGrade, QualityAssessment, validate_fhir_id
+from .models import (
+    CDGrade,
+    FindingKind,
+    FindingReview,
+    FindingReviewDecision,
+    FindingTriage,
+    QualityAssessment,
+    validate_fhir_id,
+)
+
+
+class FindingReviewInput(BaseModel):
+    """The clinician's decision for one finding, before the service stamps identity and time."""
+
+    finding_id: str = Field(min_length=1, max_length=64)
+    decision: FindingReviewDecision
+    comment: str = Field(default="", max_length=4000)
+
+    @field_validator("finding_id")
+    @classmethod
+    def safe_finding_id(cls, value: str) -> str:
+        return validate_fhir_id(value, field="finding_id")
+
+    @field_validator("comment")
+    @classmethod
+    def clean_comment(cls, value: str) -> str:
+        return value.strip()
+
+    @model_validator(mode="after")
+    def decision_needs_a_reason(self) -> FindingReviewInput:
+        if self.decision != FindingReviewDecision.CONFIRMED and not self.comment:
+            raise ValueError("dismissed and needs_information reviews require a comment")
+        return self
 
 
 class ClinicianSignOff(BaseModel):
@@ -17,6 +50,7 @@ class ClinicianSignOff(BaseModel):
     practitioner: str = Field(pattern=r"^Practitioner/[A-Za-z0-9][A-Za-z0-9.-]{0,63}$")
     grade: CDGrade | None = None
     comment_cs: str = Field(default="", max_length=4000)
+    finding_reviews: list[FindingReviewInput] = Field(default_factory=list)
 
     @field_validator("practitioner")
     @classmethod
@@ -115,6 +149,38 @@ def revise_assessment(previous: QualityAssessment, signoff: ClinicianSignOff) ->
         action_text = f"Lékař opravil stupeň na {grade.value}."
     if previous.ungrounded_evidence and not signoff.comment_cs.strip():
         raise ValueError("Neukotvené citace vyžadují při převzetí klinický komentář.")
+
+    findings_by_id = {finding.finding_id: finding for finding in previous.findings}
+    input_ids = [review.finding_id for review in signoff.finding_reviews]
+    if len(input_ids) != len(set(input_ids)):
+        raise ValueError("Každé zjištění lze zkontrolovat jen jednou.")
+    unknown = sorted(set(input_ids) - set(findings_by_id))
+    if unknown:
+        raise ValueError(f"Kontrola odkazuje na neznámá zjištění: {', '.join(unknown)}.")
+
+    reviews = {review.finding_id: review for review in previous.finding_reviews}
+    reviewed_at = datetime.now(UTC)
+    for review in signoff.finding_reviews:
+        reviews[review.finding_id] = FindingReview(
+            finding_id=review.finding_id,
+            decision=review.decision,
+            comment=review.comment,
+            practitioner=signoff.practitioner,
+            reviewed_at=reviewed_at,
+        )
+    missing_reviews = sorted(
+        finding.finding_id
+        for finding in previous.findings
+        if finding.triage == FindingTriage.YELLOW
+        and finding.kind != FindingKind.CONTEXT
+        and finding.finding_id not in reviews
+    )
+    if missing_reviews:
+        raise ValueError("Nejistá zjištění vyžadují rozhodnutí: " + ", ".join(missing_reviews) + ".")
+    ordered_reviews = [
+        reviews[finding.finding_id] for finding in previous.findings if finding.finding_id in reviews
+    ]
+
     version = previous.version + 1
     status = "final" if previous.status == "preliminary" else "amended"
     return previous.model_copy(
@@ -128,6 +194,7 @@ def revise_assessment(previous: QualityAssessment, signoff: ClinicianSignOff) ->
             "candidate_set": (grade,),
             "cci": cci([grade]),
             "missing_information": [],
+            "finding_reviews": ordered_reviews,
             "signed_by": signoff.practitioner,
             "original_ai_draft_id": previous.original_ai_draft_id or previous.assessment_id,
             "replaces_assessment_id": previous.assessment_id,
@@ -135,4 +202,10 @@ def revise_assessment(previous: QualityAssessment, signoff: ClinicianSignOff) ->
     )
 
 
-__all__ = ["AssessmentService", "ClinicianSignOff", "assessment_id", "revise_assessment"]
+__all__ = [
+    "AssessmentService",
+    "ClinicianSignOff",
+    "FindingReviewInput",
+    "assessment_id",
+    "revise_assessment",
+]

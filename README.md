@@ -23,6 +23,36 @@ reasoning; the API keeps an immutable AI-to-clinician audit trail.
 
 See `GLOSSARY.md`, `docs/adr/`, and `docs/IMPLEMENTATION_STATUS.md`.
 
+## Review UI
+
+`frontend/` is the clinician worklist and case reader. It is a demo shell, not an
+authentication boundary.
+
+- `Moje případy` lists the latest assessment per case. Search and status filter the worklist;
+  clicking a column header sorts it, and clicking a row opens the case.
+- The case page renders the hospitalization as one clinical document. Each finding's
+  verbatim evidence is an inline highlight; clicking it opens a finding panel with the
+  rationale, citations, finding chain, and a clinician decision.
+- Findings carry a model triage: `green` means clear and relevant, `yellow` means the
+  clinician must decide. Yellow findings must be confirmed, dismissed, or marked
+  `needs_information` before sign-off. The decisions are persisted with the final
+  Composition; the original AI draft is not modified.
+- The bottom bar shows the model's grade and CCI, review progress, the next unresolved
+  finding, and the sign-off action. A final assessment can be amended through the same
+  dialog.
+
+```bash
+cd frontend
+npm ci
+npm run dev
+# http://127.0.0.1:5174/
+```
+
+The dev server proxies `/api` and `/health` to `VITE_API_PROXY_TARGET` (default
+`http://127.0.0.1:8060`). Production builds are static and nginx proxies to `backend:8050`.
+The UI uses the gov.cz design system tokens and accessible controls with a small local
+clinical layer; it does not load external fonts or assets.
+
 ## Local Docker: IRIS FHIR + API + automatic XML ingestion
 
 Requires Docker with Compose support. Configure the local IRIS credential once, then start the
@@ -41,6 +71,7 @@ hardened deployment. Ports intentionally avoid the original hackjakbrno Docker s
 
 | Service | URL |
 | --- | --- |
+| Clinician review UI | http://localhost:5173 |
 | Backend and interactive docs | http://localhost:8060/docs |
 | Health | http://localhost:8060/health |
 | IRIS FHIR R4 | http://localhost:52774/fhir/r4 |
@@ -127,7 +158,9 @@ approach. `X-Case-ID` is an optional explicit pseudonymous case identifier (FHIR
 maximum 64); it is required when the XML itself has no `SYN-XXXX` marker. The ingestion service
 sends it from the source filename and verifies that the API returns the same identity. The
 response is a `QualityAssessment`: preliminary status, overall grade or candidate set, CCI,
-typed findings, `why`, `missing_information`, and a Czech explanation.
+typed findings, `why`, `missing_information`, and a Czech explanation. Each finding carries a
+`triage`: `green` for clear and relevant, `yellow` when a clinician must decide. The default is
+`yellow` so an omitted field cannot skip review.
 
 Each finding is one of three kinds: `deviation`, `intervention`, or `context`. Content is
 freetext. `target_finding_ids` links a finding to earlier findings, so a cascade is an explicit
@@ -140,15 +173,18 @@ character offsets. FHIR R4 restricts `AdverseEvent.suspectEntity.instance` to ot
 types, so that field is not abused to model source documents. If a citation still cannot be
 resolved after the model retries, the finding is kept and `ungrounded_evidence` is `true`.
 
-### Read current assessment or immutable history
+### Read current assessment, worklist, or immutable history
 
 ```http
+GET /api/v1/cases
 GET /api/v1/cases/{case_id}
 GET /api/v1/cases/{case_id}/history
 ```
 
-The current representation is reconstructed from FHIR resources. The history is a FHIR search
-bundle with composition versions, included metrics/findings, and provenance records.
+The current representation is reconstructed from FHIR resources. The worklist returns summary
+fields only (`case_id`, status, grade, candidate set, CCI, open review count, and flags) for the
+latest version of each case. The history is a FHIR search bundle with composition versions,
+included metrics/findings, and provenance records.
 
 ### Clinician sign-off
 
@@ -160,7 +196,11 @@ Content-Type: application/json
   "action": "select",
   "practitioner": "Practitioner/surgeon",
   "grade": "IIIa",
-  "comment_cs": "Drenáž v lokální anestézii."
+  "comment_cs": "Drenáž v lokální anestézii.",
+  "finding_reviews": [
+    {"finding_id": "F4", "decision": "confirmed", "comment": ""},
+    {"finding_id": "F5", "decision": "dismissed", "comment": "Pooperační výživa, nikoli komplikace."}
+  ]
 }
 ```
 
@@ -170,36 +210,14 @@ Actions are `select`, `correct`, and `amend`.
   candidate.
 - `correct` manually resolves Red or changes the grade, requiring `grade`.
 - `amend` revises an already clinician-owned assessment and also requires `grade`.
+- Every `yellow` finding requires a review. `dismissed` and `needs_information` reviews require
+  a comment. Reviews are stamped with the practitioner and time and stored as
+  `urn:jipiti:finding-review` extensions on the final Composition; the AI draft stays immutable.
 
 Each action creates a new version, links `Composition.relatesTo: replaces`, retains the original
 AI draft reference, and adds a clinician `Provenance` record. It never mutates the original
 preliminary Composition or deletes the source adjudication trail. Sign-off clears the draft's
 missing-information list and requires a comment when evidence is ungrounded.
-
-## AI second read and model comparison
-
-An optional OpenAI-compatible AI layer marks verbatim complication findings and compares up to four
-models against the typed-findings baseline. It is non-authoritative: it does not change the primary
-Clavien-Dindo grade, CCI, FHIR resources, or sign-off. Ungrounded or hallucinated quotes are
-discarded. The API token stays server-side.
-
-```http
-GET /api/v1/ai/config
-POST /api/v1/cases/{case_id}/ai-review
-
-{"models": ["model-a", "model-b"], "include_baseline": true}
-```
-
-Configure it in `.env`:
-
-```dotenv
-JIPITI_AI_BASE_URL=https://api.openai.com/v1
-JIPITI_AI_API_KEY=your-token
-JIPITI_AI_MODELS=model-a,model-b
-```
-
-Any compatible provider can be used. See `docs/AI_REVIEW.md` for provider examples, grounding
-rules, response fields, and safety boundaries.
 
 ## IRIS vector similarity
 
