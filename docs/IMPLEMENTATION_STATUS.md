@@ -39,8 +39,9 @@ mechanisms from capabilities that require clinical data, trained artifacts, or e
 - An event is open when its grade is unresolved, its candidate set has more than one grade, or
   it lists missing information. Sign-off requires an `EventReview` for every open event;
   context findings never create an event and do not block sign-off. Reviews are persisted as
-  `urn:jipiti:event-review` Composition extensions and never mutate the AI draft. The final
-  grade remains case-level; reviews are audit evidence, not a per-event grade.
+  `urn:jipiti:event-review` Composition extensions and never mutate the AI draft. A confirmed
+  review may carry an optional per-event grade override for audit. The final grade remains
+  case-level; event grades do not feed CCI or replace the case-level grade.
 - Verbatim evidence quotes are resolved against the cited `DocumentReference` text. Unresolved
   quotes raise `ModelRetry` in the agent validator; after the retry cap the finding is kept and
   flagged as ungrounded, never silently dropped. `QualityAssessment.ungrounded_evidence` exposes

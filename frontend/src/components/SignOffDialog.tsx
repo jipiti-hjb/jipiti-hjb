@@ -5,8 +5,11 @@ import { GRADES } from '../api/types';
 import { formatCci, gradeLabel } from '../domain/labels';
 import {
   buildEventReviewInputs,
+  eventGrade,
+  eventNeedsReview,
   isReviewComplete,
   openEvents,
+  reviewedCaseGrade,
   reviewedEventCount,
   unresolvedEvents,
   type ReviewDraft,
@@ -44,7 +47,12 @@ export function SignOffDialog({
     const dialog = dialogRef.current;
     if (!dialog) return;
     if (open) {
-      setSelectedGrade(assessment.grade ?? assessment.candidate_set[0] ?? null);
+      setSelectedGrade(
+        reviewedCaseGrade(events, reviews) ??
+          assessment.grade ??
+          assessment.candidate_set[0] ??
+          null,
+      );
       setComment('');
       if (!dialog.open) dialog.showModal();
     } else if (dialog.open) {
@@ -53,6 +61,11 @@ export function SignOffDialog({
   }, [open, assessment]);
 
   const openList = openEvents(events);
+  const listedEvents = events.filter(
+    (event) =>
+      event.assessment !== null &&
+      (eventNeedsReview(event) || reviews[event.event_id]?.grade !== undefined),
+  );
   const unresolved = unresolvedEvents(events, reviews);
   const reviewed = reviewedEventCount(events, reviews);
   const incomplete = Object.entries(reviews)
@@ -63,6 +76,20 @@ export function SignOffDialog({
     selectedGrade !== null &&
     !assessment.candidate_set.includes(selectedGrade);
   const requiresComment = assessment.ungrounded_evidence || isManualCorrection;
+  const requiredCommentHint = assessment.ungrounded_evidence
+    ? 'Povinný: některé citace se nepodařilo ověřit.'
+    : 'Povinný: měníte stupeň mimo kandidátní množinu modelu.';
+  const commentInput = (
+    <textarea
+      id="signoff-comment"
+      rows={3}
+      value={comment}
+      disabled={submitting}
+      aria-required={requiresComment}
+      aria-label="Komentář"
+      onChange={(event) => setComment(event.target.value)}
+    />
+  );
   const canSubmit =
     selectedGrade !== null &&
     unresolved.length === 0 &&
@@ -101,12 +128,9 @@ export function SignOffDialog({
       }}
     >
       <div className="signoff__head">
-        <div>
-          <h2 id="signoff-title">
-            {assessment.status === 'preliminary' ? 'Převzít klasifikaci' : 'Upravit klasifikaci'}
-          </h2>
-          <p className="muted">Verze {assessment.version}</p>
-        </div>
+        <h2 id="signoff-title">
+          {assessment.status === 'preliminary' ? 'Převzít klasifikaci' : 'Upravit klasifikaci'}
+        </h2>
         <button
           type="button"
           className="icon-button"
@@ -121,99 +145,111 @@ export function SignOffDialog({
       </div>
 
       <div className="signoff__body">
-        <div className="signoff__grades">
-          <div>
-            <p className="signoff__label">Výsledný stupeň</p>
-            <p className="signoff__value">{gradeLabel(selectedGrade)}</p>
-            <p className="muted">CCI {formatCci(assessment.cci)}</p>
-          </div>
-          <div className="field">
-            <label htmlFor="signoff-grade">Změnit stupeň</label>
-            <select
-              id="signoff-grade"
-              value={selectedGrade ?? ''}
-              disabled={submitting}
-              onChange={(event) =>
-                setSelectedGrade(event.target.value ? (event.target.value as Grade) : null)
-              }
-            >
-              <option value="" disabled>
-                Vyberte stupeň
-              </option>
-              {GRADES.map((grade) => (
-                <option key={grade} value={grade}>
-                  {grade}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        <p className="muted">
-          {assessment.candidate_set.length > 0
-            ? `Model navrhl: ${assessment.candidate_set.join(', ')}.`
-            : 'Model stupeň neurčil.'}
-        </p>
-
-        <div className="signoff__reviews">
-          <p className="signoff__label">Kontrola událostí</p>
-          {openList.length === 0 ? (
-            <p>Žádná událost nevyžaduje rozhodnutí.</p>
-          ) : (
-            <p>
-              {reviewed} z {openList.length} událostí rozhodnuto.
-            </p>
-          )}
-          {openList.length > 0 ? (
-            <ul className="signoff__event-list">
-              {openList.map((event) => (
-                <li key={event.event_id}>
-                  <span>Událost {event.event_id}</span>
-                  <span>
-                    {event.assessment ? gradeLabel(event.assessment.grade) : 'Převzato'}
-                    {event.assessment && event.assessment.candidate_grades.length > 1
-                      ? ` (${event.assessment.candidate_grades.join(' / ')})`
-                      : ''}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-          {unresolved.length > 0 ? (
-            <p className="signoff__blocker" role="status">
-              Před převzetím rozhodněte všechny otevřené události.
-            </p>
-          ) : null}
-          {incomplete.length > 0 ? (
-            <p className="signoff__blocker" role="status">
-              Doplňte důvod u zamítnutých událostí a u událostí, které nelze rozhodnout.
-            </p>
-          ) : null}
-        </div>
-
-        <div className="field">
-          <label htmlFor="signoff-comment">Komentář</label>
-          <textarea
-            id="signoff-comment"
-            rows={3}
-            value={comment}
+        <div className="signoff__grade">
+          <select
+            id="signoff-grade"
+            className="signoff__grade-select"
+            value={selectedGrade ?? ''}
             disabled={submitting}
-            aria-required={requiresComment}
-            onChange={(event) => setComment(event.target.value)}
-          />
-          <p className="field__hint">
-            {assessment.ungrounded_evidence
-              ? 'Povinný: některé citace se nepodařilo ověřit.'
-              : isManualCorrection
-                ? 'Povinný: měníte stupeň mimo kandidátní množinu modelu.'
-                : 'Nepovinný.'}
+            onChange={(event) =>
+              setSelectedGrade(event.target.value ? (event.target.value as Grade) : null)
+            }
+          >
+            <option value="" disabled>
+              Vyberte stupeň
+            </option>
+            {GRADES.map((grade) => (
+              <option key={grade} value={grade}>
+                {grade}
+              </option>
+            ))}
+          </select>
+          <p className="signoff__cci">
+            CCI {formatCci(assessment.cci)}
+            <span className="info-tip">
+              <button
+                type="button"
+                className="info-tip__button"
+                aria-label="Vysvětlení CCI"
+                aria-describedby="signoff-cci-help"
+              >
+                i
+              </button>
+              <span id="signoff-cci-help" role="tooltip" className="info-tip__text">
+                Comprehensive Complication Index: souhrnná závažnost pooperačních
+                komplikací na škále 0 až 100, kde 0 znamená bez komplikací a 100 úmrtí.
+              </span>
+            </span>
           </p>
         </div>
 
-        <p className="signoff__audit">
-          Převzetím se uloží vaše jméno, čas a rozhodnutí k otevřeným událostem. Původní
-          návrh zůstane v historii.
-        </p>
+        {openList.length > 0 ? (
+          <div className="signoff__reviews">
+            <p className="signoff__label">Kontrola událostí</p>
+            <p>
+              {reviewed} z {openList.length} událostí rozhodnuto.
+            </p>
+            {listedEvents.length > 0 ? (
+              <ul className="signoff__event-list">
+                {listedEvents.map((event) => (
+                  <li key={event.event_id}>
+                    <span>Událost {event.event_id}</span>
+                    <span>
+                      {event.assessment
+                        ? gradeLabel(eventGrade(event, reviews[event.event_id]))
+                        : 'Převzato'}
+                      {event.assessment && event.assessment.candidate_grades.length > 1
+                        ? ` (${event.assessment.candidate_grades.join(' / ')})`
+                        : ''}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            {unresolved.length > 0 ? (
+              <p className="signoff__blocker" role="status">
+                Před převzetím rozhodněte všechny otevřené události.
+              </p>
+            ) : null}
+            {incomplete.length > 0 ? (
+              <p className="signoff__blocker" role="status">
+                Doplňte důvod u zamítnutých událostí a u událostí, které nelze rozhodnout.
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+
+        {requiresComment ? (
+          <div className="field">
+            <label htmlFor="signoff-comment">Komentář</label>
+            {commentInput}
+            <p className="field__hint">{requiredCommentHint}</p>
+          </div>
+        ) : (
+          <details className="signoff__comment">
+            <summary className="signoff__comment-summary">
+              <span>Komentář</span>
+              <span className="signoff__comment-hint">Nepovinný.</span>
+              <svg
+                className="signoff__comment-chevron"
+                viewBox="0 0 16 16"
+                width="16"
+                height="16"
+                aria-hidden="true"
+              >
+                <path
+                  d="M4 6l4 4 4-4"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </summary>
+            <div className="field">{commentInput}</div>
+          </details>
+        )}
 
         {error ? (
           <p className="form-error" role="alert">

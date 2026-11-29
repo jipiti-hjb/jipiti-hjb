@@ -1,7 +1,10 @@
+import { useState } from 'react';
 import { formatDayOffsetsWithDates, type DateAnchor } from '../domain/dates';
 import { isEvidenceSpanGrounded } from '../domain/evidence';
-import { gradeLabel, kindLabel } from '../domain/labels';
+import { kindLabel } from '../domain/labels';
+import { EventFindingGraph } from './EventFindingGraph';
 import {
+  eventGrade,
   eventNeedsReview,
   isReviewComplete,
   openEvents,
@@ -10,17 +13,7 @@ import {
   unresolvedEvents,
   type ReviewDraft,
   type ReviewEvent,
-  type ReviewState,
 } from '../domain/review';
-
-function stateLabel(state: ReviewState): string {
-  if (state === 'clear') return 'Jisté';
-  if (state === 'confirmed') return 'Potvrzeno';
-  if (state === 'dismissed') return 'Zamítnuto';
-  if (state === 'needs_information') return 'Nelze rozhodnout';
-  if (state === 'owned') return 'Převzato';
-  return 'K rozhodnutí';
-}
 
 function missingLabel(count: number): string {
   if (count === 1) return 'Chybí 1 údaj';
@@ -33,6 +26,8 @@ interface FindingRailProps {
   anchor: DateAnchor | null;
   reviews: Record<string, ReviewDraft>;
   activeEventId: string | null;
+  activeFindingId: string | null;
+  grade: string;
   owned: boolean;
   onSelectEvent: (eventId: string) => void;
   onToggleEvent: (eventId: string) => void;
@@ -47,6 +42,8 @@ export function FindingRail({
   anchor,
   reviews,
   activeEventId,
+  activeFindingId,
+  grade,
   owned,
   onSelectEvent,
   onToggleEvent,
@@ -67,12 +64,15 @@ export function FindingRail({
           <h2 id="findings-rail-title" className="findings-rail__title">
             Návrhy
           </h2>
-          {open.length > 0 ? (
-            <p className="findings-rail__count">
-              {reviewed} ze {open.length}
-            </p>
-          ) : null}
+          <p className="findings-rail__score">
+            Celková klasifikace: <strong>{grade}</strong>
+          </p>
         </div>
+        {open.length > 0 ? (
+          <p className="findings-rail__count">
+            {reviewed} ze {open.length}
+          </p>
+        ) : null}
         {open.length > 0 ? (
           <div
             className="findings-progress"
@@ -96,6 +96,7 @@ export function FindingRail({
             anchor={anchor}
             draft={reviews[event.event_id]}
             active={event.event_id === activeEventId}
+            activeFindingId={activeFindingId}
             onSelectEvent={onSelectEvent}
             onToggleEvent={onToggleEvent}
             onSelectFinding={onSelectFinding}
@@ -124,6 +125,7 @@ function EventCard({
   anchor,
   draft,
   active,
+  activeFindingId,
   onSelectEvent,
   onToggleEvent,
   onSelectFinding,
@@ -134,6 +136,7 @@ function EventCard({
   anchor: DateAnchor | null;
   draft: ReviewDraft | undefined;
   active: boolean;
+  activeFindingId: string | null;
   onSelectEvent: (eventId: string) => void;
   onToggleEvent: (eventId: string) => void;
   onSelectFinding: (findingId: string) => void;
@@ -143,6 +146,7 @@ function EventCard({
   const state = reviewState(event, draft);
   const current = draft ?? { comment: '' };
   const assessment = event.assessment;
+  const verdict = eventGrade(event, draft);
   const needsReason =
     current.decision === 'dismissed' || current.decision === 'needs_information';
   const showActions = assessment !== null && (eventNeedsReview(event) || current.decision !== undefined);
@@ -150,8 +154,8 @@ function EventCard({
     finding.evidence.some((span) => !isEvidenceSpanGrounded(span)),
   );
   const primary = event.findings[0];
-  const candidates = assessment?.candidate_grades ?? [];
   const missing = assessment?.missing_information ?? [];
+  const [view, setView] = useState<'graph' | 'table'>('graph');
 
   function update(update: Partial<ReviewDraft>) {
     onChangeDraft(event.event_id, { ...current, ...update });
@@ -164,56 +168,92 @@ function EventCard({
       data-state={state}
       aria-labelledby={`finding-title-${event.event_id}`}
     >
-      <button
-        type="button"
-        className="finding-card__summary"
-        aria-expanded={active}
-        aria-controls={`finding-body-${event.event_id}`}
-        onClick={() => {
-          if (window.getSelection()?.toString().trim()) return;
-          if (active) onToggleEvent(event.event_id);
-          else onSelectEvent(event.event_id);
-        }}
-      >
-        <span className="finding-card__side">
-          <span className="finding-card__state">{stateLabel(state)}</span>
+      <div className="finding-card__head">
+        <div className="finding-card__verdict">
+          <span className="sr-only">Stupeň </span>
+          {verdict ?? '–'}
+        </div>
+
+        <button
+          type="button"
+          className="finding-card__summary"
+          aria-expanded={active}
+          aria-controls={`finding-body-${event.event_id}`}
+          onClick={() => {
+            if (window.getSelection()?.toString().trim()) return;
+            if (active) onToggleEvent(event.event_id);
+            else onSelectEvent(event.event_id);
+          }}
+        >
+          <span id={`finding-title-${event.event_id}`} className="finding-card__content">
+            {primary ? formatDayOffsetsWithDates(primary.content, anchor) : 'Událost'}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          className="finding-card__chevron-button"
+          aria-label={active ? 'Sbalit událost' : 'Rozbalit událost'}
+          aria-expanded={active}
+          aria-controls={`finding-body-${event.event_id}`}
+          onClick={() =>
+            active ? onToggleEvent(event.event_id) : onSelectEvent(event.event_id)
+          }
+        >
           <Chevron className={`finding-card__chevron${active ? ' is-open' : ''}`} />
-        </span>
-        <span id={`finding-title-${event.event_id}`} className="finding-card__content">
-          {primary ? formatDayOffsetsWithDates(primary.content, anchor) : 'Událost'}
-        </span>
-      </button>
+        </button>
+      </div>
 
       <div id={`finding-body-${event.event_id}`} className="finding-card__body" hidden={!active}>
-        {assessment ? (
-          <p className="event-card__grade">
-            <span>Návrh</span>
-            <strong>{gradeLabel(assessment.grade)}</strong>
-            {candidates.length > 1 ? (
-              <span className="event-card__candidates">{candidates.join(' / ')}</span>
-            ) : null}
-          </p>
-        ) : (
-          <p className="event-card__grade">
-            <span>Stav</span>
-            <strong>Převzato lékařem</strong>
-          </p>
-        )}
-
         {event.findings.length > 0 ? (
           <div className="finding-card__findings">
-            <p className="finding-card__section-label">Zjištění v události</p>
-            {event.findings.map((finding) => (
-              <button
-                key={finding.finding_id}
-                type="button"
-                className="finding-card__finding"
-                onClick={() => onSelectFinding(finding.finding_id)}
-              >
-                <span className="finding-card__finding-kind">{kindLabel(finding.kind)}</span>
-                <span>{formatDayOffsetsWithDates(finding.content, anchor)}</span>
-              </button>
-            ))}
+            <div className="finding-card__findings-head">
+              <p className="finding-card__findings-title">Časová osa</p>
+              <div className="view-toggle" role="group" aria-label="Zobrazení zjištění">
+                <button
+                  type="button"
+                  aria-pressed={view === 'graph'}
+                  onClick={() => setView('graph')}
+                >
+                  Graf
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={view === 'table'}
+                  onClick={() => setView('table')}
+                >
+                  Tabulka
+                </button>
+              </div>
+            </div>
+            <div className="finding-card__findings-view">
+              {view === 'graph' ? (
+                <EventFindingGraph
+                  findings={event.findings}
+                  anchor={anchor}
+                  activeFindingId={activeFindingId}
+                  onSelectFinding={onSelectFinding}
+                />
+              ) : (
+                event.findings.map((finding) => (
+                  <button
+                    key={finding.finding_id}
+                    type="button"
+                    className="finding-card__finding"
+                    data-kind={finding.kind}
+                    data-active={
+                      finding.finding_id === activeFindingId ? true : undefined
+                    }
+                    onClick={() => onSelectFinding(finding.finding_id)}
+                  >
+                    <span className="finding-card__finding-kind">
+                      {kindLabel(finding.kind)}
+                    </span>
+                    <span>{formatDayOffsetsWithDates(finding.content, anchor)}</span>
+                  </button>
+                ))
+              )}
+            </div>
           </div>
         ) : null}
 
@@ -260,10 +300,7 @@ function EventCard({
               type="button"
               className="button"
               onClick={() =>
-                onCommit(event.event_id, {
-                  decision: 'confirmed',
-                  comment: current.comment,
-                })
+                onCommit(event.event_id, { ...current, decision: 'confirmed' })
               }
             >
               Potvrdit

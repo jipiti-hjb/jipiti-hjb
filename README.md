@@ -39,7 +39,8 @@ authentication boundary.
 - The right rail groups findings into complication events. An event is open when its
   grade is unresolved, its candidate set has more than one grade, or it lists missing
   information. Open events must be confirmed, dismissed, or marked `needs_information`
-  before sign-off. Context findings never create an event.
+  before sign-off. Context findings never create an event. Each event can be viewed as a
+  causal graph, with findings nested under the findings they reference, or as a flat table.
 - The bottom bar shows the case-level grade (the maximum across events), CCI, review
   progress, the next open event, and the sign-off action. A final assessment can be
   amended through the same dialog. Clinician event decisions are persisted with the
@@ -204,7 +205,7 @@ Content-Type: application/json
   "grade": "IIIa",
   "comment_cs": "Drenáž v lokální anestézii.",
   "event_reviews": [
-    {"event_id": "E1", "decision": "confirmed", "comment": ""},
+    {"event_id": "E1", "decision": "confirmed", "grade": "IIIb", "comment": ""},
     {"event_id": "E2", "decision": "dismissed", "comment": "Pooperační výživa, nikoli komplikace."}
   ]
 }
@@ -216,9 +217,10 @@ Actions are `select`, `correct`, and `amend`.
   candidate.
 - `correct` manually resolves Red or changes the grade, requiring `grade`.
 - `amend` revises an already clinician-owned assessment and also requires `grade`.
-- Every open event requires a review. `dismissed` and `needs_information` reviews require a
-  comment. Reviews are stamped with the practitioner and time and stored as
-  `urn:jipiti:event-review` extensions on the final Composition; the AI draft stays immutable.
+- Every open event requires a review. A `confirmed` review may carry an optional `grade`
+  override; `dismissed` and `needs_information` reviews require a comment. Reviews are stamped
+  with the practitioner and time and stored as `urn:jipiti:event-review` extensions on the final
+  Composition; the AI draft stays immutable.
 
 Each action creates a new version, links `Composition.relatesTo: replaces`, retains the original
 AI draft reference, and adds a clinician `Provenance` record. It never mutates the original

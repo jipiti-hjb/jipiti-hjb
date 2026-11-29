@@ -110,8 +110,9 @@ Never print, commit, or log secret values. `.env` is ignored by git.
   `dismissed`, or `needs_information`) before sign-off. Context findings never create an event,
   stay in the assessment and FHIR, and are hidden from the review UI.
 - Event reviews are stored as `urn:jipiti:event-review` Composition extensions; the AI draft is
-  never mutated. `dismissed` and `needs_information` require a comment. Reviews are audit
-  evidence, not a rule engine and not a per-event grade.
+  never mutated. `dismissed` and `needs_information` require a comment. A `confirmed` review may
+  carry an optional per-event grade override for audit; it does not feed CCI or replace the
+  case-level grade. Reviews are audit evidence, not a rule engine.
 - The final grade remains case-level. Sign-off clears the AI event verdicts but preserves the
   clinician's event reviews.
 - `GET /api/v1/cases` returns worklist summaries for the latest version of each case. It is the

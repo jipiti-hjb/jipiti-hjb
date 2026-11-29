@@ -14,6 +14,7 @@ import {
   isReviewComplete,
   openEvents,
   orderFindingsByDocument,
+  reviewedCaseGrade,
   reviewedEventCount,
   unresolvedEvents,
 } from '../review';
@@ -181,6 +182,25 @@ describe('event review workflow', () => {
         initialReviewDrafts(data),
       ),
     ).toEqual([{ event_id: 'E1', decision: 'confirmed', comment: '' }]);
+  });
+
+  it('carries an edited event grade into the review and the case suggestion', () => {
+    const data = assessment();
+    const events = groupFindingsIntoEvents(
+      data.findings,
+      data.events,
+      [document('DOC-1', 0), document('DOC-2', 1)],
+    );
+    const drafts = {
+      E1: { decision: 'confirmed' as const, grade: 'II' as const, comment: '' },
+      E2: { decision: 'confirmed' as const, grade: 'V' as const, comment: '' },
+    };
+
+    expect(reviewedCaseGrade(events, drafts)).toBe('V');
+    expect(buildEventReviewInputs(events, drafts)).toEqual([
+      { event_id: 'E1', decision: 'confirmed', grade: 'II', comment: '' },
+      { event_id: 'E2', decision: 'confirmed', grade: 'V', comment: '' },
+    ]);
   });
 
   it('counts open events, not findings', () => {

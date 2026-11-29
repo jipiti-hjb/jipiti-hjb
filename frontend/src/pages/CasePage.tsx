@@ -7,7 +7,7 @@ import { FindingRail } from '../components/FindingRail';
 import { SignOffDialog } from '../components/SignOffDialog';
 import { ErrorState, LoadingState } from '../components/StatusStates';
 import { compareDocuments, findDateAnchor } from '../domain/dates';
-import { gradeLabel, statusLabel } from '../domain/labels';
+import { gradeLabel } from '../domain/labels';
 import {
   eventForFinding,
   groupFindingsIntoEvents,
@@ -65,6 +65,7 @@ export function CasePage({ caseId }: { caseId: string }) {
   const [reload, setReload] = useState(0);
   const [reviews, setReviews] = useState<Record<string, ReviewDraft>>({});
   const [activeEventId, setActiveEventId] = useState<string | null>(null);
+  const [activeFindingId, setActiveFindingId] = useState<string | null>(null);
   const [signOffOpen, setSignOffOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [signOffError, setSignOffError] = useState<string | null>(null);
@@ -138,6 +139,7 @@ export function CasePage({ caseId }: { caseId: string }) {
 
   function selectEvent(eventId: string) {
     setActiveEventId(eventId);
+    setActiveFindingId(null);
     scrollToRailCard(eventId);
     const event = events.find((item) => item.event_id === eventId);
     if (!isNarrowScreen() && event?.finding_ids[0]) {
@@ -147,12 +149,14 @@ export function CasePage({ caseId }: { caseId: string }) {
 
   function toggleEvent(eventId: string) {
     setActiveEventId((current) => (current === eventId ? null : eventId));
+    setActiveFindingId(null);
   }
 
   function openFinding(findingId: string) {
     const event = eventForFinding(events, findingId);
     if (!event) return;
     setActiveEventId(event.event_id);
+    setActiveFindingId(findingId);
     scrollToRailCard(event.event_id);
     focusRailCard(event.event_id);
     if (!isNarrowScreen()) scrollToEvidence(findingId);
@@ -162,6 +166,7 @@ export function CasePage({ caseId }: { caseId: string }) {
     const event = eventForFinding(events, findingId);
     if (!event) return;
     setActiveEventId(event.event_id);
+    setActiveFindingId(findingId);
     scrollToRailCard(event.event_id);
     if (!isNarrowScreen()) scrollToEvidence(findingId);
   }
@@ -246,7 +251,7 @@ export function CasePage({ caseId }: { caseId: string }) {
   return (
     <>
       <div className="case-scale">
-        <CaseTopBar assessment={assessment} />
+        <CaseTopBar />
         <main className="case-workspace">
           <div className="case-canvas">
             <article className="case-page case-cover">
@@ -267,6 +272,8 @@ export function CasePage({ caseId }: { caseId: string }) {
             anchor={anchor}
             reviews={reviews}
             activeEventId={activeEvent?.event_id ?? null}
+            activeFindingId={activeFindingId}
+            grade={gradeLabel(assessment.grade)}
             owned={owned}
             onSelectEvent={selectEvent}
             onToggleEvent={toggleEvent}
@@ -300,9 +307,7 @@ export function CasePage({ caseId }: { caseId: string }) {
   );
 }
 
-function CaseTopBar({ assessment }: { assessment: QualityAssessment }) {
-  const prefix = assessment.status === 'preliminary' ? 'Návrh' : statusLabel(assessment.status);
-
+function CaseTopBar() {
   return (
     <header className="case-topbar">
       <div className="case-topbar__inner">
@@ -320,10 +325,6 @@ function CaseTopBar({ assessment }: { assessment: QualityAssessment }) {
           Moje případy
         </AppLink>
         <div className="case-topbar__actions">
-          <p className="case-topbar__grade">
-            <span>{prefix}</span>
-            <strong>{gradeLabel(assessment.grade)}</strong>
-          </p>
           <button
             type="button"
             className="case-topbar__findings"

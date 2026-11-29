@@ -15,9 +15,10 @@ lists missing information. A clinician resolves an open event with `confirmed`, 
 event and a case-level grade from the overall candidate set.
 
 Event decisions are stored as `urn:jipiti:event-review` Composition extensions on the
-clinician-owned version. They are audit evidence, not a rule engine: dismissing an event does not
-re-run event assembly or rewrite the AI draft. The final case grade remains case-level and the
-AI per-event verdicts are cleared from the clinician version.
+clinician-owned version. A confirmed review may carry the clinician's per-event grade override;
+it is audit evidence only and does not feed CCI. Dismissing an event does not re-run event
+assembly or rewrite the AI draft. The final case grade remains case-level and the AI per-event
+verdicts are cleared from the clinician version.
 
 ## Considered Options
 
@@ -32,7 +33,8 @@ AI per-event verdicts are cleared from the clinician version.
 ## Consequences
 
 - `Finding` has no `triage`, and the extraction prompt has no review-confidence field.
-- `ClinicianSignOff` carries `event_reviews`; `revise_assessment` validates open events.
+- `ClinicianSignOff` carries `event_reviews` with an optional grade; `revise_assessment`
+  validates open events.
 - `CaseSummary.open_review_count` counts open events, not findings.
 - Final and amended assessments expose no events. The UI groups findings client-side from
   `target_finding_ids` so the rail still renders, without AI verdicts.

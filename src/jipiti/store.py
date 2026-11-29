@@ -210,6 +210,7 @@ def _assessment_from_bundle(bundle: dict[str, Any]) -> QualityAssessment:
         fields = {nested["url"]: nested for nested in item.get("extension", [])}
         event_id = fields.get("event-id", {}).get("valueString")
         decision_value = fields.get("decision", {}).get("valueString")
+        grade_value = fields.get("grade", {}).get("valueString")
         practitioner = fields.get("practitioner", {}).get("valueString")
         reviewed_at_value = fields.get("reviewed-at", {}).get("valueDateTime")
         if not event_id or not decision_value or not practitioner or not reviewed_at_value:
@@ -219,6 +220,7 @@ def _assessment_from_bundle(bundle: dict[str, Any]) -> QualityAssessment:
                 EventReview(
                     event_id=event_id,
                     decision=EventReviewDecision(decision_value),
+                    grade=CDGrade(grade_value) if grade_value else None,
                     comment=fields.get("comment", {}).get("valueString", ""),
                     practitioner=practitioner,
                     reviewed_at=datetime.fromisoformat(reviewed_at_value),

@@ -131,6 +131,7 @@ class EventReview(BaseModel):
 
     event_id: str = Field(min_length=1, max_length=64)
     decision: EventReviewDecision
+    grade: CDGrade | None = None
     comment: str = Field(default="", max_length=4000)
     practitioner: str = Field(pattern=r"^Practitioner/[A-Za-z0-9][A-Za-z0-9.-]{0,63}$")
     reviewed_at: datetime

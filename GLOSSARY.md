@@ -88,7 +88,7 @@ A set of plausible **Clavien-Dindo Grades** shown on a `Yellow` **Traffic Light*
 _Avoid_: Top-k predictions, ambiguity range, options list
 
 **Event Review**:
-A clinician's decision on one open **Complication Event**: `confirmed`, `dismissed`, or `needs_information`. An event is open when its grade is unresolved, its candidate set has more than one grade, or it lists **Missing Information**. Reviews are audit evidence; they do not re-run event assembly or rewrite the AI draft. `dismissed` and `needs_information` require a comment.
+A clinician's decision on one open **Complication Event**: `confirmed`, `dismissed`, or `needs_information`. An event is open when its grade is unresolved, its candidate set has more than one grade, or it lists **Missing Information**. A confirmed review may carry an optional per-event **Clavien-Dindo Grade** override for audit. Reviews do not re-run event assembly, rewrite the AI draft, feed CCI, or replace the case-level grade. `dismissed` and `needs_information` require a comment.
 _Avoid_: Finding review, triage, annotation
 
 **Clinician Sign-Off**:

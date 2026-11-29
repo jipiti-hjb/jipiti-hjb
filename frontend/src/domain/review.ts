@@ -1,3 +1,4 @@
+import { GRADES, type Grade } from '../api/types';
 import type {
   CaseDocument,
   ComplicationEvent,
@@ -9,6 +10,7 @@ import type {
 
 export interface ReviewDraft {
   decision?: ReviewDecision;
+  grade?: Grade;
   comment: string;
 }
 
@@ -163,6 +165,26 @@ export function groupFindingsIntoEvents(
   return grouped.map((event, index) => ({ ...event, event_id: `E${index + 1}` }));
 }
 
+export function eventGrade(
+  event: ReviewEvent,
+  draft: ReviewDraft | undefined,
+): Grade | null {
+  return draft?.grade ?? event.assessment?.grade ?? null;
+}
+
+export function reviewedCaseGrade(
+  events: readonly ReviewEvent[],
+  reviews: Record<string, ReviewDraft>,
+): Grade | null {
+  let best: Grade | null = null;
+  for (const event of events) {
+    const grade = eventGrade(event, reviews[event.event_id]);
+    if (grade === null) continue;
+    if (best === null || GRADES.indexOf(grade) > GRADES.indexOf(best)) best = grade;
+  }
+  return best;
+}
+
 export function eventNeedsReview(event: ReviewEvent): boolean {
   if (!event.assessment) return false;
   return (
@@ -191,7 +213,11 @@ export function initialReviewDrafts(
   return Object.fromEntries(
     assessment.event_reviews.map((review) => [
       review.event_id,
-      { decision: review.decision, comment: review.comment },
+      {
+        decision: review.decision,
+        ...(review.grade ? { grade: review.grade } : {}),
+        comment: review.comment,
+      },
     ]),
   );
 }
@@ -232,6 +258,7 @@ export function buildEventReviewInputs(
     .map(({ event, draft }) => ({
       event_id: event.event_id,
       decision: draft.decision,
+      ...(draft.decision === 'confirmed' && draft.grade ? { grade: draft.grade } : {}),
       comment: draft.comment.trim(),
     }));
 }

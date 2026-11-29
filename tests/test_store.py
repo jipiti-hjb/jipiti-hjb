@@ -238,6 +238,7 @@ class FhirRepositoryTests(unittest.TestCase):
         review = EventReview(
             event_id="E1",
             decision=EventReviewDecision.NEEDS_INFORMATION,
+            grade=CDGrade.II,
             comment="Chybí anestezie.",
             practitioner="Practitioner/surgeon",
             reviewed_at=datetime(2024, 1, 2, 8, tzinfo=UTC),
@@ -261,6 +262,7 @@ class FhirRepositoryTests(unittest.TestCase):
         self.assertEqual(restored.events, [])
         self.assertEqual(restored.event_reviews[0].event_id, "E1")
         self.assertEqual(restored.event_reviews[0].decision, EventReviewDecision.NEEDS_INFORMATION)
+        self.assertEqual(restored.event_reviews[0].grade, CDGrade.II)
         self.assertEqual(restored.event_reviews[0].comment, "Chybí anestezie.")
 
     def test_iris_repository_uses_fhir_http_and_reconstructs_current_version(self):

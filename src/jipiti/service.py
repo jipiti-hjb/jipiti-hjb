@@ -29,6 +29,7 @@ class EventReviewInput(BaseModel):
 
     event_id: str = Field(min_length=1, max_length=64)
     decision: EventReviewDecision
+    grade: CDGrade | None = None
     comment: str = Field(default="", max_length=4000)
 
     @field_validator("event_id")
@@ -191,6 +192,7 @@ def revise_assessment(previous: QualityAssessment, signoff: ClinicianSignOff) ->
         reviews[review.event_id] = EventReview(
             event_id=review.event_id,
             decision=review.decision,
+            grade=review.grade,
             comment=review.comment,
             practitioner=signoff.practitioner,
             reviewed_at=reviewed_at,

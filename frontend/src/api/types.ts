@@ -40,6 +40,7 @@ export interface ComplicationEvent {
 export interface EventReview {
   event_id: string;
   decision: ReviewDecision;
+  grade?: Grade | null;
   comment: string;
   practitioner: string;
   reviewed_at: string;
@@ -106,6 +107,7 @@ export interface CaseSummary {
 export interface EventReviewInput {
   event_id: string;
   decision: ReviewDecision;
+  grade?: Grade | null;
   comment: string;
 }
 

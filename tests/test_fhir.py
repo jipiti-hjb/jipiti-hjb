@@ -219,6 +219,7 @@ class FhirAssessmentTests(unittest.TestCase):
                     EventReview(
                         event_id="E1",
                         decision="confirmed",
+                        grade="II",
                         practitioner="Practitioner/surgeon",
                         reviewed_at=datetime.now(UTC),
                     )
@@ -234,6 +235,10 @@ class FhirAssessmentTests(unittest.TestCase):
             next(field for field in review["extension"] if field["url"] == "event-id")["valueString"],
             "E1",
         )
+        self.assertEqual(
+            next(field for field in review["extension"] if field["url"] == "grade")["valueString"],
+            "II",
+        )
         self.assertFalse(
             any(item["url"] == "urn:jipiti:finding-triage" for item in adverse_event["extension"])
         )
@@ -247,6 +252,7 @@ class FhirAssessmentTests(unittest.TestCase):
         )
         self.assertEqual(restored.event_reviews[0].event_id, "E1")
         self.assertEqual(restored.event_reviews[0].decision.value, "confirmed")
+        self.assertEqual(restored.event_reviews[0].grade, CDGrade.II)
         self.assertEqual(restored.event_reviews[0].practitioner, "Practitioner/surgeon")
 
         from fhir.resources.R4B.adverseevent import AdverseEvent

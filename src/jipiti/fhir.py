@@ -206,6 +206,8 @@ def event_review_extension(review: EventReview) -> dict[str, Any]:
         {"url": "event-id", "valueString": review.event_id},
         {"url": "decision", "valueString": review.decision.value},
     ]
+    if review.grade is not None:
+        nested.append({"url": "grade", "valueString": review.grade.value})
     if review.comment:
         nested.append({"url": "comment", "valueString": review.comment})
     nested.extend(
