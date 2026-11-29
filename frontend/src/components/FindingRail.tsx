@@ -28,12 +28,6 @@ function missingLabel(count: number): string {
   return `Chybí ${count} údajů`;
 }
 
-function findingCountLabel(count: number): string {
-  if (count === 1) return '1 zjištění';
-  if (count >= 2 && count <= 4) return `${count} zjištění`;
-  return `${count} zjištění`;
-}
-
 interface FindingRailProps {
   events: readonly ReviewEvent[];
   anchor: DateAnchor | null;
@@ -181,9 +175,6 @@ function EventCard({
           else onSelectEvent(event.event_id);
         }}
       >
-        <span className="finding-card__meta">
-          Událost {event.event_id} · {findingCountLabel(event.findings.length)}
-        </span>
         <span className="finding-card__side">
           <span className="finding-card__state">{stateLabel(state)}</span>
           <Chevron className={`finding-card__chevron${active ? ' is-open' : ''}`} />
@@ -208,38 +199,6 @@ function EventCard({
             <strong>Převzato lékařem</strong>
           </p>
         )}
-
-        {assessment?.why ? (
-          <details className="finding-card__why">
-            <summary className="finding-card__why-summary">
-              <span className="finding-card__why-icon" aria-hidden="true">
-                <svg viewBox="0 0 16 16" width="16" height="16">
-                  <circle
-                    cx="8"
-                    cy="8"
-                    r="6.5"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.4"
-                  />
-                  <path
-                    d="M8 7.2v4"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.4"
-                    strokeLinecap="round"
-                  />
-                  <circle cx="8" cy="4.9" r="0.8" fill="currentColor" />
-                </svg>
-              </span>
-              <span>Proč</span>
-              <Chevron className="finding-card__why-chevron" />
-            </summary>
-            <p className="finding-card__why-text">
-              {formatDayOffsetsWithDates(assessment.why, anchor)}
-            </p>
-          </details>
-        ) : null}
 
         {event.findings.length > 0 ? (
           <div className="finding-card__findings">
@@ -353,6 +312,38 @@ function EventCard({
               </div>
             ) : null}
           </div>
+        ) : null}
+
+        {assessment?.why ? (
+          <details className="finding-card__why">
+            <summary className="finding-card__why-summary">
+              <span className="finding-card__why-icon" aria-hidden="true">
+                <svg viewBox="0 0 16 16" width="16" height="16">
+                  <circle
+                    cx="8"
+                    cy="8"
+                    r="6.5"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.4"
+                  />
+                  <path
+                    d="M8 7.2v4"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.4"
+                    strokeLinecap="round"
+                  />
+                  <circle cx="8" cy="4.9" r="0.8" fill="currentColor" />
+                </svg>
+              </span>
+              <span>Proč</span>
+              <Chevron className="finding-card__why-chevron" />
+            </summary>
+            <p className="finding-card__why-text">
+              {formatDayOffsetsWithDates(assessment.why, anchor)}
+            </p>
+          </details>
         ) : null}
       </div>
     </article>
