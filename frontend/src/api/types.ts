@@ -24,11 +24,30 @@ export interface Finding {
   target_finding_ids: string[];
 }
 
+export interface DecisionVerdict {
+  model_id: string;
+  choice: Grade | null;
+  candidates: Grade[];
+  confidence: number;
+  probabilities: Record<string, number>;
+}
+
 export interface EventAssessment {
   grade: Grade | null;
   candidate_grades: Grade[];
   why: string;
   missing_information: string[];
+  // Present when a typed-decision model also graded this event (ADR-0009).
+  decision?: DecisionVerdict | null;
+}
+
+export interface ModelProvenance {
+  model_id: string;
+  decision_model_id: string;
+  structured_output: string;
+  prompt_fingerprint: string;
+  endpoint: string;
+  provider: string;
 }
 
 export interface ComplicationEvent {
@@ -61,6 +80,7 @@ export interface QualityAssessment {
   why: string;
   missing_information: string[];
   event_reviews: EventReview[];
+  provenance?: ModelProvenance | null;
   signed_by: string | null;
   original_ai_draft_id: string | null;
   replaces_assessment_id: string | null;
