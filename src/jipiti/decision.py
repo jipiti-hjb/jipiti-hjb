@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from typing import Any, Protocol
 from urllib.parse import urlparse
 
+from .events import assemble_events
 from .extraction import EvidenceError, resolve_findings
 from .models import (
     Assessment,
@@ -20,7 +21,6 @@ from .models import (
     ClinicalDocument,
     EventAssessment,
     FindingsOnly,
-    assemble_events,
 )
 
 
