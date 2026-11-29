@@ -16,7 +16,7 @@ class _CorruptRepository(InMemoryFhirRepository):
 
 
 class _FailingModel:
-    name = "failing"
+    descriptor = FakeDecisionModel.descriptor
 
     def analyze(self, documents):
         raise DecisionModelError("secret provider message")
@@ -168,6 +168,13 @@ class ApiTests(unittest.TestCase):
             json={"action": "confirm", "practitioner": "Practitioner/surgeon"},
         )
         self.assertEqual(response.status_code, 422)
+
+    def test_health_reports_the_configured_model_and_prompt(self):
+        body = self.client.get("/health").json()
+
+        self.assertEqual(body["decision_model"], "fake-model")
+        self.assertEqual(body["decision_model_prompt"], "test-prompt-0001")
+        self.assertIsNone(body["decision_head"])
 
     def test_unconfigured_decision_model_fails_closed(self):
         parsed = case()

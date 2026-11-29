@@ -132,6 +132,16 @@ def has_ungrounded_evidence(findings: list[Finding]) -> bool:
     return any(not span.grounded for finding in findings for span in finding.evidence)
 
 
+class DecisionVerdict(BaseModel):
+    """What a typed-decision model returned for one event: no prose, only choices."""
+
+    model_id: str = Field(min_length=1, max_length=200)
+    choice: CDGrade | None = None
+    candidates: list[CDGrade] = Field(default_factory=list)
+    confidence: float = Field(default=0.0, ge=0.0, le=1.0)
+    probabilities: dict[str, float] = Field(default_factory=dict)
+
+
 class Assessment(BaseModel):
     """The decision-model verdict for one complication event."""
 
@@ -139,6 +149,7 @@ class Assessment(BaseModel):
     candidate_grades: list[CDGrade] = Field(default_factory=list)
     why: str = Field(min_length=1, max_length=8000)
     missing_information: list[str] = Field(default_factory=list)
+    decision: DecisionVerdict | None = None
 
     @field_validator("why")
     @classmethod
@@ -260,7 +271,7 @@ class CaseAnalysis(BaseModel):
 
 
 def overall_grade(events: list[EventAssessment]) -> CDGrade:
-    """CDC case grade: the highest grade across events, or 0 when no event has one."""
+    """Clavien-Dindo case grade: the highest grade across events, or 0 when no event has one."""
     grades = [e.assessment.grade for e in events if e.assessment.grade is not None]
     if not grades:
         return CDGrade.NONE
@@ -286,6 +297,17 @@ class StructuralCheck(BaseModel):
     note_cs: str = ""
 
 
+class ModelProvenance(BaseModel):
+    """Which model and prompt produced an assessment. Never holds credentials."""
+
+    model_id: str = Field(min_length=1, max_length=200)
+    decision_model_id: str = Field(default="", max_length=200)
+    structured_output: str = Field(default="", max_length=32)
+    prompt_fingerprint: str = Field(min_length=1, max_length=64)
+    endpoint: str = Field(default="", max_length=200)
+    provider: str = Field(default="openai-compatible", max_length=64)
+
+
 class QualityAssessment(BaseModel):
     assessment_id: str = Field(min_length=1, max_length=64)
     case_id: str = Field(min_length=1, max_length=64)
@@ -301,6 +323,7 @@ class QualityAssessment(BaseModel):
     missing_information: list[str] = Field(default_factory=list)
     why: str = Field(default="", max_length=8000)
     structural_check: StructuralCheck | None = None
+    provenance: ModelProvenance | None = None
     signed_by: str | None = None
     original_ai_draft_id: str | None = None
     replaces_assessment_id: str | None = None
@@ -349,11 +372,13 @@ __all__ = [
     "CDGrade",
     "CaseAnalysis",
     "ClinicalDocument",
+    "DecisionVerdict",
     "EventAssessment",
     "EvidenceSpan",
     "Finding",
     "FindingKind",
     "FindingsOnly",
+    "ModelProvenance",
     "QualityAssessment",
     "TrafficLight",
     "grade_rank",

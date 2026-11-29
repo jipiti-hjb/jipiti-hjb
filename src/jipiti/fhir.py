@@ -16,8 +16,10 @@ from typing import Any
 import httpx
 
 from .models import (
+    DecisionVerdict,
     Finding,
     FindingKind,
+    ModelProvenance,
     QualityAssessment,
     validate_fhir_id,
     validate_grade_support,
@@ -28,6 +30,22 @@ CASE_SYSTEM = "urn:jipiti:case"
 QUALITY_SYSTEM = "urn:jipiti:quality"
 CD_SYSTEM = "urn:jipiti:clavien-dindo"
 FINDING_SYSTEM = "urn:jipiti:finding"
+
+
+def model_extensions(provenance: ModelProvenance) -> list[dict[str, Any]]:
+    """Model identity as extensions, shared by the Device and the Composition."""
+    items = [
+        {"url": "urn:jipiti:model-id", "valueString": provenance.model_id},
+        {"url": "urn:jipiti:model-provider", "valueString": provenance.provider},
+        {"url": "urn:jipiti:prompt-fingerprint", "valueString": provenance.prompt_fingerprint},
+    ]
+    if provenance.decision_model_id:
+        items.append({"url": "urn:jipiti:decision-model-id", "valueString": provenance.decision_model_id})
+    if provenance.structured_output:
+        items.append({"url": "urn:jipiti:structured-output", "valueString": provenance.structured_output})
+    if provenance.endpoint:
+        items.append({"url": "urn:jipiti:model-endpoint", "valueString": provenance.endpoint})
+    return items
 
 
 def resource_id(*parts: str) -> str:
@@ -267,6 +285,43 @@ def build_finding_resources(assessment: QualityAssessment) -> list[dict[str, Any
     return resources
 
 
+def _decision_components(verdict: DecisionVerdict) -> list[dict[str, Any]]:
+    """A typed-decision model's answer as structured components, not prose."""
+    components: list[dict[str, Any]] = [
+        {
+            "code": {"coding": [{"system": QUALITY_SYSTEM, "code": "decision-model-id"}]},
+            "valueString": verdict.model_id,
+        },
+        {
+            "code": {"coding": [{"system": QUALITY_SYSTEM, "code": "decision-candidate-set"}]},
+            "valueString": ",".join(grade.value for grade in verdict.candidates),
+        },
+        {
+            "code": {"coding": [{"system": QUALITY_SYSTEM, "code": "decision-confidence"}]},
+            "valueQuantity": {"value": verdict.confidence},
+        },
+    ]
+    if verdict.choice is not None:
+        components.append(
+            {
+                "code": {"coding": [{"system": QUALITY_SYSTEM, "code": "decision-choice"}]},
+                "valueCodeableConcept": {
+                    "coding": [{"system": CD_SYSTEM, "code": verdict.choice.value}],
+                    "text": verdict.choice.value,
+                },
+            }
+        )
+    for grade, probability in sorted(verdict.probabilities.items()):
+        components.append(
+            {
+                "code": {"coding": [{"system": QUALITY_SYSTEM, "code": "decision-probability"}]},
+                "extension": [{"url": "urn:jipiti:decision-grade", "valueCode": str(grade)}],
+                "valueQuantity": {"value": probability},
+            }
+        )
+    return components
+
+
 def build_event_resources(assessment: QualityAssessment) -> list[dict[str, Any]]:
     patient_ref = {"reference": f"Patient/{assessment.case_id}"}
     comp_id = assessment.assessment_id
@@ -322,6 +377,8 @@ def build_event_resources(assessment: QualityAssessment) -> list[dict[str, Any]]
                     "valueString": item,
                 }
             )
+        if decision.decision is not None:
+            components.extend(_decision_components(decision.decision))
         resources.append(
             {
                 "resourceType": "Observation",
@@ -339,21 +396,26 @@ def build_event_resources(assessment: QualityAssessment) -> list[dict[str, Any]]
 def build_assessment_resources(assessment: QualityAssessment) -> list[dict[str, Any]]:
     patient_ref = {"reference": f"Patient/{assessment.case_id}"}
     comp_id, status = assessment.assessment_id, assessment.status
-    device = (
-        [
-            {
-                "resourceType": "Device",
-                "id": "cdc-ai-pipeline",
-                "status": "active",
-                "type": {"text": "Surgical Quality Assessment AI pipeline"},
-            }
-        ]
-        if status == "preliminary"
-        else []
-    )
+    model_provenance = assessment.provenance
+    device: list[dict[str, Any]] = []
+    if status == "preliminary":
+        device_resource: dict[str, Any] = {
+            "resourceType": "Device",
+            "id": "cdc-ai-pipeline",
+            "status": "active",
+            "type": {"text": "Surgical Quality Assessment AI pipeline"},
+        }
+        if model_provenance is not None:
+            device_resource["deviceName"] = [{"name": model_provenance.model_id, "type": "model-name"}]
+            device_resource["version"] = [{"value": model_provenance.prompt_fingerprint}]
+            device_resource["extension"] = model_extensions(model_provenance)
+        device = [device_resource]
     extensions: list[dict[str, Any]] = [
         {"url": "urn:jipiti:assessment-version", "valueInteger": assessment.version}
     ]
+    if model_provenance is not None:
+        # On every version, including the clinician's: it records which model authored the draft.
+        extensions.extend(model_extensions(model_provenance))
     comp: dict[str, Any] = {
         "resourceType": "Composition",
         "id": comp_id,

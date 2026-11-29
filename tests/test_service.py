@@ -35,6 +35,17 @@ class AssessmentWorkflowTests(unittest.TestCase):
         self.assertTrue(result.findings[0].evidence[0].grounded)
         self.assertFalse(result.ungrounded_evidence)
 
+    def test_draft_records_the_model_provenance(self):
+        result = assessed()
+
+        self.assertIsNotNone(result.provenance)
+        assert result.provenance is not None
+        self.assertEqual(result.provenance.model_id, FakeDecisionModel.descriptor.model_id)
+        self.assertEqual(
+            result.provenance.prompt_fingerprint,
+            FakeDecisionModel.descriptor.prompt_fingerprint,
+        )
+
     def test_multi_event_case_uses_max_grade_and_multi_event_cci(self):
         case = parsed_case("Dnes provedena revize v celkové anestézii.")
         model = FakeDecisionModel(multi_event_analysis())

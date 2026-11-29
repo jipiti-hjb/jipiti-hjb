@@ -142,6 +142,30 @@ class FhirAssessmentTests(unittest.TestCase):
 
         self.assertEqual(document_reference["date"], "2024-01-02T02:00:00Z")
 
+    def test_event_observation_carries_the_decision_verdict_as_components(self):
+        resources = build_assessment_resources(draft())
+        observation = next(
+            r
+            for r in resources
+            if r["resourceType"] == "Observation" and r["code"]["coding"][0]["code"] == "complication-event"
+        )
+        by_code: dict[str, list[dict]] = {}
+        for component in observation["component"]:
+            by_code.setdefault(component["code"]["coding"][0]["code"], []).append(component)
+
+        self.assertEqual(by_code["decision-model-id"][0]["valueString"], "fake-head")
+        self.assertEqual(by_code["decision-choice"][0]["valueCodeableConcept"]["coding"][0]["code"], "IIIb")
+        self.assertAlmostEqual(by_code["decision-confidence"][0]["valueQuantity"]["value"], 0.82)
+        probabilities = {
+            next(
+                item["valueCode"]
+                for item in component["extension"]
+                if item["url"] == "urn:jipiti:decision-grade"
+            ): component["valueQuantity"]["value"]
+            for component in by_code["decision-probability"]
+        }
+        self.assertEqual(probabilities, {"IIIa": 0.18, "IIIb": 0.82})
+
     def test_bundle_has_r4b_structural_shape(self):
         from fhir.resources.R4B.bundle import Bundle
 
@@ -203,6 +227,27 @@ class FhirAssessmentTests(unittest.TestCase):
         )
         self.assertEqual(provenance["agent"][0]["who"]["reference"], "Practitioner/surgeon")
         self.assertNotIn("AIAST", str(composition.get("meta", {})))
+        # The clinician-owned version still records which model authored the draft it replaced.
+        model_id = next(item for item in composition["extension"] if item["url"] == "urn:jipiti:model-id")
+        self.assertEqual(model_id["valueString"], "fake-model")
+
+    def test_draft_device_records_model_id_prompt_fingerprint_and_endpoint(self):
+        from fhir.resources.R4B.device import Device
+
+        resources = build_assessment_resources(draft())
+        device = next(r for r in resources if r["resourceType"] == "Device")
+        composition = next(r for r in resources if r["resourceType"] == "Composition")
+        Device.model_validate(device)
+
+        self.assertEqual(device["deviceName"][0]["name"], "fake-model")
+        self.assertEqual(device["version"][0]["value"], "test-prompt-0001")
+        extensions = {item["url"]: item.get("valueString") for item in device["extension"]}
+        self.assertEqual(extensions["urn:jipiti:model-endpoint"], "https://fhir.test")
+        self.assertEqual(extensions["urn:jipiti:model-provider"], "fake")
+        composition_extensions = {item["url"]: item.get("valueString") for item in composition["extension"]}
+        self.assertEqual(composition_extensions["urn:jipiti:prompt-fingerprint"], "test-prompt-0001")
+        self.assertEqual(composition_extensions["urn:jipiti:structured-output"], "native")
+        self.assertEqual(composition_extensions["urn:jipiti:decision-model-id"], "fake-head")
 
 
 if __name__ == "__main__":

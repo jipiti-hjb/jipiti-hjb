@@ -106,12 +106,119 @@ export JIPITI_FHIR_USER=...
 export JIPITI_FHIR_PASSWORD=...
 export JIPITI_AGENT_BASE=https://your-approved-provider/v1
 export JIPITI_AGENT_KEY=...
-export JIPITI_AGENT_MODEL=deepseek-flash
+export JIPITI_AGENT_MODEL=Qwen/Qwen3-32B
+export JIPITI_AGENT_OUTPUT=native      # prompted for an API that rejects response_format
 python -m jipiti.api
 ```
 
 The decision-model variables are required for `POST /api/v1/cases/assess`. Without them the
 endpoint returns `503` rather than inventing a grade.
+
+## Get it running end to end
+
+Two or three processes: this API, an OpenAI-compatible endpoint for the decision model, and
+optionally a `/v1/systemone` endpoint for the decision head.
+
+### 1. Install
+
+```bash
+uv sync --extra test          # includes pydantic-ai-slim[openai]
+```
+
+`pip install -e .` without the extra leaves the decision model unimportable, and the API answers
+`503` with an install hint rather than grading.
+
+### 2. Serve the decision model (required)
+
+Any OpenAI-compatible `/v1/chat/completions` endpoint. On premise is the ADR-0006 default:
+
+```bash
+pip install vllm
+vllm serve Qwen/Qwen3-32B --served-model-name Qwen/Qwen3-32B --max-model-len 40000
+# OpenAI API on http://127.0.0.1:8000/v1
+```
+
+`--max-model-len` must cover a whole case: `decision.py` caps *output* at `max_tokens=32768`, and
+a long stay plus its findings can exceed Qwen3's native 32k context.
+
+For a hosted gateway, list the ids it actually serves before trusting a model name:
+
+```bash
+curl -s "$JIPITI_AGENT_BASE/models" -H "Authorization: Bearer $JIPITI_AGENT_KEY"
+```
+
+### 3. Serve the decision head (optional, ADR-0007)
+
+Without one, the pipeline is exactly the LLM plus the deterministic floor.
+
+**Laya** — CPU, 322M, calibrated probabilities and a conformal candidate set:
+
+```bash
+pip install laya
+python scripts/serve_laya.py          # http://127.0.0.1:8100/v1/systemone
+```
+
+**Jev** (`autotrust/GEV-26B-Decide`) — served by Transformers, not vLLM: the model repository
+ships a vLLM patch, so an unpatched `vllm serve` will not load it.
+
+```bash
+pip install "transformers[serving]"
+transformers serve                    # http://localhost:8000/v1/systemone
+```
+
+26B in BF16 is roughly 52 GB of weights, so one 80 GB-class GPU. The model card tags it `en`:
+usable for checking the wiring, not a valid grader for Czech clinical text.
+
+### 4. Environment
+
+```bash
+export JIPITI_AGENT_BASE=http://127.0.0.1:8000/v1
+export JIPITI_AGENT_KEY=...
+export JIPITI_AGENT_MODEL=Qwen/Qwen3-32B
+export JIPITI_AGENT_OUTPUT=native      # prompted for an API that rejects response_format
+
+export JIPITI_DECISION_BASE=http://127.0.0.1:8100
+export JIPITI_DECISION_MODEL=convaiinnovations/laya-multilingual
+
+export JIPITI_FHIR_URL=...        # omit to use the in-memory repository
+python -m jipiti.api              # http://127.0.0.1:8050/docs
+```
+
+Plain `http` is accepted for loopback only. A head on another host needs TLS, or
+`JIPITI_DECISION_ALLOW_HTTP=1`, which is an explicit statement that that network is trusted.
+
+Keep `.env` LF-only: a CRLF file leaks `\r` into every value, and a model id with a trailing
+carriage return is a provider 404 that reads like a wrong model name.
+
+### 5. Confirm the wiring before assessing anything
+
+```bash
+curl -s http://127.0.0.1:8050/health
+```
+
+`decision_model` must be the served id, `decision_model_prompt` a 16-hex fingerprint,
+`decision_head` the head id or `null`, and `calibration` stays `not-configured`.
+`"decision_model": "not-configured"` means the two agent variables are missing. A `503` on the
+first assessment with a head configured means the head is unreachable: it fails closed.
+
+### 6. One case, end to end
+
+```bash
+curl -s -X POST http://127.0.0.1:8050/api/v1/cases/assess \
+  -H "Content-Type: application/xml" -H "X-Case-ID: SYN-DEMO" \
+  --data-binary @data/cases/SYN-DEMO.xml
+
+curl -s -X POST http://127.0.0.1:8050/api/v1/cases/SYN-DEMO/sign-off \
+  -H "Content-Type: application/json" \
+  -d '{"action":"select","practitioner":"Practitioner/surgeon","grade":"IIIb"}'
+```
+
+### 7. Measure, do not assume
+
+```bash
+python scripts/evaluate_cases.py  --split BLIND
+python scripts/evaluate_events.py --split BLIND     # needs data/event_labels.jsonl
+```
 
 ## Backend contracts
 
