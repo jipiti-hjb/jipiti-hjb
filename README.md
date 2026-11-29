@@ -1,8 +1,9 @@
 # jipiti-hjb
 
-FHIR-native backend for retrospective surgical quality assessment from Czech NIS XML.
-A decision model extracts typed findings and returns the Clavien–Dindo grade with its
-reasoning; the API keeps an immutable AI-to-clinician audit trail.
+FHIR-native backend for retrospective surgical quality assessment from Czech NIS XML. A
+two-stage pipeline extracts typed findings, assembles complication events, and classifies each
+event's Clavien–Dindo grade with its reasoning; the API keeps an immutable AI-to-clinician audit
+trail.
 
 ## Boundaries
 
@@ -10,10 +11,12 @@ reasoning; the API keeps an immutable AI-to-clinician audit trail.
 - **Security status:** demo practitioner references only, not authentication. This API is not
   ready for patient data, external exposure, or a hospital pilot without the security follow-up
   in `docs/IMPLEMENTATION_STATUS.md`.
-- **AI status:** one Pydantic-AI decision model extracts `deviation`/`intervention`/`context`
-  findings and returns the grade, `why`, and `missing_information`. There is no deterministic
-  rule engine. The model is disabled unless `JIPITI_AGENT_BASE` and `JIPITI_AGENT_KEY` are set;
-  without it the API fails closed with `503`. No claim of trained model performance or
+- **AI status:** the pipeline is two-stage. Stage 1 extracts `deviation`/`intervention`/`context`
+  findings with verbatim citations; `assemble_events` groups them into complication events
+  deterministically; Stage 2 classifies each event's Clavien-Dindo grade independently with the
+  full evidence chain. The overall case grade is the maximum across events and CCI combines
+  per-event grades. The model is disabled unless `JIPITI_AGENT_BASE` and `JIPITI_AGENT_KEY` are
+  set; without it the API fails closed with `503`. No claim of trained model performance or
   clinical validity is made. Without a real calibration artifact, assessment requires clinician
   review. Document text is untrusted input; prompt injection can steer the output, so clinician
   review is mandatory.

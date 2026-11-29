@@ -7,13 +7,26 @@ mechanisms from capabilities that require clinical data, trained artifacts, or e
 
 - Czech NIS ingestion with stable document ids, relative offsets, duplicate/metadata handling,
   and source-text preservation.
-- A decision-model boundary: one Pydantic-AI call returns a `DocumentAnalysis` containing typed
-  findings and an `Assessment` (`grade`, `candidate_grades`, `why`, `missing_information`).
-  The core imports without the optional agent dependency; the model is enabled only by explicit
-  `JIPITI_AGENT_*` configuration and the API fails closed with `503` otherwise.
-- Structured output uses prompted JSON (`PromptedOutput`), not provider-native JSON schema: the
-  configured DeepSeek reasoning model rejects `response_format` json_schema and forced tool
-  choice. The same `DocumentAnalysis` schema and evidence validator still apply.
+- A two-stage decision-model boundary: Stage 1 extracts `FindingsOnly` (typed findings with
+  verbatim citations, no grade); `assemble_events` groups them into complication events
+  deterministically (connected components via `target_finding_ids`); Stage 2 classifies each
+  event independently with the full CDC rubric and the chain's evidence quotes, returning an
+  `Assessment` per event. The core imports without the optional agent dependency; the model is
+  enabled only by explicit `JIPITI_AGENT_*` configuration and the API fails closed with `503`
+  otherwise.
+- Structured output uses prompted JSON (`PromptedOutput`) for both stages, not provider-native
+  JSON schema: the configured DeepSeek reasoning model rejects `response_format` json_schema and
+  forced tool choice. The same `FindingsOnly` and `Assessment` schemas and the evidence
+  validator still apply.
+- Event grouping is deterministic: a cascade (fistula -> abscess -> septic shock) is one event
+  because its findings link through `target_finding_ids`; independent complications are
+  separate events. Context findings never create an event.
+- `CaseAnalysis` carries findings plus events. `overall_grade` is the maximum across events
+  (CDC convention). CCI is Slankamenac arithmetic over per-event grades, so multi-event CCI
+  works (e.g., IIIa + I = 27.6).
+- `QualityAssessment` exposes `events` to the frontend: each event has `event_id`,
+  `finding_ids`, and its own `Assessment`. The API response, sign-off, and history all carry
+  the event structure.
 - Preliminary draft ids include a content hash, so a changed forced re-assessment creates a new
   draft instead of rewriting the v1 draft that a final may reference.
 - Three finding kinds only: `deviation`, `intervention`, and `context`. Content is freetext;
@@ -27,31 +40,36 @@ mechanisms from capabilities that require clinical data, trained artifacts, or e
 - FHIR R4 source bundles and immutable preliminary/final/amended Quality Assessment resources.
   A deviation maps to `AdverseEvent`, an intervention to `Procedure`, and a context finding to
   `Observation`; links use `urn:jipiti:target-finding` and evidence uses
-  `urn:jipiti:evidence-document`.
+  `urn:jipiti:evidence-document`. Event grouping reconstructs deterministically from findings
+  after a FHIR round-trip.
 - Metric Observations for the overall grade, CCI, traffic light, explanation, `why`, and each
   `missing_information` item. Grade `0` with no deviation findings writes no `AdverseEvent`.
   AIAST on the draft, standard Composition replacement links, and separate AI/clinician
   Provenance.
 - Reconstruction of the current assessment and source case context from FHIR itself, including
-  findings and evidence, for sign-off and the frontend. The in-memory test repository likewise
-  stores FHIR resources, not a parallel clinical object model.
+  findings, evidence, and event grouping, for sign-off and the frontend. The in-memory test
+  repository likewise stores FHIR resources, not a parallel clinical object model.
 - Typed FastAPI endpoints for assessment, current state, history, case context, clinician
   sign-off, and case-to-case vector similarity.
 - Strict-offline local E5 embeddings with an IRIS-managed, derived HNSW vector cache populated
   automatically after ingestion and rebuildable from canonical FHIR documents.
+- ADR-0002 data splits: 100 Dev / 200 Calibration / 200 Blind Test, grade-stratified
+  (seed 42), with `scripts/evaluate_cases.py` defaulting to the Blind split.
 
 ## Contract for future backend work
 
 The decision model is the only grading path. There is no keyword rule engine to fall back on.
-Any new provider or prompt version must preserve the `DocumentAnalysis` boundary and the
-evidence-retry behavior, and must be recorded in provenance before clinical use. Sending
-clinical text to a hosted provider requires explicit privacy and data-processing approval.
+Any new provider or prompt version must preserve the two-stage `FindingsOnly` / per-event
+`Assessment` boundary and the evidence-retry behavior, and must be recorded in provenance
+before clinical use. Sending clinical text to a hosted provider requires explicit privacy and
+data-processing approval.
 Document text is untrusted input: the model has no tools, but injected text can still steer the
 grade, and clinician review is the only guard.
 
-CCI is currently computed from the overall grade because the findings schema does not carry a
-per-deviation grade. Multi-event CCI needs an explicit per-deviation grade field and a new
-decision-model contract; do not infer it from the finding order.
+Multi-event CCI is implemented: each `EventAssessment` carries its own grade and CCI is
+Slankamenac arithmetic over the per-event grades. On clinician sign-off the CCI recomputes from
+the clinician's selected grade because per-event grades are not yet persisted in the FHIR
+bundle; the event grouping itself reconstructs deterministically from findings.
 
 Without a calibration artifact the service deliberately returns `Red` for a single grade and
 `Yellow` for an unresolved or ambiguous grade.
@@ -86,5 +104,5 @@ Community/Enterprise configuration.
    the AI `Provenance` record so a draft can be reproduced or audited.
 
 Store authentication, security headers, production analytics, DSPy optimization, and trained local
-language models are deliberately not claimed. The included AI comparison is an evidence-marking
-demonstrator, not a validated diagnostic model.
+language models are deliberately not claimed. The pipeline is an evidence-marking demonstrator,
+not a validated diagnostic model.

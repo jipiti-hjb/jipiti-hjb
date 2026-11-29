@@ -15,7 +15,13 @@ from typing import Any
 
 import httpx
 
-from .models import CDGrade, Finding, FindingKind, QualityAssessment, validate_fhir_id
+from .models import (
+    Finding,
+    FindingKind,
+    QualityAssessment,
+    validate_fhir_id,
+    validate_grade_support,
+)
 
 ANCHOR = datetime(2024, 1, 1, 8, tzinfo=UTC)
 CASE_SYSTEM = "urn:jipiti:case"
@@ -195,10 +201,8 @@ def finding_resource_type(finding: Finding) -> str:
 
 
 def build_finding_resources(assessment: QualityAssessment) -> list[dict[str, Any]]:
-    if assessment.grade == CDGrade.NONE and any(
-        finding.kind != FindingKind.CONTEXT for finding in assessment.findings
-    ):
-        raise ValueError("grade 0 cannot contain deviation or intervention findings")
+    # model_copy can bypass validators, so re-check grade support at the FHIR boundary.
+    validate_grade_support(assessment.grade, assessment.findings)
     comp_id = assessment.assessment_id
     patient_ref = {"reference": f"Patient/{assessment.case_id}"}
     encounter_ref = {"reference": f"Encounter/{resource_id(assessment.case_id, 'enc')}"}

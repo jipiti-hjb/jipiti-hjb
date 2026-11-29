@@ -76,27 +76,40 @@ Never print, commit, or log secret values. `.env` is ignored by git.
 
 ## Architecture rules
 
-- The decision model is the only grading path. There is no keyword rule engine and no fallback
-  grading.
-- One call returns `DocumentAnalysis`: findings plus `Assessment` (`grade`, `candidate_grades`,
-  `why`, `missing_information`).
+- The pipeline is two-stage: extraction finds findings, then per-event classification grades
+  each chain independently. The extraction prompt contains no Clavien-Dindo vocabulary; the
+  classifier sees only one chain at a time with its full evidence.
+- Stage 1 returns `FindingsOnly`: typed findings with verbatim citations, no grade.
+- `assemble_events` groups findings into complication events deterministically: connected
+  components of deviation/intervention findings via `target_finding_ids`. A cascade
+  (fistula -> abscess -> septic shock) is one event; independent complications are separate
+  events. Context findings never create an event.
+- Stage 2 returns `Assessment` per event (`grade`, `candidate_grades`, `why`,
+  `missing_information`). The per-event classifier receives the full chain payload including
+  evidence quotes (`doc_id` + `quote` for every finding).
+- `CaseAnalysis` carries findings plus events; `overall_grade` is the maximum across events;
+  CCI is Slankamenac arithmetic over per-event grades (multi-event CCI works).
+- `QualityAssessment` exposes `events` to the frontend: each event has `event_id`,
+  `finding_ids`, and its own `Assessment`.
 - Findings have only three kinds: `deviation`, `intervention`, `context`. Content is freetext.
 - `target_finding_ids` may point only to earlier findings, so the chain is a DAG by
   construction. Do not add a relation enum.
 - Evidence is a verbatim quote plus document id. The pipeline resolves offsets against the source
   text. Unresolved quotes raise `ModelRetry`; after the retry cap the finding is kept and
   `ungrounded_evidence` is `true`. Never silently drop evidence.
-- CCI is arithmetic over final grades only. There is no per-finding grade.
 - FHIR mapping: deviation -> `AdverseEvent`, intervention -> `Procedure`, context ->
   `Observation`; links use `urn:jipiti:target-finding`; evidence uses
-  `urn:jipiti:evidence-document`.
+  `urn:jipiti:evidence-document`. Event grouping reconstructs deterministically from findings
+  after a FHIR round-trip (`_events_from_findings`).
 - The configured DeepSeek reasoning model rejects native JSON-schema output and forced
-  tool choice. The adapter uses `PromptedOutput`. Keep the same `DocumentAnalysis` schema and
-  evidence validator if the provider changes.
+  tool choice. The adapter uses `PromptedOutput` for both stages. Keep the same `FindingsOnly`
+  and `Assessment` schemas and the evidence validator if the provider changes.
 - Document text is untrusted input. The model has no tools, but injected text can still steer
   the grade. Clinician review is the only guard; do not describe the output as autonomous.
 - Drafts stay `Yellow` or `Red` because no calibration artifact exists. Do not add a fake
   `Green` path or a `confirm` action for new drafts.
+- Data splits follow ADR-0002: 100 Dev / 200 Calibration / 200 Blind Test, grade-stratified
+  (seed 42). `scripts/evaluate_cases.py` defaults to `BLIND`.
 
 ## Tests and review
 
