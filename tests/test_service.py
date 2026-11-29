@@ -43,6 +43,7 @@ class AssessmentWorkflowTests(unittest.TestCase):
         self.assertEqual(result.grade, CDGrade.IIIA)
         self.assertEqual(len(result.events), 2)
         # CCI over IIIa + I is Slankamenac arithmetic, not a single-grade value.
+        assert result.cci is not None
         self.assertAlmostEqual(result.cci, 27.6, places=1)
         self.assertIn("maximum přes eventy", result.explanation_cs)
 

@@ -333,6 +333,15 @@ class QualityAssessment(BaseModel):
         if self.grade is None and not self.missing_information:
             raise ValueError("an unresolved grade requires missing_information")
         validate_grade_support(self.grade, self.findings)
+        if self.events:
+            covered = [finding_id for event in self.events for finding_id in event.finding_ids]
+            if len(covered) != len(set(covered)):
+                raise ValueError("events must not share findings")
+            expected = {
+                finding.finding_id for finding in self.findings if finding.kind in EVENT_FINDING_KINDS
+            }
+            if set(covered) != expected:
+                raise ValueError("events must cover exactly the deviation and intervention findings")
         return self
 
     @computed_field

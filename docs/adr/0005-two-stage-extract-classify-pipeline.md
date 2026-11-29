@@ -40,7 +40,10 @@ complication events; Stage 2 classifies each event's Clavien-Dindo grade indepen
 - `overall_grade` is the maximum across events (CDC convention). CCI is Slankamenac arithmetic
   over per-event grades, so multi-event CCI works for the first time (e.g., IIIa + I = 27.6).
 - `QualityAssessment.events` exposes the chain structure to the frontend: each event has
-  `event_id`, `finding_ids`, and its own `Assessment`.
+  `event_id`, `finding_ids`, and its own `Assessment`. On a preliminary draft each per-event
+  `Assessment` is persisted as a `complication-event` Observation linked to its finding
+  resources, so the verdict survives the FHIR round-trip; clinician-owned versions persist only
+  the case-level grade and return no events.
 - The `DocumentAnalysis` single-call schema is superseded. The `FindingsOnly` and per-event
   `Assessment` schemas and the evidence validator carry forward unchanged.
 - Evidence grounding behavior is unchanged from ADR-0004: verbatim quotes resolve to offsets,

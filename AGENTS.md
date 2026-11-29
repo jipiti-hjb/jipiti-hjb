@@ -99,8 +99,12 @@ Never print, commit, or log secret values. `.env` is ignored by git.
   `ungrounded_evidence` is `true`. Never silently drop evidence.
 - FHIR mapping: deviation -> `AdverseEvent`, intervention -> `Procedure`, context ->
   `Observation`; links use `urn:jipiti:target-finding`; evidence uses
-  `urn:jipiti:evidence-document`. Event grouping reconstructs deterministically from findings
-  after a FHIR round-trip (`assemble_events`).
+  `urn:jipiti:evidence-document`.
+- Per-event `Assessment` verdicts persist on the preliminary draft as `complication-event`
+  Observations (`urn:jipiti:event-id`, `urn:jipiti:event-finding`; components
+  `clavien-dindo-grade`, `grade-candidate-set`, `event-why`, `missing-information`), and reads
+  reconstruct them from FHIR. Clinician-owned versions carry only the case-level grade; the
+  current Composition is the newest by `(version, Composition.date)`.
 - The configured DeepSeek reasoning model rejects native JSON-schema output and forced
   tool choice. The adapter uses `PromptedOutput` for both stages. Keep the same `FindingsOnly`
   and `Assessment` schemas and the evidence validator if the provider changes.
