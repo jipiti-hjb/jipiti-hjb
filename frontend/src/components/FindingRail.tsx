@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { Grade } from '../api/types';
 import { formatDayOffsetsWithDates, type DateAnchor } from '../domain/dates';
 import { isEvidenceSpanGrounded } from '../domain/evidence';
-import { kindLabel } from '../domain/labels';
+import { decisionLabel, kindLabel } from '../domain/labels';
 import { EventFindingGraph } from './EventFindingGraph';
 import {
   eventGrade,
@@ -28,6 +29,7 @@ interface FindingRailProps {
   activeEventId: string | null;
   activeFindingId: string | null;
   grade: string;
+  candidates: readonly string[];
   owned: boolean;
   onSelectEvent: (eventId: string) => void;
   onToggleEvent: (eventId: string) => void;
@@ -44,6 +46,7 @@ export function FindingRail({
   activeEventId,
   activeFindingId,
   grade,
+  candidates,
   owned,
   onSelectEvent,
   onToggleEvent,
@@ -66,6 +69,12 @@ export function FindingRail({
           </h2>
           <p className="findings-rail__score">
             Celková klasifikace: <strong>{grade}</strong>
+            {candidates.length > 1 ? (
+              <span className="findings-rail__candidates">
+                {' '}
+                ({candidates.join(' / ')})
+              </span>
+            ) : null}
           </p>
         </div>
         {open.length > 0 ? (
@@ -149,13 +158,31 @@ function EventCard({
   const verdict = eventGrade(event, draft);
   const needsReason =
     current.decision === 'dismissed' || current.decision === 'needs_information';
-  const showActions = assessment !== null && (eventNeedsReview(event) || current.decision !== undefined);
+  const picksGrade = assessment !== null && assessment.candidate_grades.length > 1;
+  const chosenGrade = current.grade ?? assessment?.grade ?? '';
+  const needsGrade = picksGrade && !chosenGrade;
+  const [committed, setCommitted] = useState(
+    draft !== undefined && isReviewComplete(draft),
+  );
+  const decided =
+    committed &&
+    (state === 'confirmed' || state === 'dismissed' || state === 'needs_information');
+  const showActions =
+    assessment !== null && !decided && (eventNeedsReview(event) || current.decision !== undefined);
   const ungrounded = event.findings.some((finding) =>
     finding.evidence.some((span) => !isEvidenceSpanGrounded(span)),
   );
   const primary = event.findings[0];
   const missing = assessment?.missing_information ?? [];
   const [view, setView] = useState<'graph' | 'table'>('graph');
+  const reasonRef = useRef<HTMLDivElement>(null);
+  const reasonInputRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    if (!needsReason) return;
+    reasonRef.current?.scrollIntoView?.({ block: 'nearest' });
+    reasonInputRef.current?.focus({ preventScroll: true });
+  }, [needsReason, current.decision]);
 
   function update(update: Partial<ReviewDraft>) {
     onChangeDraft(event.event_id, { ...current, ...update });
@@ -262,6 +289,12 @@ function EventCard({
           <p className="finding-card__warning">Citaci se v dokumentu nepodařilo ověřit.</p>
         ) : null}
 
+        {assessment && assessment.candidate_grades.length > 1 ? (
+          <p className="finding-card__candidates">
+            Kandidátní stupně: <strong>{assessment.candidate_grades.join(' / ')}</strong>
+          </p>
+        ) : null}
+
         {missing.length > 0 ? (
           <details className="missing-info">
             <summary>
@@ -297,12 +330,40 @@ function EventCard({
 
         {showActions ? (
           <div className="finding-card__actions">
+            {assessment && picksGrade ? (
+              <div className="field finding-card__grade">
+                <label htmlFor={`grade-${event.event_id}`}>Stupeň události</label>
+                <select
+                  id={`grade-${event.event_id}`}
+                  className="finding-card__grade-select"
+                  value={chosenGrade}
+                  onChange={(change) =>
+                    update({
+                      grade: change.target.value
+                        ? (change.target.value as Grade)
+                        : undefined,
+                    })
+                  }
+                >
+                  <option value="" disabled>
+                    Vyberte stupeň
+                  </option>
+                  {assessment.candidate_grades.map((grade) => (
+                    <option key={grade} value={grade}>
+                      {grade}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : null}
             <button
               type="button"
               className="button"
-              onClick={() =>
-                onCommit(event.event_id, { ...current, decision: 'confirmed' })
-              }
+              disabled={needsGrade}
+              onClick={() => {
+                setCommitted(true);
+                onCommit(event.event_id, { ...current, decision: 'confirmed' });
+              }}
             >
               Potvrdit
             </button>
@@ -313,7 +374,10 @@ function EventCard({
                   current.decision === 'dismissed' ? ' is-selected' : ''
                 }`}
                 aria-pressed={current.decision === 'dismissed'}
-                onClick={() => update({ decision: 'dismissed' })}
+                onClick={() => {
+                  setCommitted(false);
+                  update({ decision: 'dismissed' });
+                }}
               >
                 Zamítnout
               </button>
@@ -323,32 +387,61 @@ function EventCard({
                   current.decision === 'needs_information' ? ' is-selected' : ''
                 }`}
                 aria-pressed={current.decision === 'needs_information'}
-                onClick={() => update({ decision: 'needs_information' })}
+                onClick={() => {
+                  setCommitted(false);
+                  update({ decision: 'needs_information' });
+                }}
               >
                 Nelze rozhodnout
               </button>
             </div>
 
             {needsReason ? (
-              <div className="field finding-card__reason">
+              <div className="field finding-card__reason" ref={reasonRef}>
                 <label htmlFor={`reason-${event.event_id}`}>Důvod</label>
                 <textarea
                   id={`reason-${event.event_id}`}
+                  ref={reasonInputRef}
                   rows={3}
                   value={current.comment}
                   aria-required="true"
                   onChange={(event) => update({ comment: event.target.value })}
                 />
+                <p className="field__hint">Důvod je povinný.</p>
                 <button
                   type="button"
                   className="button"
                   disabled={!isReviewComplete(current)}
-                  onClick={() => onCommit(event.event_id, current)}
+                  onClick={() => {
+                    setCommitted(true);
+                    onCommit(event.event_id, current);
+                  }}
                 >
-                  Pokračovat
+                  Uložit rozhodnutí
                 </button>
               </div>
             ) : null}
+          </div>
+        ) : null}
+
+        {decided && current.decision ? (
+          <div className="finding-card__decision" role="status">
+            <span className="finding-card__decision-label">
+              {decisionLabel(current.decision)}
+              {current.decision === 'confirmed' && current.grade
+                ? ` (${current.grade})`
+                : ''}
+            </span>
+            <button
+              type="button"
+              className="button button--ghost finding-card__decision-change"
+              onClick={() => {
+                setCommitted(false);
+                update({ decision: undefined, comment: '' });
+              }}
+            >
+              Změnit
+            </button>
           </div>
         ) : null}
 

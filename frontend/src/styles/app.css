@@ -780,6 +780,12 @@ th[aria-sort='ascending'] .worklist-sort__icon {
   font: inherit;
 }
 
+.findings-rail__candidates {
+  color: var(--gov-text-sec);
+  font-size: 13px;
+  font-weight: 400;
+}
+
 .findings-progress {
   height: 4px;
   margin-top: 10px;
@@ -939,10 +945,28 @@ th[aria-sort='ascending'] .worklist-sort__icon {
   font-size: 13px;
 }
 
+.finding-card__candidates {
+  margin: 8px 0 0;
+  color: var(--gov-text-sec);
+  font-size: 13px;
+}
+
 .finding-card__actions {
   display: grid;
   gap: 8px;
   margin-top: 12px;
+}
+
+.finding-card__grade-select {
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 1px solid var(--gov-border-strong);
+  border-radius: var(--gov-radius);
+  background: var(--gov-surface);
+  color: var(--gov-primary-900);
+  font-family: var(--font-grade);
+  font-size: 18px;
+  font-weight: 700;
 }
 
 .finding-card__action-row {
@@ -966,6 +990,29 @@ th[aria-sort='ascending'] .worklist-sort__icon {
 
 .finding-card__reason .button {
   margin-top: 8px;
+}
+
+.finding-card__decision {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--gov-border);
+  background: var(--gov-surface-alt);
+}
+
+.finding-card__decision-label {
+  color: var(--gov-text);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.finding-card__decision .button {
+  min-height: 32px;
+  padding: 4px 10px;
+  font-size: 14px;
 }
 
 .finding-card__why {
