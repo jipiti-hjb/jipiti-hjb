@@ -27,15 +27,27 @@ from .models import (
     FindingsOnly,
     ModelProvenance,
 )
-from .systemone import SystemOneDecisionHead, SystemOneError, SystemOneUnavailable, merge_candidate_sets
+from .systemone import (
+    InsecureEndpoint,
+    SystemOneDecisionHead,
+    SystemOneError,
+    SystemOneUnavailable,
+    merge_candidate_sets,
+    require_secure_base,
+)
 
 StructuredOutput = Literal["native", "prompted"]
 """Provider-native JSON schema, or a schema rendered into the prompt."""
 
 
 def _structured_output() -> StructuredOutput:
-    value = os.getenv("JIPITI_AGENT_OUTPUT", "native").strip().lower()
-    return "prompted" if value == "prompted" else "native"
+    """Read the output mode, refusing a typo instead of silently choosing a provider behaviour."""
+    raw = os.getenv("JIPITI_AGENT_OUTPUT", "native").strip().lower()
+    if raw == "native":
+        return "native"
+    if raw == "prompted":
+        return "prompted"
+    raise DecisionModelUnavailable(f"JIPITI_AGENT_OUTPUT musí být 'native' nebo 'prompted', ne {raw!r}.")
 
 
 class DecisionModelUnavailable(RuntimeError):
@@ -289,6 +301,9 @@ class PydanticAIDecisionModel:
                 verdict = self._classify_agent.run_sync(payload, timeout=self.timeout).output
             except AgentRunError as error:
                 raise DecisionModelError(f"Klasifikace eventu {event.event_id} selhala: {error}") from error
+            # `Assessment` is the classifier's output schema, so it could fill `decision` itself.
+            # Only a real decision head may produce that field; strip anything the LLM authored.
+            verdict = verdict.model_copy(update={"decision": None})
             if self.decision_head is not None:
                 # Fail closed: a case graded without the configured second opinion would still
                 # claim its provenance, so a head failure is not absorbed silently.
@@ -313,13 +328,13 @@ class PydanticAIDecisionModel:
         api_key = os.getenv("JIPITI_AGENT_KEY", "").strip()
         if not base_url or not api_key:
             return None
-        parsed = urlparse(base_url)
-        if parsed.scheme not in ("http", "https") or not parsed.netloc:
-            raise DecisionModelUnavailable("JIPITI_AGENT_BASE musí být platná HTTP(S) URL.")
-        if parsed.scheme == "http" and parsed.hostname not in ("localhost", "127.0.0.1", "::1"):
+        try:
+            require_secure_base(base_url)
+        except InsecureEndpoint as error:
             raise DecisionModelUnavailable(
-                "JIPITI_AGENT_BASE musí používat HTTPS; klinický text nesmí odejít v plaintextu."
-            )
+                "JIPITI_AGENT_BASE musí být platná HTTP(S) URL s HTTPS; klinický text nesmí "
+                "odejít v plaintextu."
+            ) from error
         try:
             head = SystemOneDecisionHead.from_env()
         except SystemOneUnavailable as error:

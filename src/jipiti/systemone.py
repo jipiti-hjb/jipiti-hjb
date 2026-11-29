@@ -20,7 +20,7 @@ from urllib.parse import urlparse
 
 import httpx
 
-from .grading import GRADE_CRITERIA
+from .grading import GRADE_CRITERIA, render_grade_exclusions
 from .models import Assessment, CDGrade, DecisionVerdict, grade_rank
 
 DECISION_SYSTEMONE_PATH = "/v1/systemone"
@@ -30,6 +30,21 @@ GRADE_OPTIONS: dict[str, str] = {grade.value: text for grade, text in GRADE_CRIT
 
 class SystemOneError(RuntimeError):
     """The decision model did not return a usable typed answer."""
+
+
+class InsecureEndpoint(ValueError):
+    """The configured endpoint would send clinical text in plaintext off loopback."""
+
+
+def require_secure_base(base_url: str, *, allow_plain_http: bool = False) -> str:
+    """Validate a provider endpoint, shared by both model boundaries."""
+    parsed = urlparse(base_url)
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        raise InsecureEndpoint("endpoint must be a valid HTTP(S) URL")
+    loopback = ("localhost", "127.0.0.1", "::1")
+    if parsed.scheme == "http" and parsed.hostname not in loopback and not allow_plain_http:
+        raise InsecureEndpoint("plaintext http is refused off loopback")
+    return base_url.rstrip("/")
 
 
 class SystemOneUnavailable(RuntimeError):
@@ -69,13 +84,23 @@ def answer_from_payload(payload: dict[str, Any]) -> SystemOneAnswer:
     )
 
 
+GRADE_INSTRUCTIONS = (
+    "Urči stupeň Clavien-Dindo pro tuto jednu komplikační kaskádu. "
+    "Vstup obsahuje zjištění typu deviation, intervention a context. "
+    "Rozhoduje skutečně provedená léčba komplikace, ne název diagnózy.\n"
+    "Co se nehodnotí jako komplikace:\n"
+    f"{render_grade_exclusions()}"
+)
+
+
 def grade_question(
-    instructions: str = (
-        "Urči stupeň Clavien-Dindo pro tuto jednu komplikační kaskádu. "
-        "Vstup obsahuje zjištění typu deviation, intervention a context."
-    ),
+    instructions: str = GRADE_INSTRUCTIONS,
 ) -> dict[str, dict[str, Any]]:
-    """The single question the pipeline asks a decision model."""
+    """The single question the pipeline asks a decision model.
+
+    Criteria and exclusions both come from `grading`, the same source that renders the LLM
+    prompt, so neither grader can be told a different rule set.
+    """
     return {"grade": {"type": "choice", "instructions": instructions, "criteria": GRADE_OPTIONS}}
 
 
@@ -86,7 +111,12 @@ def assessment_from_choice(
     alpha: float = 0.10,
     min_confidence: float = 0.0,
 ) -> Assessment:
-    """Map one typed answer onto the `Assessment` contract, without inventing a rationale."""
+    """Map one typed answer onto the `Assessment` contract, without inventing a rationale.
+
+    Candidate precedence: a server-side `prediction_set` (a conformal set) wins over `alpha`,
+    because re-thresholding a calibrated set in the client would silently discard it. `alpha`
+    applies only to the raw distribution when no set is returned.
+    """
     probabilities = {key: value for key, value in answer.probabilities.items() if key in GRADE_OPTIONS}
     ranked = sorted(probabilities.items(), key=lambda item: item[1], reverse=True)
     candidates = [CDGrade(item) for item in answer.prediction_set if item in GRADE_OPTIONS]
@@ -103,7 +133,7 @@ def assessment_from_choice(
         raise SystemOneError(f"{label}: the answer names no Clavien-Dindo option")
     ordered = sorted(set(candidates), key=grade_rank)
     distribution = ", ".join(f"{key} {probability:.2f}" for key, probability in ranked)
-    why = f"Rozhodovací model {label} (choice) vrátil distribuci: {distribution or '—'}."
+    why = f"Rozhodovací model {label} (choice) vrátil distribuci: {distribution or 'žádná data'}."
     missing: list[str] = []
     if grade is None:
         missing = [
@@ -142,17 +172,14 @@ def merge_candidate_sets(primary: Assessment, secondary: Assessment) -> Assessme
 
 
 def _secured_base(base_url: str, *, allow_plain_http: bool = False) -> str:
-    """Validate the endpoint: clinical text must not leave the process in plaintext."""
-    parsed = urlparse(base_url)
-    if parsed.scheme not in ("http", "https") or not parsed.netloc:
-        raise SystemOneUnavailable("JIPITI_DECISION_BASE musí být platná HTTP(S) URL.")
-    loopback = ("localhost", "127.0.0.1", "::1")
-    if parsed.scheme == "http" and parsed.hostname not in loopback and not allow_plain_http:
+    try:
+        return require_secure_base(base_url, allow_plain_http=allow_plain_http)
+    except InsecureEndpoint as error:
         raise SystemOneUnavailable(
-            "JIPITI_DECISION_BASE musí používat HTTPS; klinický text nesmí odejít v plaintextu. "
-            "Pro důvěryhodnou interní síť lze povolit JIPITI_DECISION_ALLOW_HTTP=1."
-        )
-    return base_url.rstrip("/")
+            "JIPITI_DECISION_BASE musí být platná HTTP(S) URL s HTTPS; klinický text nesmí odejít "
+            "v plaintextu. Pro důvěryhodnou interní síť lze povolit "
+            "JIPITI_DECISION_ALLOW_HTTP=1."
+        ) from error
 
 
 def _env_flag(name: str) -> bool:
@@ -186,11 +213,17 @@ class SystemOneClient:
 
     def predict(self, state: str, questions: dict[str, Any]) -> dict[str, SystemOneAnswer]:
         headers = {"Authorization": f"Bearer {self._api_key}"} if self._api_key else {}
-        response = self._http().post(
-            DECISION_SYSTEMONE_PATH,
-            json={"model": self.model_id, "state": state, "questions": questions},
-            headers=headers,
-        )
+        try:
+            response = self._http().post(
+                DECISION_SYSTEMONE_PATH,
+                json={"model": self.model_id, "state": state, "questions": questions},
+                headers=headers,
+            )
+        except httpx.HTTPError as error:
+            # A refused connection or timeout is a head failure too; without this it escapes as a 500.
+            raise SystemOneError(
+                f"Rozhodovací model {self.model_id} je nedostupný: {type(error).__name__}"
+            ) from error
         if response.status_code != 200:
             raise SystemOneError(f"Rozhodovací model {self.model_id} vrátil HTTP {response.status_code}.")
         try:
@@ -255,7 +288,9 @@ class SystemOneDecisionHead:
 
 __all__ = [
     "DECISION_SYSTEMONE_PATH",
+    "GRADE_INSTRUCTIONS",
     "GRADE_OPTIONS",
+    "InsecureEndpoint",
     "SystemOneAnswer",
     "SystemOneClient",
     "SystemOneDecisionHead",
@@ -265,4 +300,5 @@ __all__ = [
     "assessment_from_choice",
     "grade_question",
     "merge_candidate_sets",
+    "require_secure_base",
 ]

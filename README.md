@@ -212,6 +212,7 @@ export JIPITI_AGENT_OUTPUT=native      # prompted for an API that rejects respon
 
 export JIPITI_DECISION_BASE=http://127.0.0.1:8100
 export JIPITI_DECISION_MODEL=convaiinnovations/laya-multilingual
+export JIPITI_DECISION_KEY=            # required by an authenticated head such as TypeSafe
 
 export JIPITI_FHIR_URL=...        # omit to use the in-memory repository
 python -m jipiti.api              # http://127.0.0.1:8050/docs
@@ -231,8 +232,9 @@ curl -s http://127.0.0.1:8050/health
 
 `decision_model` must be the served id, `decision_model_prompt` a 16-hex fingerprint,
 `decision_head` the head id or `null`, and `calibration` stays `not-configured`.
-`"decision_model": "not-configured"` means the two agent variables are missing. A `503` on the
-first assessment with a head configured means the head is unreachable: it fails closed.
+`"decision_model": "not-configured"` means the two agent variables are missing, and the
+assessment then answers `503`. A configured head that cannot be reached fails closed with `502`
+on the first assessment, and `/health` still lists it.
 
 ### 6. One case, end to end
 
@@ -245,6 +247,11 @@ curl -s -X POST http://127.0.0.1:8050/api/v1/cases/SYN-DEMO/sign-off \
   -H "Content-Type: application/json" \
   -d '{"action":"select","practitioner":"Practitioner/surgeon","grade":"IIIb"}'
 ```
+
+An event with more than one candidate, no grade, or missing information is open for review, and
+sign-off then needs a decision for it in `event_reviews` (`{"event_id": "E1", "decision":
+"confirmed"}`), otherwise it answers `422`. Ask `GET /api/v1/cases/{case_id}` first and check the
+event's `candidate_grades` width.
 
 ### 7. Measure, do not assume
 

@@ -194,6 +194,7 @@ def draft() -> QualityAssessment:
 class FakeDecisionModel:
     descriptor = ModelProvenance(
         model_id="fake-model",
+        structured_output="native",
         prompt_fingerprint="test-prompt-0001",
         endpoint="https://fhir.test",
         provider="fake",

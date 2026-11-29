@@ -104,6 +104,21 @@ class DecisionModelValidatorTests(unittest.TestCase):
         self.assertIsInstance(prompted._classify_agent.output_type, PromptedOutput)
         self.assertEqual(prompted.descriptor.structured_output, "prompted")
 
+    def test_unknown_output_mode_is_rejected(self):
+        with (
+            patch.dict(
+                os.environ,
+                {
+                    "JIPITI_AGENT_BASE": "https://example.com/v1",
+                    "JIPITI_AGENT_KEY": "test",
+                    "JIPITI_AGENT_OUTPUT": "promtped",
+                },
+                clear=True,
+            ),
+            self.assertRaises(DecisionModelUnavailable),
+        ):
+            PydanticAIDecisionModel.from_env()
+
     def test_descriptor_records_the_model_without_credentials(self):
         model = PydanticAIDecisionModel(
             model_name="qwen3-32b",
@@ -206,7 +221,7 @@ class _StubHead:
 
 @unittest.skipUnless(HAS_AGENT, "pydantic-ai is not installed")
 class DecisionHeadWiringTests(unittest.TestCase):
-    def _model(self, head):
+    def _model(self, head=None):
         model = PydanticAIDecisionModel(
             model_name="llm", base_url="https://example.com/v1", api_key="k", decision_head=head
         )
@@ -227,6 +242,28 @@ class DecisionHeadWiringTests(unittest.TestCase):
         self.assertEqual(verdict.candidate_grades, [CDGrade.IIIA, CDGrade.IIIB])
         self.assertIn("head why", verdict.why)
         self.assertEqual(model.descriptor.decision_model_id, "laya-test")
+
+    def test_the_classifier_schema_cannot_ask_for_a_decision_verdict(self):
+        from jipiti.models import Assessment
+
+        self.assertNotIn("decision", Assessment.model_json_schema()["properties"])
+
+    def test_a_verdict_written_by_the_llm_is_discarded(self):
+        from jipiti.models import DecisionVerdict
+
+        model = self._model(None)
+        model._classify_agent = _StubAgent(
+            Assessment(
+                grade=CDGrade.IIIB,
+                candidate_grades=[CDGrade.IIIB],
+                why="llm why",
+                decision=DecisionVerdict(model_id="llm-impostor", choice=CDGrade.IIIB),
+            )
+        )
+
+        result = model.analyze([Document("CASE-DOC-001", "INP.Epikriza", 4, "Revize v CA.")])
+
+        self.assertIsNone(result.events[0].assessment.decision)
 
     def test_head_failure_fails_closed_instead_of_dropping_the_second_opinion(self):
         from jipiti.decision import DecisionModelError

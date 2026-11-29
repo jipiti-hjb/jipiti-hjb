@@ -188,6 +188,8 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(body["decision_model"], "fake-model")
         self.assertEqual(body["decision_model_prompt"], "test-prompt-0001")
         self.assertIsNone(body["decision_head"])
+        self.assertEqual(body["structured_output"], "native")
+        self.assertEqual(body["decision_model_endpoint"], "https://fhir.test")
 
     def test_unconfigured_decision_model_fails_closed(self):
         parsed = case()

@@ -140,6 +140,33 @@ class ClientContractTests(unittest.TestCase):
 
         self.assertEqual(client.base_url, "http://decision.internal:8100")
 
+    def test_the_head_is_told_the_same_exclusions_as_the_llm(self):
+        from jipiti.grading import render_grade_exclusions
+
+        question = grade_question()["grade"]
+
+        self.assertIn(render_grade_exclusions(), question["instructions"])
+
+    def test_a_prediction_set_wins_over_alpha(self):
+        answer = SystemOneAnswer(
+            probabilities={"IIIb": 0.9, "II": 0.09, "IIIa": 0.01},
+            prediction_set=("IIIa", "IIIb"),
+        )
+
+        assessment = assessment_from_choice(answer, label="test-head", alpha=0.5)
+
+        # Re-thresholding a conformal set would discard it, so alpha does not apply here.
+        self.assertEqual(assessment.candidate_grades, [CDGrade.IIIA, CDGrade.IIIB])
+
+    def test_transport_failure_is_a_head_error_not_an_unhandled_exception(self):
+        def handler(_request):
+            raise httpx.ConnectError("connection refused")
+
+        client = SystemOneClient(base_url="http://localhost", model_id="laya", client=_client(handler))
+
+        with self.assertRaises(SystemOneError):
+            client.predict("state", grade_question())
+
     def test_failed_request_raises_rather_than_returning_a_default(self):
         client = SystemOneClient(
             base_url="http://localhost",

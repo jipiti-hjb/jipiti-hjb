@@ -98,8 +98,8 @@ Never print, commit, or log secret values. `.env` is ignored by git.
   (fistula -> abscess -> septic shock) is one event; independent complications are separate
   events. Context findings never create an event.
 - Stage 2 returns `Assessment` per event (`grade`, `candidate_grades`, `why`,
-  `missing_information`). The per-event classifier receives the full chain payload including
-  evidence quotes (`doc_id` + `quote` for every finding) and the context findings that may bear
+  `missing_information`, and an optional `decision` verdict from a typed-decision model).
+  The per-event classifier receives the full chain payload including evidence quotes (`doc_id` + `quote` for every finding) and the context findings that may bear
   on it: context attached to that event, or attached to nothing. Context attached to a different
   event is withheld, and context never joins `finding_ids`. ADR-0007 keeps context out of events,
   the review UI and the sign-off worklist; it still informs the grader.

@@ -8,6 +8,7 @@ from enum import StrEnum
 from typing import Literal, Protocol
 
 from pydantic import BaseModel, Field, computed_field, field_validator, model_validator
+from pydantic.json_schema import SkipJsonSchema
 
 FHIR_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9.-]{0,63}$")
 
@@ -192,7 +193,8 @@ class Assessment(BaseModel):
     candidate_grades: list[CDGrade] = Field(default_factory=list)
     why: str = Field(min_length=1, max_length=8000)
     missing_information: list[str] = Field(default_factory=list)
-    decision: DecisionVerdict | None = None
+    # Kept off the JSON schema: only a decision head fills it, never the model being asked.
+    decision: SkipJsonSchema[DecisionVerdict | None] = None
 
     @field_validator("why")
     @classmethod

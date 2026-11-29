@@ -173,6 +173,8 @@ def create_app(
             "decision_head": descriptor.decision_model_id
             if descriptor is not None and descriptor.decision_model_id
             else None,
+            "structured_output": descriptor.structured_output if descriptor is not None else None,
+            "decision_model_endpoint": descriptor.endpoint if descriptor is not None else None,
             "calibration": "not-configured",
             "persistence": "FHIR R4 resources"
             if isinstance(repository, IrisFhirRepository)
