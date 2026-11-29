@@ -108,6 +108,20 @@ services:
     networks:
       - jipiti-net
 
+  frontend:
+    container_name: jipiti-frontend
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    image: jipiti-frontend:latest
+    ports:
+      - "127.0.0.1:5173:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - jipiti-net
+
 volumes:
   jipiti-iris-data: {}
 

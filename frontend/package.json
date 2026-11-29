@@ -1,0 +1,39 @@
+{
+  "name": "komplikace-mezi-radky-web",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "predev": "node scripts/copy-icons.mjs",
+    "dev": "vite",
+    "prebuild": "node scripts/copy-icons.mjs",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc -b --noEmit",
+    "copy-icons": "node scripts/copy-icons.mjs"
+  },
+  "dependencies": {
+    "@fontsource/ibm-plex-sans": "^5.3.0",
+    "@fontsource/roboto-slab": "^5.2.5",
+    "@gov-design-system-ce/components": "4.7.3",
+    "@gov-design-system-ce/fonts": "4.7.3",
+    "@gov-design-system-ce/icons": "4.7.3",
+    "@gov-design-system-ce/react": "4.7.3",
+    "@gov-design-system-ce/styles": "4.7.3",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@testing-library/jest-dom": "^6.6.3",
+    "@testing-library/react": "^16.3.0",
+    "@types/react": "^19.0.10",
+    "@types/react-dom": "^19.0.4",
+    "@vitejs/plugin-react": "^4.3.4",
+    "jsdom": "^26.0.0",
+    "typescript": "~5.8.2",
+    "vite": "^6.2.0",
+    "vitest": "^3.0.9"
+  }
+}

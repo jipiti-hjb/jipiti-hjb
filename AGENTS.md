@@ -2,13 +2,14 @@
 
 ## Project
 
-`jipiti-hjb` is the FHIR-native backend for retrospective surgical quality assessment. It
-ingests Czech NIS XML, sends the document text with a pseudonymous case id to one configured
-decision model, and persists the resulting assessment as FHIR R4 resources in IRIS. The backend
-does not de-identify free text.
+`jipiti-hjb` is the FHIR-native backend and clinician review frontend for retrospective surgical
+quality assessment. It ingests Czech NIS XML, sends the document text with a pseudonymous case id
+to one configured decision model, and persists the resulting assessment as FHIR R4 resources in
+IRIS. The backend does not de-identify free text.
 
-There is no product web UI in this repository. The browser interface is FastAPI's Swagger UI at
-`/docs`.
+The review UI lives in `frontend/` (Vite + React + the gov.cz design system). It shows the case as
+one clinical document, opens evidence spans in a side panel, and records clinician decisions only
+through sign-off. The UI is a demo shell: the mock practitioner is not authentication.
 
 ## Toolchain
 
@@ -41,6 +42,18 @@ uvx ty check --python .venv/bin/python
 ```
 
 Run `uvx ruff format .` before finishing. The tree is formatted with ruff.
+
+The review UI uses npm and Vite:
+
+```bash
+cd frontend
+npm ci
+npm test
+npm run build
+```
+
+Vite serves on `127.0.0.1:5174` during development and proxies `/api` to the backend. The
+production nginx image proxies to `backend:8050`.
 
 ## Runtime configuration
 
@@ -92,6 +105,18 @@ Never print, commit, or log secret values. `.env` is ignored by git.
 - `QualityAssessment` exposes `events` to the frontend: each event has `event_id`,
   `finding_ids`, and its own `Assessment`.
 - Findings have only three kinds: `deviation`, `intervention`, `context`. Content is freetext.
+- An event is open when its grade is unresolved, its candidate set has more than one grade, or
+  it lists missing information. Every open event requires an `EventReview` (`confirmed`,
+  `dismissed`, or `needs_information`) before sign-off. Context findings never create an event,
+  stay in the assessment and FHIR, and are hidden from the review UI.
+- Event reviews are stored as `urn:jipiti:event-review` Composition extensions; the AI draft is
+  never mutated. `dismissed` and `needs_information` require a comment. A `confirmed` review may
+  carry an optional per-event grade override for audit; it does not feed CCI or replace the
+  case-level grade. Reviews are audit evidence, not a rule engine.
+- The final grade remains case-level. Sign-off clears the AI event verdicts but preserves the
+  clinician's event reviews.
+- `GET /api/v1/cases` returns worklist summaries for the latest version of each case. It is the
+  only list endpoint; do not add a parallel UI-only case store.
 - `target_finding_ids` may point only to earlier findings, so the chain is a DAG by
   construction. Do not add a relation enum.
 - Evidence is a verbatim quote plus document id. The pipeline resolves offsets against the source
@@ -114,6 +139,12 @@ Never print, commit, or log secret values. `.env` is ignored by git.
   `Green` path or a `confirm` action for new drafts.
 - Data splits follow ADR-0002: 100 Dev / 200 Calibration / 200 Blind Test, grade-stratified
   (seed 42). `scripts/evaluate_cases.py` defaults to `BLIND`.
+
+## UI copy
+
+- Never use em dashes (—), en dashes (–), or vertical dots (·) in UI strings, test
+  expectations, or frontend components. Use a comma, colon, period, or separate elements.
+  Write ranges with "až"; a plain hyphen is only for compound names.
 
 ## Tests and review
 
