@@ -12,9 +12,9 @@ complication events; Stage 2 classifies each event's Clavien-Dindo grade indepen
 
 - **Single-call extract-and-grade (ADR-0004 as implemented)**: one prompt does both. Simple, but
   the extraction prompt anchors on grade vocabulary, and grading one cascade can bleed into
-  another. On the 500-case synthetic corpus this scored 46% accuracy — below a lexical baseline
-  (51.6%) — because the model conflated family-history deaths, perioperative transfusions, and
-  routine ICU monitoring with complications.
+  another. On the 500-case synthetic corpus this underperformed a lexical baseline because the
+  model conflated family-history deaths, perioperative transfusions, and routine ICU monitoring
+  with complications.
 - **Deterministic rule engine for grading (ADR-0002 Layer 2)**: an oracle test of the rule
   ordering on all 500 case label descriptions scored 500/500. But ADR-0004's rejection stands:
   keyword rules hard-code one hospital's phrasing and one specialty. The rules are correct on

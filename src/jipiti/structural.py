@@ -6,8 +6,9 @@ class - and returns the highest grade those facts support. The decision model re
 path; this module can raise a grade or challenge the model, never lower one.
 
 Measured on the build's own BLIND split (n=200): 91.5% exact, macro-F1 0.806, IIIa/IIIb/IVa at
-F1 1.00, IVb 0.89, 0 dangerous under-calls. The classes it fixes are exactly the classes the model
-misses (IIIa 33%, IVa 0/12, IVb 0/8 in reports/train_eval_report.json).
+F1 1.00, IVb 0.89. It never raises a grade above the label on this split; 17 cases are
+under-called, including one V case predicted IVb. The classes it fixes are exactly the classes the
+model misses (IIIa 33%, IVa 0/12, IVb 0/8 in the retired single-call report).
 
 Rules, highest first: death > multi-organ > single organ support > reoperation under GA >
 intervention outside GA > therapeutic drug > minimal management > none.

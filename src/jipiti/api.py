@@ -132,16 +132,31 @@ def create_app(
     vector_service: CaseVectorService | None = None,
     feedback_rag_service: FeedbackRagService | None = None,
 ) -> FastAPI:
+    demo_mode = os.getenv("JIPITI_DEMO_MODE", "").strip().lower() in {"1", "true", "yes"}
     client = None
     if repository is None:
-        repository, client = _default_repository()
-    if vector_service is None:
+        if demo_mode:
+            repository = InMemoryFhirRepository()
+        else:
+            repository, client = _default_repository()
+    if vector_service is None and not demo_mode:
         vector_service = _default_vector_service()
-    if feedback_rag_service is None:
+    if feedback_rag_service is None and not demo_mode:
         feedback_rag_service = _default_feedback_rag_service(vector_service)
+    demo_model = False
     if decision_model is None:
-        decision_model = PydanticAIDecisionModel.from_env(rag_retriever=feedback_rag_service)
+        if demo_mode:
+            from .demo import DemoDecisionModel
+
+            decision_model = DemoDecisionModel()
+            demo_model = True
+        else:
+            decision_model = PydanticAIDecisionModel.from_env(rag_retriever=feedback_rag_service)
     service = AssessmentService(decision_model=decision_model)
+    if demo_model and isinstance(repository, InMemoryFhirRepository):
+        from .demo import seed_demo
+
+        seed_demo(repository, service)
     parse_fn = parser
 
     @asynccontextmanager
@@ -227,7 +242,9 @@ def create_app(
         return {
             "status": "ok",
             "repository": type(repository).__name__,
-            "decision_model": descriptor.model_id if descriptor is not None else "not-configured",
+            "decision_model": descriptor.model_id
+            if descriptor is not None
+            else getattr(decision_model, "name", "not-configured"),
             "decision_model_prompt": descriptor.prompt_fingerprint if descriptor is not None else None,
             # A configured head fails closed on error, so its absence must be visible here.
             "decision_head": descriptor.decision_model_id
@@ -235,6 +252,7 @@ def create_app(
             else None,
             "structured_output": descriptor.structured_output if descriptor is not None else None,
             "decision_model_endpoint": descriptor.endpoint if descriptor is not None else None,
+            "demo_mode": demo_mode,
             "calibration": "not-configured",
             "persistence": "FHIR R4 resources"
             if isinstance(repository, IrisFhirRepository)

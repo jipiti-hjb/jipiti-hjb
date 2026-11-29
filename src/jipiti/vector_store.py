@@ -335,7 +335,7 @@ class IrisVectorStore:
         - vector: Dense embedding vector matching config.dimension with finite values.
         - grade: Clavien-Dindo grade string or CDGrade enum (max 8 chars).
         - cci: Comprehensive Complication Index score.
-        - digest: Clinical summary snippet (max 4000 chars, no raw full EHR dump).
+        - digest: SHA-256 digest of the source passage (64 hex chars, no raw clinical text).
         - updated_at: ISO-8601 timestamp string (defaults to current UTC time).
         """
         valid_cid = _validate_case_id(case_id)

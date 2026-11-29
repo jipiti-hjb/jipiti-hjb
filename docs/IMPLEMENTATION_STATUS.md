@@ -3,10 +3,21 @@
 This records exactly what the current backend increment implements. It distinguishes executable
 mechanisms from capabilities that require clinical data, trained artifacts, or extra hardening.
 
+## Evaluation status
+
+The deterministic structural check scores 91.5% exact on the synthetic BLIND split (n=200). The
+full two-stage pipeline's latest internal runs are around 90% case-level agreement, but that
+result is unpublished and not reproducible from this repository without a provider run. The
+synthetic labels are not clinical validation. The retired single-call report artifacts are not
+part of the current tree.
+
 ## Implemented and tested
 
 - Czech NIS ingestion with stable document ids, relative offsets, duplicate/metadata handling,
   and source-text preservation.
+- Explicit credential-free demo mode (`JIPITI_DEMO_MODE=1`): in-memory FHIR, no vectors, and a
+  fixed fixture for the synthetic `SYN-DEMO` case. It is a workflow demo, not a grading path;
+  the live API remains fail-closed without a configured model.
 - A two-stage decision-model boundary: Stage 1 extracts `FindingsOnly` (typed findings with
   verbatim citations, no grade); `assemble_events` groups them into complication events
   deterministically (connected components via `target_finding_ids`); Stage 2 classifies each
