@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 from enum import StrEnum
-from typing import Literal
+from typing import Literal, Protocol
 
 from pydantic import BaseModel, Field, computed_field, field_validator, model_validator
 
@@ -16,6 +16,21 @@ def validate_fhir_id(value: str, *, field: str = "id") -> str:
     if not FHIR_ID_RE.fullmatch(value) or ".." in value:
         raise ValueError(f"{field} must be a FHIR-safe id")
     return value
+
+
+class ClinicalDocument(Protocol):
+    """The document shape the assessment pipeline depends on.
+
+    `ingestion.ParsedDocument` satisfies it structurally; tests may use simpler fakes with the
+    same attributes.
+    """
+
+    doc_id: str
+    typ_dokumentu: str
+    day_offset: int
+    content: str
+    retrieve_failed: bool
+    is_duplicate: bool
 
 
 class CDGrade(StrEnum):
@@ -378,6 +393,7 @@ __all__ = [
     "AssessmentStatus",
     "CDGrade",
     "CaseAnalysis",
+    "ClinicalDocument",
     "EventAssessment",
     "EvidenceSpan",
     "Finding",

@@ -20,6 +20,8 @@ import unicodedata
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 
+from .models import ClinicalDocument
+
 GRADE_ORDER = ("0", "I", "II", "IIIa", "IIIb", "IVa", "IVb", "V")
 
 # A clause that describes the index operation, prophylaxis or planned monitoring is not a complication.
@@ -112,7 +114,7 @@ def _has(pattern: re.Pattern[str], clause: str, window: int = 32) -> bool:
     return False
 
 
-def structural_grade(documents: Sequence[object]) -> StructuralResult:
+def structural_grade(documents: Sequence[ClinicalDocument]) -> StructuralResult:
     """Highest grade the unambiguous structure supports. Never inspects the discharge summary."""
     # Same document scope as the validated rule ladder: daily notes, imaging, microbiology, protocols
     # dated after the index operation, and admission reports from D+1 on. Outpatient and committee
@@ -121,12 +123,12 @@ def structural_grade(documents: Sequence[object]) -> StructuralResult:
     keep = {"INP.Epikriza", "RIS.Nalez", "LAB.Metoda", "OPE.Protokol", "INP.PrijmaciZprava"}
     usable = []
     for doc in documents:
-        if not (getattr(doc, "content", "") or "").strip():
+        if not (doc.content or "").strip():
             continue
-        if getattr(doc, "retrieve_failed", False) or getattr(doc, "is_duplicate", False):
+        if doc.retrieve_failed or doc.is_duplicate:
             continue
-        typ = getattr(doc, "typ_dokumentu", "")
-        day = getattr(doc, "day_offset", 0)
+        typ = doc.typ_dokumentu
+        day = doc.day_offset
         if typ not in keep:
             continue
         if typ == "OPE.Protokol" and day <= 0:
@@ -134,15 +136,11 @@ def structural_grade(documents: Sequence[object]) -> StructuralResult:
         if typ == "INP.PrijmaciZprava" and day < 1:
             continue
         usable.append(doc)
-    reoperations = [
-        doc
-        for doc in usable
-        if getattr(doc, "typ_dokumentu", "") == "OPE.Protokol" and getattr(doc, "day_offset", 0) > 0
-    ]
+    reoperations = [doc for doc in usable if doc.typ_dokumentu == "OPE.Protokol" and doc.day_offset > 0]
     clauses: list[tuple[str, str]] = []  # (doc_id, normalized clause)
     for doc in usable:
-        for clause in _scoped_clauses(getattr(doc, "content", "") or ""):
-            clauses.append((getattr(doc, "doc_id", ""), clause))
+        for clause in _scoped_clauses(doc.content or ""):
+            clauses.append((doc.doc_id, clause))
 
     def first(pattern: re.Pattern[str]) -> tuple[str, str] | None:
         for doc_id, clause in clauses:
@@ -180,8 +178,8 @@ def structural_grade(documents: Sequence[object]) -> StructuralResult:
                 StructuralHit(
                     "IIIb",
                     "reoperation protocol after the index operation",
-                    getattr(doc, "doc_id", ""),
-                    (getattr(doc, "content", "") or "")[:400],
+                    doc.doc_id,
+                    (doc.content or "")[:400],
                 )
             ],
         )

@@ -11,9 +11,8 @@ from __future__ import annotations
 import re
 import unicodedata
 from collections.abc import Iterable
-from typing import Any
 
-from .models import EvidenceSpan, FindingsOnly
+from .models import ClinicalDocument, EvidenceSpan, FindingsOnly
 
 
 class EvidenceError(ValueError):
@@ -66,7 +65,7 @@ def align_span(doc_id: str, content: str, quote: str) -> EvidenceSpan:
     return EvidenceSpan(doc_id=doc_id, text=content[start:end], char_start=start, char_end=end)
 
 
-def resolve_findings(documents: Iterable[Any], output: FindingsOnly) -> FindingsOnly:
+def resolve_findings(documents: Iterable[ClinicalDocument], output: FindingsOnly) -> FindingsOnly:
     """Fill exact offsets and reject citations that do not occur in the source text.
 
     The finding chain itself is validated by `FindingsOnly`; this function only handles
@@ -75,7 +74,7 @@ def resolve_findings(documents: Iterable[Any], output: FindingsOnly) -> Findings
     by_id = {
         document.doc_id: document
         for document in documents
-        if not getattr(document, "retrieve_failed", False) and not getattr(document, "is_duplicate", False)
+        if not document.retrieve_failed and not document.is_duplicate
     }
     errors: list[str] = []
     for finding in output.findings:
