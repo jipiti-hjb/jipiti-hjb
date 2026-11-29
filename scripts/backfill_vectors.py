@@ -12,10 +12,13 @@ import os
 import sys
 from collections.abc import Callable, Sequence
 from dataclasses import asdict
+from types import SimpleNamespace
 from typing import Any
 
 import httpx
 
+from jipiti.fhir import CASE_SYSTEM
+from jipiti.store import assessment_from_bundle
 from jipiti.vector_index import FhirDocumentSource, IndexSummary, VectorIndexer
 
 
@@ -29,6 +32,94 @@ def get_vector_store_components() -> tuple[type, type]:
         raise RuntimeError(
             f"IrisVectorStore is unavailable. Failed to import from jipiti.vector_store: {exc}"
         ) from exc
+
+
+def get_feedback_store_class() -> type:
+    """Lazily import IrisFeedbackRagStore."""
+    from jipiti.feedback_store import IrisFeedbackRagStore
+
+    return IrisFeedbackRagStore
+
+
+def _reconstruct_original_draft(
+    history_bundle: dict[str, Any],
+    original_draft_id: str | None,
+) -> Any | None:
+    """Reconstruct the linked preliminary AI draft Composition from a FHIR history bundle."""
+    entries = history_bundle.get("entry", [])
+    compositions = [
+        entry["resource"]
+        for entry in entries
+        if isinstance(entry.get("resource"), dict)
+        and entry["resource"].get("resourceType") == "Composition"
+        and (entry["resource"].get("identifier") or {}).get("system") == CASE_SYSTEM
+    ]
+    target_comp: dict[str, Any] | None = None
+    if original_draft_id:
+        target_comp = next((c for c in compositions if c.get("id") == original_draft_id), None)
+    if target_comp is None:
+        prelims = [c for c in compositions if c.get("status") == "preliminary"]
+        if prelims:
+            target_comp = prelims[-1]
+    if target_comp is None:
+        return None
+
+    filtered_entries = [
+        entry
+        for entry in entries
+        if isinstance(entry.get("resource"), dict)
+        and (
+            entry["resource"].get("resourceType") != "Composition"
+            or entry["resource"].get("id") == target_comp.get("id")
+        )
+    ]
+    return assessment_from_bundle(
+        {
+            "resourceType": "Bundle",
+            "type": "searchset",
+            "entry": filtered_entries,
+        }
+    )
+
+
+def backfill_feedback_from_repository(
+    repository: Any,
+    feedback_rag_service: Any,
+    *,
+    case_ids: Sequence[str] | None = None,
+) -> dict[str, Any]:
+    """Rebuild Jipiti.FeedbackRagCache from canonical final/amended FHIR Compositions."""
+    target_ids = (
+        list(case_ids)
+        if case_ids is not None
+        else [assessment.case_id for assessment in repository.list_assessments()]
+    )
+    indexed_entries = 0
+    cases_processed = 0
+    cases_skipped = 0
+    errors: list[str] = []
+
+    for case_id in target_ids:
+        try:
+            history_bundle = repository.history(case_id)
+            latest = assessment_from_bundle(history_bundle)
+            if latest.status not in ("final", "amended"):
+                cases_skipped += 1
+                continue
+            previous = _reconstruct_original_draft(history_bundle, latest.original_ai_draft_id) or latest
+            action = "select" if previous.grade == latest.grade else "correct"
+            signoff = SimpleNamespace(action=action, comment_cs=latest.explanation_cs)
+            indexed_entries += int(feedback_rag_service.index_signoff(previous, latest, signoff))
+            cases_processed += 1
+        except Exception as exc:
+            errors.append(f"{case_id}: {exc}")
+
+    return {
+        "indexed_entries": indexed_entries,
+        "cases_processed": cases_processed,
+        "cases_skipped": cases_skipped,
+        "errors": errors,
+    }
 
 
 def get_embedder(model_name: str, cache_dir: str | None = None) -> Any:
@@ -55,7 +146,10 @@ def run_backfill(
     max_chars: int = 6000,
     timeout: float = 60.0,
     case_ids: Sequence[str] | None = None,
+    include_feedback: bool = False,
     store_factory: Callable[..., Any] | None = None,
+    feedback_store_factory: Callable[..., Any] | None = None,
+    feedback_repository: Any | None = None,
     config_factory: Callable[..., Any] | None = None,
     embedder_factory: Callable[..., Any] | None = None,
     grade_lookup: Callable[[str], Any] | None = None,
@@ -132,7 +226,28 @@ def run_backfill(
             sink=sink,
             grade_lookup=grade_lookup,
         )
-        return indexer.index_all(case_ids=case_ids)
+        summary = indexer.index_all(case_ids=case_ids)
+
+        if include_feedback:
+            from jipiti.feedback_rag import FeedbackRagService
+            from jipiti.store import IrisFhirRepository
+
+            fb_store_cls = feedback_store_factory or get_feedback_store_class()
+            fb_store = fb_store_cls(sink_config)
+            if hasattr(fb_store, "ensure_schema") and callable(fb_store.ensure_schema):
+                fb_store.ensure_schema()
+            fb_service = FeedbackRagService(embedder=embedder, store=fb_store)
+            repo_for_feedback = feedback_repository or IrisFhirRepository(http_client)
+            fb_result = backfill_feedback_from_repository(
+                repo_for_feedback,
+                fb_service,
+                case_ids=case_ids,
+            )
+            for err in fb_result["errors"]:
+                summary.failed += 1
+                summary.errors.append(f"feedback:{err}")
+
+        return summary
 
     if client is not None:
         return _execute_with_client(client)
@@ -164,6 +279,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--max-chars", type=int, default=6000)
     parser.add_argument("--timeout", type=float, default=60.0)
     parser.add_argument("--case-ids", nargs="*", default=None)
+    parser.add_argument(
+        "--include-feedback",
+        action="store_true",
+        default=False,
+        help="Also rebuild Jipiti.FeedbackRagCache from final/amended FHIR Compositions.",
+    )
 
     args = parser.parse_args(argv)
 
@@ -184,6 +305,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             max_chars=args.max_chars,
             timeout=args.timeout,
             case_ids=args.case_ids,
+            include_feedback=args.include_feedback,
         )
         print(json.dumps(asdict(summary), ensure_ascii=False, indent=2))
         return 1 if summary.failed else 0

@@ -283,11 +283,26 @@ def event_needs_review(event: EventAssessment) -> bool:
     )
 
 
+class RagPrecedent(BaseModel):
+    """One clinician-verified precedent retrieved from IRIS vector search during Stage 2."""
+
+    precedent_id: str = Field(min_length=1, max_length=128)
+    case_id: str = Field(min_length=1, max_length=64)
+    event_id: str = Field(default="CASE", max_length=64)
+    similarity: float = Field(ge=-1.0, le=1.0)
+    decision: str
+    ai_grade: str | None = None
+    clinician_grade: str | None = None
+    comment: str = Field(default="", max_length=4000)
+    event_summary: str = Field(default="", max_length=2000)
+
+
 class CaseAnalysis(BaseModel):
     """Extraction for one case: findings plus assembled, per-event assessments."""
 
     findings: list[Finding] = Field(default_factory=list)
     events: list[EventAssessment] = Field(default_factory=list)
+    rag_precedents: list[RagPrecedent] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def consistent_events(self) -> CaseAnalysis:
@@ -354,6 +369,7 @@ class QualityAssessment(BaseModel):
     why: str = Field(default="", max_length=8000)
     structural_check: StructuralCheck | None = None
     event_reviews: list[EventReview] = Field(default_factory=list)
+    rag_precedents: list[RagPrecedent] = Field(default_factory=list)
     signed_by: str | None = None
     original_ai_draft_id: str | None = None
     replaces_assessment_id: str | None = None
@@ -464,6 +480,7 @@ __all__ = [
     "FindingKind",
     "FindingsOnly",
     "QualityAssessment",
+    "RagPrecedent",
     "TrafficLight",
     "event_needs_review",
     "grade_rank",

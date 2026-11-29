@@ -63,6 +63,14 @@ mechanisms from capabilities that require clinical data, trained artifacts, or e
   context, clinician sign-off, and case-to-case vector similarity.
 - Strict-offline local E5 embeddings with an IRIS-managed, derived HNSW vector cache populated
   automatically after ingestion and rebuildable from canonical FHIR documents.
+- Automatic clinician feedback RAG loop over a derived, rebuildable IRIS HNSW table
+  (`Jipiti.FeedbackRagCache`, `FeedbackRagHNSWIdx`): `POST /api/v1/cases/{case_id}/sign-off`
+  automatically indexes clinician-verified approvals and overrides (excluding `BLIND` split cases
+  during retrieval by default), Stage 2 event classification injects matching precedents via
+  `similar_clinician_verified_cases` while Stage 1 stays untouched, `QualityAssessment.rag_precedents`
+  and `explanation_cs` surface applied precedents, `GET /health` and `GET /api/v1/rag/feedback`
+  expose cache status/entries, and `scripts/backfill_vectors.py --include-feedback` rebuilds the
+  table from canonical `final`/`amended` FHIR Compositions.
 - ADR-0002 data splits: 100 Dev / 200 Calibration / 200 Blind Test, grade-stratified
   (seed 42), with `scripts/evaluate_cases.py` defaulting to the Blind split.
 

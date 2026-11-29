@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import inspect
 from datetime import UTC, datetime
 from typing import Any, Literal
 
@@ -91,7 +92,14 @@ class AssessmentService:
         documents = citable_documents(case.documents)
         if not documents:
             raise ValueError("Případ neobsahuje žádné použitelné dokumenty.")
-        analysis = self.decision_model.analyze(documents)
+        analyze_fn: Any = self.decision_model.analyze
+        params = inspect.signature(analyze_fn).parameters
+        accepts_case_id = "case_id" in params or any(
+            param.kind == inspect.Parameter.VAR_KEYWORD for param in params.values()
+        )
+        analysis = (
+            analyze_fn(documents, case_id=case.episode_id) if accepts_case_id else analyze_fn(documents)
+        )
         events = analysis.events
         structural = structural_grade(documents)
         reconciled = reconcile(analysis=analysis, structural=structural)
@@ -120,6 +128,14 @@ class AssessmentService:
                 "Kalibrovaný model není nastaven; automatické potvrzení je bezpečně zakázáno. "
                 "Vyžadována klinická kontrola."
             )
+        if analysis.rag_precedents:
+            rag_summary = ", ".join(
+                f"{p.case_id}: {p.clinician_grade or p.decision} ({p.similarity:.2f})"
+                for p in analysis.rag_precedents[:3]
+            )
+            explanation.append(
+                f"RAG kontext (IRIS): využity podobné lékařem ověřené případy ({rag_summary})."
+            )
         why = (
             " ".join(f"{event.event_id}: {event.assessment.why}" for event in events)
             or "Bez pooperační komplikace."
@@ -141,6 +157,7 @@ class AssessmentService:
                 events=events,
                 missing_information=list(reconciled.missing_information),
                 structural_check=reconciled.structural_check,
+                rag_precedents=list(analysis.rag_precedents),
             )
         except ValidationError as error:
             raise DecisionModelError("Model output could not form a valid Quality Assessment.") from error

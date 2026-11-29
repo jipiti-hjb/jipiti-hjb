@@ -23,6 +23,7 @@ from .decision import (
     PydanticAIDecisionModel,
 )
 from .extraction import EvidenceError
+from .feedback_rag import FeedbackRagService
 from .models import CaseSummary, validate_fhir_id
 from .service import AssessmentService, ClinicianSignOff, revise_assessment
 from .store import (
@@ -39,25 +40,64 @@ LOGGER = logging.getLogger(__name__)
 MAX_XML_BYTES = 10 * 1024 * 1024
 
 
-def _default_vector_service() -> CaseVectorService | None:
-    if os.getenv("JIPITI_VECTOR_ENABLED", "").strip() not in {"1", "true", "yes"}:
-        return None
-    from .similarity import LocalE5Embedder
-    from .vector_store import IrisVectorConfig, IrisVectorStore
+def _iris_vector_config_from_env() -> Any:
+    from .vector_store import IrisVectorConfig
 
-    config = IrisVectorConfig(
+    return IrisVectorConfig(
         host=os.getenv("IRIS_HOST", "localhost"),
         port=int(os.getenv("IRIS_PORT", "1972")),
         namespace=os.getenv("IRIS_NAMESPACE", "FHIRSERVER"),
         username=os.getenv("IRIS_USERNAME", os.getenv("JIPITI_FHIR_USER", "SuperUser")),
         password=os.getenv("IRIS_PASSWORD", os.getenv("JIPITI_FHIR_PASSWORD", "")),
     )
+
+
+def _default_vector_service() -> CaseVectorService | None:
+    if os.getenv("JIPITI_VECTOR_ENABLED", "").strip().lower() not in {"1", "true", "yes"}:
+        return None
+    from .similarity import LocalE5Embedder
+    from .vector_store import IrisVectorStore
+
+    config = _iris_vector_config_from_env()
     store = IrisVectorStore(config)
     store.ensure_schema()
     return CaseVectorService(
         embedder=LocalE5Embedder(cache_dir=os.getenv("FASTEMBED_CACHE_PATH")),
         store=store,
     )
+
+
+def _default_feedback_rag_service(vector_service: CaseVectorService | None) -> FeedbackRagService | None:
+    vector_enabled = os.getenv("JIPITI_VECTOR_ENABLED", "").strip().lower() in {"1", "true", "yes"}
+    rag_setting = os.getenv("JIPITI_RAG_ENABLED")
+    if rag_setting is None or not rag_setting.strip():
+        rag_enabled = vector_enabled
+    else:
+        rag_enabled = rag_setting.strip().lower() in {"1", "true", "yes"}
+    if not rag_enabled:
+        return None
+
+    from .feedback_store import IrisFeedbackRagStore
+    from .similarity import LocalE5Embedder
+    from .vector_store import IrisVectorConfig
+
+    store_config = getattr(getattr(vector_service, "store", None), "config", None)
+    config = store_config if isinstance(store_config, IrisVectorConfig) else _iris_vector_config_from_env()
+
+    existing_embedder = getattr(vector_service, "embedder", None)
+    if (
+        existing_embedder is not None
+        and hasattr(existing_embedder, "embed_passage")
+        and hasattr(existing_embedder, "embed_query")
+    ):
+        embedder = existing_embedder
+    else:
+        embedder = LocalE5Embedder(cache_dir=os.getenv("FASTEMBED_CACHE_PATH"))
+
+    store = IrisFeedbackRagStore(config)
+    store.ensure_schema()
+    exclude_blind = os.getenv("JIPITI_RAG_EXCLUDE_BLIND", "1").strip().lower() not in {"0", "false", "no"}
+    return FeedbackRagService(embedder=embedder, store=store, exclude_blind=exclude_blind)
 
 
 def _default_repository() -> tuple[AssessmentRepository, httpx.Client | None]:
@@ -80,14 +120,17 @@ def create_app(
     parser: Callable[..., Any] | None = None,
     decision_model: DecisionModel | None = None,
     vector_service: CaseVectorService | None = None,
+    feedback_rag_service: FeedbackRagService | None = None,
 ) -> FastAPI:
     client = None
     if repository is None:
         repository, client = _default_repository()
-    if decision_model is None:
-        decision_model = PydanticAIDecisionModel.from_env()
     if vector_service is None:
         vector_service = _default_vector_service()
+    if feedback_rag_service is None:
+        feedback_rag_service = _default_feedback_rag_service(vector_service)
+    if decision_model is None:
+        decision_model = PydanticAIDecisionModel.from_env(rag_retriever=feedback_rag_service)
     service = AssessmentService(decision_model=decision_model)
     parse_fn = parser
 
@@ -106,6 +149,7 @@ def create_app(
     application.state.repository = repository
     application.state.decision_model = decision_model
     application.state.vector_service = vector_service
+    application.state.feedback_rag_service = feedback_rag_service
     origins = [
         origin.strip()
         for origin in os.getenv(
@@ -163,6 +207,12 @@ def create_app(
                 vector_status["indexed_cases"] = vector_service.count()
             except Exception as error:
                 vector_status["error"] = str(error)
+        feedback_rag_status: dict[str, Any] = {"enabled": feedback_rag_service is not None}
+        if feedback_rag_service is not None:
+            try:
+                feedback_rag_status["indexed_entries"] = feedback_rag_service.count()
+            except Exception as error:
+                feedback_rag_status["error"] = str(error)
         return {
             "status": "ok",
             "repository": type(repository).__name__,
@@ -172,6 +222,7 @@ def create_app(
             if isinstance(repository, IrisFhirRepository)
             else "in-memory FHIR resources (non-production)",
             "vectors": vector_status,
+            "feedback_rag": feedback_rag_status,
         }
 
     @application.post("/api/v1/cases/assess")
@@ -239,6 +290,15 @@ def create_app(
             return JSONResponse(status_code=503, content={"detail": "IRIS vector cache is not configured."})
         return {"case_id": case_id, "k": k, "items": vector_service.similar(case_id, k)}
 
+    @application.get("/api/v1/rag/feedback")
+    def list_rag_feedback(limit: int = Query(default=50, ge=1, le=500)):
+        if feedback_rag_service is None:
+            return JSONResponse(status_code=503, content={"detail": "Feedback RAG cache is not configured."})
+        return {
+            "count": feedback_rag_service.count(),
+            "items": feedback_rag_service.list_feedback(limit=limit),
+        }
+
     @application.post("/api/v1/cases/{case_id}/sign-off")
     def signoff(case_id: str, decision: ClinicianSignOff):
         validate_fhir_id(case_id, field="case_id")
@@ -255,6 +315,11 @@ def create_app(
                 vector_service.update_metadata(case_id, revised.grade.value, revised.cci)
             except Exception as error:
                 LOGGER.warning("Derived vector metadata refresh failed for %s: %s", case_id, error)
+        if feedback_rag_service is not None:
+            try:
+                feedback_rag_service.index_signoff(previous, revised, decision)
+            except Exception as error:
+                LOGGER.warning("Derived feedback RAG indexing failed for %s: %s", case_id, error)
         return revised
 
     return application
