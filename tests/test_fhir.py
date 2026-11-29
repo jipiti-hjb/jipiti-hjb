@@ -54,9 +54,48 @@ class FhirAssessmentTests(unittest.TestCase):
         )
         self.assertNotIn("Clinical.Episode", repr(resources))
 
+    def test_events_are_persisted_as_observations(self):
+        resources = build_assessment_resources(draft())
+        composition = next(r for r in resources if r["resourceType"] == "Composition")
+        events_section = next(section for section in composition["section"] if section["title"] == "Events")
+        self.assertEqual(len(events_section["entry"]), 1)
+        reference = events_section["entry"][0]["reference"]
+        event = next(
+            r
+            for r in resources
+            if r["resourceType"] == "Observation" and f"Observation/{r['id']}" == reference
+        )
+
+        self.assertEqual(event["code"]["coding"][0]["code"], "complication-event")
+        extensions = {item["url"]: item for item in event["extension"]}
+        self.assertEqual(extensions["urn:jipiti:event-id"]["valueString"], "E1")
+        finding_references = [
+            item["valueReference"]["reference"]
+            for item in event["extension"]
+            if item["url"] == "urn:jipiti:event-finding"
+        ]
+        self.assertEqual(
+            finding_references,
+            [
+                "AdverseEvent/CASE-001-qa-v1-preliminary-F1",
+                "Procedure/CASE-001-qa-v1-preliminary-F2",
+            ],
+        )
+        components = {component["code"]["coding"][0]["code"]: component for component in event["component"]}
+        self.assertEqual(
+            components["clavien-dindo-grade"]["valueCodeableConcept"]["coding"][0]["code"], "IIIb"
+        )
+        self.assertIn("event-why", components)
+
     def test_grade_zero_does_not_emit_fake_adverse_event(self):
         assessment = draft().model_copy(
-            update={"grade": CDGrade.NONE, "candidate_set": (CDGrade.NONE,), "cci": 0, "findings": []}
+            update={
+                "grade": CDGrade.NONE,
+                "candidate_set": (CDGrade.NONE,),
+                "cci": 0,
+                "findings": [],
+                "events": [],
+            }
         )
         resources = build_assessment_resources(assessment)
         self.assertNotIn("AdverseEvent", {resource["resourceType"] for resource in resources})

@@ -12,6 +12,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-          cache: pip
-      - run: python -m pip install -e ".[test]"
-      - run: pytest -q
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --extra test
+      - run: uvx ruff check .
+      - run: uvx ruff format --check .
+      - run: uvx ty check
+      - run: uv run pytest -q

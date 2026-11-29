@@ -130,13 +130,17 @@ approach. `X-Case-ID` is an optional explicit pseudonymous case identifier (FHIR
 maximum 64); it is required when the XML itself has no `SYN-XXXX` marker. The ingestion service
 sends it from the source filename and verifies that the API returns the same identity. The
 response is a `QualityAssessment`: preliminary status, overall grade or candidate set, CCI,
-typed findings, `why`, `missing_information`, and a Czech explanation.
+typed findings, `why`, `missing_information`, and a Czech explanation. It also carries `events`,
+one entry per complication event with `event_id`, `finding_ids`, and that event's own
+`Assessment`; each event's verdict is persisted as a `complication-event` Observation linked to
+the finding resources, while clinician-owned versions carry only the case-level grade.
 
 Each finding is one of three kinds: `deviation`, `intervention`, or `context`. Content is
 freetext. `target_finding_ids` links a finding to earlier findings, so a cascade is an explicit
 DAG. The transaction stores source `Patient`, `Encounter`, `Procedure`, `DocumentReference`, plus
-`Composition`, metric `Observation`, and AI/clinician `Provenance` resources. A `deviation` maps to
-`AdverseEvent`, an `intervention` to `Procedure`, and a `context` finding to `Observation`.
+`Composition`, metric and complication-event `Observation`, and AI/clinician `Provenance` resources.
+A `deviation` maps to `AdverseEvent`, an `intervention` to `Procedure`, and a `context` finding to
+`Observation`.
 Finding links use `urn:jipiti:target-finding`; source evidence uses
 `urn:jipiti:evidence-document` with the real `DocumentReference`, verbatim text, and original
 character offsets. FHIR R4 restricts `AdverseEvent.suspectEntity.instance` to other resource
@@ -178,31 +182,6 @@ Each action creates a new version, links `Composition.relatesTo: replaces`, reta
 AI draft reference, and adds a clinician `Provenance` record. It never mutates the original
 preliminary Composition or deletes the source adjudication trail. Sign-off clears the draft's
 missing-information list and requires a comment when evidence is ungrounded.
-
-## AI second read and model comparison
-
-An optional OpenAI-compatible AI layer marks verbatim complication findings and compares up to four
-models against the typed-findings baseline. It is non-authoritative: it does not change the primary
-Clavien-Dindo grade, CCI, FHIR resources, or sign-off. Ungrounded or hallucinated quotes are
-discarded. The API token stays server-side.
-
-```http
-GET /api/v1/ai/config
-POST /api/v1/cases/{case_id}/ai-review
-
-{"models": ["model-a", "model-b"], "include_baseline": true}
-```
-
-Configure it in `.env`:
-
-```dotenv
-JIPITI_AI_BASE_URL=https://api.openai.com/v1
-JIPITI_AI_API_KEY=your-token
-JIPITI_AI_MODELS=model-a,model-b
-```
-
-Any compatible provider can be used. See `docs/AI_REVIEW.md` for provider examples, grounding
-rules, response fields, and safety boundaries.
 
 ## IRIS vector similarity
 

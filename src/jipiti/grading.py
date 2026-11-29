@@ -7,6 +7,7 @@ the Slankamenac CCI; it never infers a grade from text.
 from __future__ import annotations
 
 import math
+from collections.abc import Iterable
 
 from .models import CDGrade
 
@@ -20,7 +21,7 @@ CCI_WEIGHTS = {
 }
 
 
-def cci(grades: list[CDGrade | str | None]) -> float:
+def cci(grades: Iterable[CDGrade | str | None]) -> float:
     normalized = [CDGrade(grade) for grade in grades if grade is not None]
     if CDGrade.V in normalized:
         return 100.0

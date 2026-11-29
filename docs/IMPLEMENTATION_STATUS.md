@@ -25,8 +25,11 @@ mechanisms from capabilities that require clinical data, trained artifacts, or e
   (CDC convention). CCI is Slankamenac arithmetic over per-event grades, so multi-event CCI
   works (e.g., IIIa + I = 27.6).
 - `QualityAssessment` exposes `events` to the frontend: each event has `event_id`,
-  `finding_ids`, and its own `Assessment`. The API response, sign-off, and history all carry
-  the event structure.
+  `finding_ids`, and its own `Assessment`. A preliminary draft persists each event's `Assessment`
+  as a `complication-event` Observation carrying the grade, the candidate set, `why`, the missing
+  information, and references to its finding resources; reads reconstruct the exact per-event
+  verdicts from those Observations. Clinician-owned versions carry only the case-level grade and
+  expose no events.
 - Preliminary draft ids include a content hash, so a changed forced re-assessment creates a new
   draft instead of rewriting the v1 draft that a final may reference.
 - Three finding kinds only: `deviation`, `intervention`, and `context`. Content is freetext;
@@ -40,8 +43,9 @@ mechanisms from capabilities that require clinical data, trained artifacts, or e
 - FHIR R4 source bundles and immutable preliminary/final/amended Quality Assessment resources.
   A deviation maps to `AdverseEvent`, an intervention to `Procedure`, and a context finding to
   `Observation`; links use `urn:jipiti:target-finding` and evidence uses
-  `urn:jipiti:evidence-document`. Event grouping reconstructs deterministically from findings
-  after a FHIR round-trip.
+  `urn:jipiti:evidence-document`. Event assessments persist as `complication-event` Observations
+  and reconstruct from them; a preliminary bundle whose findings imply events but lacks those
+  Observations is rejected as corrupt rather than served with empty verdicts.
 - Metric Observations for the overall grade, CCI, traffic light, explanation, `why`, and each
   `missing_information` item. Grade `0` with no deviation findings writes no `AdverseEvent`.
   AIAST on the draft, standard Composition replacement links, and separate AI/clinician
@@ -66,10 +70,15 @@ data-processing approval.
 Document text is untrusted input: the model has no tools, but injected text can still steer the
 grade, and clinician review is the only guard.
 
-Multi-event CCI is implemented: each `EventAssessment` carries its own grade and CCI is
-Slankamenac arithmetic over the per-event grades. On clinician sign-off the CCI recomputes from
-the clinician's selected grade because per-event grades are not yet persisted in the FHIR
-bundle; the event grouping itself reconstructs deterministically from findings.
+Multi-event CCI is implemented: each `EventAssessment` carries its own grade on the preliminary
+draft, and CCI is Slankamenac arithmetic over the per-event grades. On clinician sign-off only
+the clinician's case-level grade is persisted and the AI per-event verdicts are cleared, so CCI
+recomputes from the selected grade without contradictory event grades. The current assessment is
+the newest Composition by `(version, Composition.date)`, so a repeated assessment serves the
+newer draft instead of the older one.
+
+Preliminary bundles written before this change lack the event Observations and are rejected as
+corrupt; they must be re-assessed. There is no silent migration.
 
 Without a calibration artifact the service deliberately returns `Red` for a single grade and
 `Yellow` for an unresolved or ambiguous grade.
