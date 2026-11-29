@@ -40,6 +40,12 @@ mechanisms from capabilities that require clinical data, trained artifacts, or e
   there are no clinical sub-kind enums.
 - `target_finding_ids` links each finding to earlier findings, so the chain is a DAG by
   construction. Context findings may attach to a deviation/intervention or float freely.
+- An event is open when its grade is unresolved, its candidate set has more than one grade, or
+  it lists missing information. Sign-off requires an `EventReview` for every open event;
+  context findings never create an event and do not block sign-off. Reviews are persisted as
+  `urn:jipiti:event-review` Composition extensions and never mutate the AI draft. A confirmed
+  review may carry an optional per-event grade override for audit. The final grade remains
+  case-level; event grades do not feed CCI or replace the case-level grade.
 - Verbatim evidence quotes are resolved against the cited `DocumentReference` text. Unresolved
   quotes raise `ModelRetry` in the agent validator; after the retry cap the finding is kept and
   flagged as ungrounded, never silently dropped. `QualityAssessment.ungrounded_evidence` exposes
@@ -57,8 +63,8 @@ mechanisms from capabilities that require clinical data, trained artifacts, or e
 - Reconstruction of the current assessment and source case context from FHIR itself, including
   findings, evidence, and event grouping, for sign-off and the frontend. The in-memory test
   repository likewise stores FHIR resources, not a parallel clinical object model.
-- Typed FastAPI endpoints for assessment, current state, history, case context, clinician
-  sign-off, and case-to-case vector similarity.
+- Typed FastAPI endpoints for assessment, worklist summaries, current state, history, case
+  context, clinician sign-off, and case-to-case vector similarity.
 - Strict-offline local E5 embeddings with an IRIS-managed, derived HNSW vector cache populated
   automatically after ingestion and rebuildable from canonical FHIR documents.
 - Model provenance on every assessment: the model id, a content-addressed prompt fingerprint
@@ -67,10 +73,10 @@ mechanisms from capabilities that require clinical data, trained artifacts, or e
   (`deviceName`, `version`, extensions) plus Composition extensions, reconstructed on read, and
   reported by `/health`. A clinician-owned version still records which model authored the draft
   it replaced.
-- ADR-0006 model selection: a general-purpose on-premise multilingual model
+- ADR-0008 model selection: a general-purpose on-premise multilingual model
   (`Qwen/Qwen3-32B` default) rather than a hosted gateway or a medical-specialised model, with
   quote fidelity as the primary acceptance metric.
-- Optional decision head (ADR-0007): a typed-decision model reached over the `/v1/systemone`
+- Optional decision head (ADR-0009): a typed-decision model reached over the `/v1/systemone`
   HTTP contract grades the same event payload and returns a probability distribution instead of
   text. It only widens `candidate_grades`; the LLM keeps the published grade, so a disagreement
   becomes `Yellow` through the existing reconciliation rule. `Assessment.why` for a head verdict
@@ -143,5 +149,6 @@ Community/Enterprise configuration.
    digest and weights hash in the deployment register so an assessment can be reproduced.
 
 Store authentication, security headers, production analytics, DSPy optimization, and trained local
-language models are deliberately not claimed. The pipeline is an evidence-marking demonstrator,
-not a validated diagnostic model.
+language models are deliberately not claimed. The review UI is a demo shell; its mock practitioner
+is not authentication. The pipeline is an evidence-marking demonstrator, not a validated
+diagnostic model.

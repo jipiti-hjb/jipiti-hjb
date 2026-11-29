@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import hashlib
+from datetime import UTC, datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field, ValidationError, field_validator
+from pydantic import BaseModel, Field, ValidationError, field_validator, model_validator
 
 from .decision import DecisionModel, DecisionModelError, DecisionModelUnavailable
 from .documents import citable_documents
@@ -13,7 +14,10 @@ from .grading import cci
 from .models import (
     AssessmentStatus,
     CDGrade,
+    EventReview,
+    EventReviewDecision,
     QualityAssessment,
+    event_needs_review,
     has_ungrounded_evidence,
     validate_fhir_id,
 )
@@ -21,11 +25,37 @@ from .reconciliation import reconcile
 from .structural import structural_grade
 
 
+class EventReviewInput(BaseModel):
+    """The clinician's decision for one event, before the service stamps identity and time."""
+
+    event_id: str = Field(min_length=1, max_length=64)
+    decision: EventReviewDecision
+    grade: CDGrade | None = None
+    comment: str = Field(default="", max_length=4000)
+
+    @field_validator("event_id")
+    @classmethod
+    def safe_event_id(cls, value: str) -> str:
+        return validate_fhir_id(value, field="event_id")
+
+    @field_validator("comment")
+    @classmethod
+    def clean_comment(cls, value: str) -> str:
+        return value.strip()
+
+    @model_validator(mode="after")
+    def decision_needs_a_reason(self) -> EventReviewInput:
+        if self.decision != EventReviewDecision.CONFIRMED and not self.comment:
+            raise ValueError("dismissed and needs_information reviews require a comment")
+        return self
+
+
 class ClinicianSignOff(BaseModel):
     action: Literal["select", "correct", "amend"]
     practitioner: str = Field(pattern=r"^Practitioner/[A-Za-z0-9][A-Za-z0-9.-]{0,63}$")
     grade: CDGrade | None = None
     comment_cs: str = Field(default="", max_length=4000)
+    event_reviews: list[EventReviewInput] = Field(default_factory=list)
 
     @field_validator("practitioner")
     @classmethod
@@ -132,6 +162,43 @@ def revise_assessment(previous: QualityAssessment, signoff: ClinicianSignOff) ->
         action_text = f"Lékař opravil stupeň na {grade.value}."
     if previous.ungrounded_evidence and not signoff.comment_cs.strip():
         raise ValueError("Neukotvené citace vyžadují při převzetí klinický komentář.")
+
+    known_events = {event.event_id: event for event in previous.events}
+    input_ids = [review.event_id for review in signoff.event_reviews]
+    if len(input_ids) != len(set(input_ids)):
+        raise ValueError("Každou událost lze zkontrolovat jen jednou.")
+    unknown = sorted(set(input_ids) - set(known_events))
+    if unknown:
+        raise ValueError(f"Kontrola odkazuje na neznámé události: {', '.join(unknown)}.")
+
+    reviews = {review.event_id: review for review in previous.event_reviews}
+    reviewed_at = datetime.now(UTC)
+    for review in signoff.event_reviews:
+        reviews[review.event_id] = EventReview(
+            event_id=review.event_id,
+            decision=review.decision,
+            grade=review.grade,
+            comment=review.comment,
+            practitioner=signoff.practitioner,
+            reviewed_at=reviewed_at,
+        )
+    missing_reviews = sorted(
+        event.event_id
+        for event in previous.events
+        if event_needs_review(event) and event.event_id not in reviews
+    )
+    if missing_reviews:
+        raise ValueError("Události vyžadují rozhodnutí: " + ", ".join(missing_reviews) + ".")
+    ordered_reviews = [
+        *[review for review in previous.event_reviews if review.event_id in reviews],
+        *[
+            reviews[event.event_id]
+            for event in previous.events
+            if event.event_id in reviews
+            and event.event_id not in {review.event_id for review in previous.event_reviews}
+        ],
+    ]
+
     version = previous.version + 1
     status = "final" if previous.status == "preliminary" else "amended"
     return previous.model_copy(
@@ -149,6 +216,7 @@ def revise_assessment(previous: QualityAssessment, signoff: ClinicianSignOff) ->
             # event verdicts instead of returning ones that contradict it.
             "events": [],
             "missing_information": [],
+            "event_reviews": ordered_reviews,
             "signed_by": signoff.practitioner,
             "original_ai_draft_id": previous.original_ai_draft_id or previous.assessment_id,
             "replaces_assessment_id": previous.assessment_id,
@@ -156,4 +224,10 @@ def revise_assessment(previous: QualityAssessment, signoff: ClinicianSignOff) ->
     )
 
 
-__all__ = ["AssessmentService", "ClinicianSignOff", "assessment_id", "revise_assessment"]
+__all__ = [
+    "AssessmentService",
+    "ClinicianSignOff",
+    "EventReviewInput",
+    "assessment_id",
+    "revise_assessment",
+]

@@ -19,6 +19,8 @@ from .models import (
     CDGrade,
     DecisionVerdict,
     EventAssessment,
+    EventReview,
+    EventReviewDecision,
     EvidenceSpan,
     Finding,
     FindingKind,
@@ -242,6 +244,32 @@ def _assessment_from_bundle(bundle: dict[str, Any]) -> QualityAssessment:
             )
         )
 
+    reviews: list[EventReview] = []
+    for item in composition.get("extension", []):
+        if item.get("url") != "urn:jipiti:event-review":
+            continue
+        fields = {nested["url"]: nested for nested in item.get("extension", [])}
+        event_id = fields.get("event-id", {}).get("valueString")
+        decision_value = fields.get("decision", {}).get("valueString")
+        grade_value = fields.get("grade", {}).get("valueString")
+        practitioner = fields.get("practitioner", {}).get("valueString")
+        reviewed_at_value = fields.get("reviewed-at", {}).get("valueDateTime")
+        if not event_id or not decision_value or not practitioner or not reviewed_at_value:
+            raise AssessmentCorrupt("Clinician event review extension is incomplete.")
+        try:
+            reviews.append(
+                EventReview(
+                    event_id=event_id,
+                    decision=EventReviewDecision(decision_value),
+                    grade=CDGrade(grade_value) if grade_value else None,
+                    comment=fields.get("comment", {}).get("valueString", ""),
+                    practitioner=practitioner,
+                    reviewed_at=datetime.fromisoformat(reviewed_at_value),
+                )
+            )
+        except (ValueError, ValidationError) as error:
+            raise AssessmentCorrupt("Clinician event review extension is invalid.") from error
+
     event_refs = [
         entry["reference"]
         for section in composition.get("section", [])
@@ -347,6 +375,7 @@ def _assessment_from_bundle(bundle: dict[str, Any]) -> QualityAssessment:
         missing_information=missing,
         structural_check=None,
         provenance=model_provenance,
+        event_reviews=reviews,
         signed_by=None if author == "Device/cdc-ai-pipeline" else author,
         original_ai_draft_id=(original or {}).get("valueReference", {}).get("reference", "").split("/")[-1]
         or None,
@@ -442,6 +471,7 @@ class AssessmentRepository(Protocol):
     def create_assessment(self, case: Any, assessment: QualityAssessment) -> None: ...
     def save_revision(self, assessment: QualityAssessment) -> None: ...
     def get_assessment(self, case_id: str) -> QualityAssessment: ...
+    def list_assessments(self) -> list[QualityAssessment]: ...
     def history(self, case_id: str) -> dict[str, Any]: ...
     def get_case_context(self, case_id: str) -> dict[str, Any]: ...
 
@@ -504,6 +534,18 @@ class InMemoryFhirRepository:
     def get_assessment(self, case_id: str) -> QualityAssessment:
         return assessment_from_bundle(self.history(case_id))
 
+    def list_assessments(self) -> list[QualityAssessment]:
+        case_ids = sorted(
+            {
+                resource["identifier"]["value"]
+                for (resource_type, _), resource in self.resources.items()
+                if resource_type == "Composition"
+                and (resource.get("identifier") or {}).get("system") == CASE_SYSTEM
+                and resource["identifier"].get("value")
+            }
+        )
+        return [self.get_assessment(case_id) for case_id in case_ids]
+
     def get_case_context(self, case_id: str) -> dict[str, Any]:
         patient_ref = f"Patient/{case_id}"
         entries: list[dict[str, Any]] = []
@@ -533,6 +575,9 @@ class IrisFhirRepository:
 
     def get_assessment(self, case_id: str) -> QualityAssessment:
         return assessment_from_bundle(self.history(case_id))
+
+    def list_assessments(self) -> list[QualityAssessment]:
+        return [self.get_assessment(case_id) for case_id in self.gateway.list_case_ids()]
 
     def get_case_context(self, case_id: str) -> dict[str, Any]:
         try:

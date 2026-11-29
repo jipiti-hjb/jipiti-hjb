@@ -1,9 +1,10 @@
 import unittest
+from datetime import UTC, datetime
 
 import httpx
 
 from jipiti.fhir import build_assessment_resources
-from jipiti.models import CDGrade, FindingKind
+from jipiti.models import CDGrade, EventReview, EventReviewDecision, FindingKind
 from jipiti.store import (
     AssessmentCorrupt,
     InMemoryFhirRepository,
@@ -161,6 +162,28 @@ class FhirRepositoryTests(unittest.TestCase):
         self.assertEqual(current.cci, 26.2)
         self.assertIn("Device", types)
 
+    def test_newer_preliminary_draft_wins_when_versions_tie(self):
+        repo = InMemoryFhirRepository()
+        older = draft().model_copy(update={"assessment_id": "CASE-001-qa-old-preliminary"})
+        newer = draft().model_copy(
+            update={"assessment_id": "CASE-001-qa-new-preliminary", "why": "Novější návrh."}
+        )
+        repo.create_assessment(case(), older)
+        repo.save_revision(newer)
+        for resource in repo.resources.values():
+            if resource.get("resourceType") != "Composition":
+                continue
+            resource["date"] = (
+                "2024-01-01T00:00:00Z"
+                if resource["id"] == "CASE-001-qa-old-preliminary"
+                else "2024-01-02T00:00:00Z"
+            )
+
+        current = repo.get_assessment("CASE-001")
+
+        self.assertEqual(current.assessment_id, "CASE-001-qa-new-preliminary")
+        self.assertEqual(current.why, "Novější návrh.")
+
     def test_clinician_owned_version_has_no_ai_event_verdicts(self):
         from jipiti.service import ClinicianSignOff, revise_assessment
 
@@ -211,6 +234,37 @@ class FhirRepositoryTests(unittest.TestCase):
         restored = repo.get_assessment("CASE-001")
 
         self.assertEqual(restored.assessment_id, second.assessment_id)
+
+    def test_event_reviews_round_trip_on_a_clinician_version(self):
+        review = EventReview(
+            event_id="E1",
+            decision=EventReviewDecision.NEEDS_INFORMATION,
+            grade=CDGrade.II,
+            comment="Chybí anestezie.",
+            practitioner="Practitioner/surgeon",
+            reviewed_at=datetime(2024, 1, 2, 8, tzinfo=UTC),
+        )
+        assessment = draft().model_copy(
+            update={
+                "events": [],
+                "event_reviews": [review],
+                "status": "final",
+                "signed_by": "Practitioner/surgeon",
+                "grade": CDGrade.IIIB,
+                "candidate_set": (CDGrade.IIIB,),
+                "traffic_light": "Green",
+            }
+        )
+        repo = InMemoryFhirRepository()
+        repo.create_assessment(case(), assessment)
+
+        restored = repo.get_assessment("CASE-001")
+
+        self.assertEqual(restored.events, [])
+        self.assertEqual(restored.event_reviews[0].event_id, "E1")
+        self.assertEqual(restored.event_reviews[0].decision, EventReviewDecision.NEEDS_INFORMATION)
+        self.assertEqual(restored.event_reviews[0].grade, CDGrade.II)
+        self.assertEqual(restored.event_reviews[0].comment, "Chybí anestezie.")
 
     def test_iris_repository_uses_fhir_http_and_reconstructs_current_version(self):
         resources = build_assessment_resources(draft())

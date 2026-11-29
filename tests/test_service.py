@@ -4,13 +4,32 @@ from types import SimpleNamespace
 from pydantic import ValidationError
 
 from jipiti.decision import DecisionModelUnavailable
-from jipiti.models import CDGrade
-from jipiti.service import AssessmentService, ClinicianSignOff, assessment_id, revise_assessment
+from jipiti.models import CaseSummary, CDGrade
+from jipiti.service import (
+    AssessmentService,
+    ClinicianSignOff,
+    EventReviewInput,
+    assessment_id,
+    revise_assessment,
+)
 from tests.support import Document, FakeDecisionModel, analysis_for, multi_event_analysis
 
 
 def parsed_case(content="Dnes provedena revize v celkové anestézii."):
     return SimpleNamespace(episode_id="CASE-001", documents=[Document("D5", "INP.Epikriza", 5, content)])
+
+
+def open_event_draft():
+    case = parsed_case("Provedena revize, anestezie není uvedena.")
+    model = FakeDecisionModel(
+        analysis_for(
+            case.documents[0],
+            grade=None,
+            candidates=(CDGrade.IIIA, CDGrade.IIIB),
+            missing=("anestezie",),
+        )
+    )
+    return AssessmentService(decision_model=model).assess(case)
 
 
 def assessed(content="Dnes provedena revize v celkové anestézii."):
@@ -102,7 +121,11 @@ class AssessmentWorkflowTests(unittest.TestCase):
         final = revise_assessment(
             draft,
             ClinicianSignOff(
-                action="select", practitioner="Practitioner/surgeon", grade="IIIa", comment_cs="Drenáž v LA."
+                action="select",
+                practitioner="Practitioner/surgeon",
+                grade="IIIa",
+                comment_cs="Drenáž v LA.",
+                event_reviews=[EventReviewInput(event_id="E1", decision="confirmed")],
             ),
         )
 
@@ -135,7 +158,12 @@ class AssessmentWorkflowTests(unittest.TestCase):
         draft = AssessmentService(decision_model=model).assess(case)
         final = revise_assessment(
             draft,
-            ClinicianSignOff(action="select", practitioner="Practitioner/surgeon", grade="IIIa"),
+            ClinicianSignOff(
+                action="select",
+                practitioner="Practitioner/surgeon",
+                grade="IIIa",
+                event_reviews=[EventReviewInput(event_id="E1", decision="confirmed")],
+            ),
         )
 
         self.assertIsNone(draft.grade)
@@ -158,7 +186,12 @@ class AssessmentWorkflowTests(unittest.TestCase):
 
         final = revise_assessment(
             draft,
-            ClinicianSignOff(action="select", practitioner="Practitioner/surgeon", grade="IIIa"),
+            ClinicianSignOff(
+                action="select",
+                practitioner="Practitioner/surgeon",
+                grade="IIIa",
+                event_reviews=[EventReviewInput(event_id="E1", decision="confirmed")],
+            ),
         )
 
         self.assertNotIn("Vyberte", final.explanation_cs)
@@ -266,6 +299,116 @@ class AssessmentWorkflowTests(unittest.TestCase):
         self.assertEqual(final.grade, CDGrade.IIIA)
         self.assertEqual(final.cci, 26.2)
         self.assertEqual(final.findings, draft.findings)
+
+    def test_open_event_requires_a_clinician_decision(self):
+        draft = open_event_draft()
+        self.assertEqual(len(draft.events), 1)
+        self.assertIsNone(draft.grade)
+
+        with self.assertRaisesRegex(ValueError, "Události vyžadují"):
+            revise_assessment(
+                draft,
+                ClinicianSignOff(action="select", practitioner="Practitioner/surgeon", grade="IIIa"),
+            )
+
+        final = revise_assessment(
+            draft,
+            ClinicianSignOff(
+                action="select",
+                practitioner="Practitioner/surgeon",
+                grade="IIIa",
+                event_reviews=[EventReviewInput(event_id=draft.events[0].event_id, decision="confirmed")],
+            ),
+        )
+
+        self.assertEqual(final.status, "final")
+        self.assertEqual(len(final.event_reviews), 1)
+        self.assertEqual(final.event_reviews[0].event_id, "E1")
+        self.assertEqual(final.event_reviews[0].practitioner, "Practitioner/surgeon")
+        self.assertIsNotNone(final.event_reviews[0].reviewed_at)
+
+    def test_worklist_counts_open_events_not_findings(self):
+        draft = open_event_draft()
+        summary = CaseSummary.from_assessment(draft)
+
+        self.assertEqual(summary.event_count, 1)
+        self.assertEqual(summary.finding_count, 3)
+        self.assertEqual(summary.open_review_count, 1)
+
+        final = revise_assessment(
+            draft,
+            ClinicianSignOff(
+                action="select",
+                practitioner="Practitioner/surgeon",
+                grade="IIIa",
+                event_reviews=[EventReviewInput(event_id="E1", decision="confirmed")],
+            ),
+        )
+        self.assertEqual(CaseSummary.from_assessment(final).open_review_count, 0)
+
+    def test_clear_event_does_not_require_a_review(self):
+        final = revise_assessment(
+            assessed(),
+            ClinicianSignOff(action="select", practitioner="Practitioner/surgeon", grade="IIIb"),
+        )
+
+        self.assertEqual(final.status, "final")
+        self.assertEqual(final.event_reviews, [])
+
+    def test_review_can_dismiss_with_a_reason_and_carries_into_amendment(self):
+        draft = open_event_draft()
+        final = revise_assessment(
+            draft,
+            ClinicianSignOff(
+                action="select",
+                practitioner="Practitioner/surgeon",
+                grade="IIIa",
+                event_reviews=[
+                    EventReviewInput(
+                        event_id="E1",
+                        decision="dismissed",
+                        comment="Není pooperační komplikace.",
+                    )
+                ],
+            ),
+        )
+        amended = revise_assessment(
+            final, ClinicianSignOff(action="amend", practitioner="Practitioner/surgeon", grade="II")
+        )
+
+        self.assertEqual(final.event_reviews[0].decision, "dismissed")
+        self.assertEqual(amended.event_reviews[0].comment, "Není pooperační komplikace.")
+
+    def test_review_rejects_unknown_and_duplicate_events(self):
+        draft = open_event_draft()
+        with self.assertRaisesRegex(ValueError, "neznámé události"):
+            revise_assessment(
+                draft,
+                ClinicianSignOff(
+                    action="select",
+                    practitioner="Practitioner/surgeon",
+                    grade="IIIa",
+                    event_reviews=[EventReviewInput(event_id="E9", decision="confirmed")],
+                ),
+            )
+
+        with self.assertRaisesRegex(ValueError, "jen jednou"):
+            revise_assessment(
+                draft,
+                ClinicianSignOff(
+                    action="select",
+                    practitioner="Practitioner/surgeon",
+                    grade="IIIa",
+                    event_reviews=[
+                        EventReviewInput(event_id="E1", decision="confirmed"),
+                        EventReviewInput(event_id="E1", decision="confirmed"),
+                    ],
+                ),
+            )
+
+    def test_dismissed_review_requires_a_comment(self):
+        with self.assertRaises(ValidationError):
+            EventReviewInput(event_id="E1", decision="dismissed")
 
 
 if __name__ == "__main__":

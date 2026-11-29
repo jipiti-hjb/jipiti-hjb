@@ -17,6 +17,7 @@ import httpx
 
 from .models import (
     DecisionVerdict,
+    EventReview,
     Finding,
     FindingKind,
     ModelProvenance,
@@ -216,6 +217,24 @@ def finding_resource_type(finding: Finding) -> str:
     if finding.kind == FindingKind.INTERVENTION:
         return "Procedure"
     return "Observation"
+
+
+def event_review_extension(review: EventReview) -> dict[str, Any]:
+    nested: list[dict[str, Any]] = [
+        {"url": "event-id", "valueString": review.event_id},
+        {"url": "decision", "valueString": review.decision.value},
+    ]
+    if review.grade is not None:
+        nested.append({"url": "grade", "valueString": review.grade.value})
+    if review.comment:
+        nested.append({"url": "comment", "valueString": review.comment})
+    nested.extend(
+        [
+            {"url": "practitioner", "valueString": review.practitioner},
+            {"url": "reviewed-at", "valueDateTime": review.reviewed_at.isoformat()},
+        ]
+    )
+    return {"url": "urn:jipiti:event-review", "extension": nested}
 
 
 def build_finding_resources(assessment: QualityAssessment) -> list[dict[str, Any]]:
@@ -439,6 +458,8 @@ def build_assessment_resources(assessment: QualityAssessment) -> list[dict[str, 
                 "valueReference": {"reference": f"Composition/{assessment.original_ai_draft_id}"},
             }
         )
+    for review in assessment.event_reviews:
+        extensions.append(event_review_extension(review))
     if assessment.replaces_assessment_id:
         comp["relatesTo"] = [
             {
@@ -638,6 +659,25 @@ class IrisFhirGateway:
         )
         response.raise_for_status()
         return response.json()
+
+    def list_case_ids(self) -> list[str]:
+        # shortcut: one page of 500 is enough for the demo worklist; paginate when the corpus grows.
+        response = self.client.get(
+            "/Composition",
+            params={"_count": "500", "_elements": "identifier", "_sort": "-date"},
+            headers={"Accept": "application/fhir+json"},
+        )
+        response.raise_for_status()
+        case_ids: set[str] = set()
+        for entry in response.json().get("entry", []):
+            resource = entry.get("resource", {})
+            if resource.get("resourceType") != "Composition":
+                continue
+            identifier = resource.get("identifier") or {}
+            value = identifier.get("value")
+            if identifier.get("system") == CASE_SYSTEM and value:
+                case_ids.add(value)
+        return sorted(case_ids)
 
     def case_context(self, case_id: str) -> dict[str, Any]:
         entries: list[dict[str, Any]] = []

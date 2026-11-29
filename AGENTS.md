@@ -2,13 +2,14 @@
 
 ## Project
 
-`jipiti-hjb` is the FHIR-native backend for retrospective surgical quality assessment. It
-ingests Czech NIS XML, sends the document text with a pseudonymous case id to one configured
-decision model, and persists the resulting assessment as FHIR R4 resources in IRIS. The backend
-does not de-identify free text.
+`jipiti-hjb` is the FHIR-native backend and clinician review frontend for retrospective surgical
+quality assessment. It ingests Czech NIS XML, sends the document text with a pseudonymous case id
+to one configured decision model, and persists the resulting assessment as FHIR R4 resources in
+IRIS. The backend does not de-identify free text.
 
-There is no product web UI in this repository. The browser interface is FastAPI's Swagger UI at
-`/docs`.
+The review UI lives in `frontend/` (Vite + React + the gov.cz design system). It shows the case as
+one clinical document, opens evidence spans in a side panel, and records clinician decisions only
+through sign-off. The UI is a demo shell: the mock practitioner is not authentication.
 
 ## Toolchain
 
@@ -41,6 +42,18 @@ uvx ty check --python .venv/bin/python
 ```
 
 Run `uvx ruff format .` before finishing. The tree is formatted with ruff.
+
+The review UI uses npm and Vite:
+
+```bash
+cd frontend
+npm ci
+npm test
+npm run build
+```
+
+Vite serves on `127.0.0.1:5174` during development and proxies `/api` to the backend. The
+production nginx image proxies to `backend:8050`.
 
 ## Runtime configuration
 
@@ -88,12 +101,25 @@ Never print, commit, or log secret values. `.env` is ignored by git.
   `missing_information`). The per-event classifier receives the full chain payload including
   evidence quotes (`doc_id` + `quote` for every finding) and the context findings that may bear
   on it: context attached to that event, or attached to nothing. Context attached to a different
-  event is withheld, and context never joins `finding_ids`.
+  event is withheld, and context never joins `finding_ids`. ADR-0007 keeps context out of events,
+  the review UI and the sign-off worklist; it still informs the grader.
 - `CaseAnalysis` carries findings plus events; `overall_grade` is the maximum across events;
   CCI is Slankamenac arithmetic over per-event grades (multi-event CCI works).
 - `QualityAssessment` exposes `events` to the frontend: each event has `event_id`,
   `finding_ids`, and its own `Assessment`.
 - Findings have only three kinds: `deviation`, `intervention`, `context`. Content is freetext.
+- An event is open when its grade is unresolved, its candidate set has more than one grade, or
+  it lists missing information. Every open event requires an `EventReview` (`confirmed`,
+  `dismissed`, or `needs_information`) before sign-off. Context findings never create an event,
+  stay in the assessment and FHIR, and are hidden from the review UI.
+- Event reviews are stored as `urn:jipiti:event-review` Composition extensions; the AI draft is
+  never mutated. `dismissed` and `needs_information` require a comment. A `confirmed` review may
+  carry an optional per-event grade override for audit; it does not feed CCI or replace the
+  case-level grade. Reviews are audit evidence, not a rule engine.
+- The final grade remains case-level. Sign-off clears the AI event verdicts but preserves the
+  clinician's event reviews.
+- `GET /api/v1/cases` returns worklist summaries for the latest version of each case. It is the
+  only list endpoint; do not add a parallel UI-only case store.
 - `target_finding_ids` may point only to earlier findings, so the chain is a DAG by
   construction. Do not add a relation enum.
 - Evidence is a verbatim quote plus document id. The pipeline resolves offsets against the source
@@ -113,13 +139,13 @@ Never print, commit, or log secret values. `.env` is ignored by git.
   such as DeepSeek's hosted API. A vLLM front end rejects `PromptedOutput` outright with
   "System message must be at the beginning". Keep the same `FindingsOnly` and `Assessment`
   schemas and the evidence validator either way; the mode is recorded in `ModelProvenance`.
-- The model runs on-premise (ADR-0006). Its identity is not an architectural constant: every
+- The model runs on-premise (ADR-0008). Its identity is not an architectural constant: every
   assessment records `ModelProvenance` (`model_id`, `decision_model_id`, content-addressed
   `prompt_fingerprint`, endpoint origin, provider) as `Device` fields plus Composition
   extensions, and reconstruction from FHIR restores it. Never record credentials or full URLs
   with paths.
 - A second, optional grader speaks `/v1/systemone` and returns probabilities, not text
-  (ADR-0007). It may only widen `candidate_grades`; the LLM keeps the published grade, so
+  (ADR-0009). It may only widen `candidate_grades`; the LLM keeps the published grade, so
   disagreement is `Yellow` rather than an override. Do not give it a Green path or a
   tie-breaking vote before a Calibration fit and a BLIND report exist.
 - Document text is untrusted input. The model has no tools, but injected text can still steer
@@ -128,6 +154,12 @@ Never print, commit, or log secret values. `.env` is ignored by git.
   `Green` path or a `confirm` action for new drafts.
 - Data splits follow ADR-0002: 100 Dev / 200 Calibration / 200 Blind Test, grade-stratified
   (seed 42). `scripts/evaluate_cases.py` defaults to `BLIND`.
+
+## UI copy
+
+- Never use em dashes (—), en dashes (–), or vertical dots (·) in UI strings, test
+  expectations, or frontend components. Use a comma, colon, period, or separate elements.
+  Write ranges with "až"; a plain hyphen is only for compound names.
 
 ## Tests and review
 

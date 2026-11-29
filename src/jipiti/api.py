@@ -23,7 +23,7 @@ from .decision import (
     PydanticAIDecisionModel,
 )
 from .extraction import EvidenceError
-from .models import validate_fhir_id
+from .models import CaseSummary, validate_fhir_id
 from .service import AssessmentService, ClinicianSignOff, revise_assessment
 from .store import (
     AssessmentCorrupt,
@@ -218,6 +218,10 @@ def create_app(
             except Exception as error:
                 LOGGER.warning("Derived vector indexing failed for %s: %s", case.episode_id, error)
         return assessment
+
+    @application.get("/api/v1/cases")
+    def list_cases():
+        return {"items": [CaseSummary.from_assessment(item) for item in repository.list_assessments()]}
 
     @application.get("/api/v1/cases/{case_id}")
     def current_assessment(case_id: str):
