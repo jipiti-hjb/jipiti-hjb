@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from datetime import datetime
 from enum import StrEnum
 from typing import Literal, Protocol
 
@@ -132,6 +133,48 @@ def has_ungrounded_evidence(findings: list[Finding]) -> bool:
     return any(not span.grounded for finding in findings for span in finding.evidence)
 
 
+class EventReviewDecision(StrEnum):
+    """The clinician's acknowledgment of one AI complication-event suggestion."""
+
+    CONFIRMED = "confirmed"
+    DISMISSED = "dismissed"
+    NEEDS_INFORMATION = "needs_information"
+
+
+class EventReview(BaseModel):
+    """A clinician's auditable decision about one event. It never mutates the AI draft."""
+
+    event_id: str = Field(min_length=1, max_length=64)
+    decision: EventReviewDecision
+    grade: CDGrade | None = None
+    comment: str = Field(default="", max_length=4000)
+    practitioner: str = Field(pattern=r"^Practitioner/[A-Za-z0-9][A-Za-z0-9.-]{0,63}$")
+    reviewed_at: datetime
+
+    @field_validator("event_id")
+    @classmethod
+    def safe_event_id(cls, value: str) -> str:
+        return validate_fhir_id(value, field="event_id")
+
+    @field_validator("practitioner")
+    @classmethod
+    def safe_practitioner(cls, value: str) -> str:
+        _, _, identifier = value.partition("/")
+        validate_fhir_id(identifier, field="practitioner")
+        return f"Practitioner/{identifier}"
+
+    @field_validator("comment")
+    @classmethod
+    def clean_comment(cls, value: str) -> str:
+        return value.strip()
+
+    @model_validator(mode="after")
+    def decision_needs_a_reason(self) -> EventReview:
+        if self.decision != EventReviewDecision.CONFIRMED and not self.comment:
+            raise ValueError("dismissed and needs_information reviews require a comment")
+        return self
+
+
 class Assessment(BaseModel):
     """The decision-model verdict for one complication event."""
 
@@ -231,6 +274,15 @@ class EventAssessment(BaseModel):
         return value
 
 
+def event_needs_review(event: EventAssessment) -> bool:
+    """An event is open when its grade or evidence leaves a clinical choice."""
+    return (
+        event.assessment.grade is None
+        or len(event.assessment.candidate_grades) > 1
+        or bool(event.assessment.missing_information)
+    )
+
+
 class CaseAnalysis(BaseModel):
     """Extraction for one case: findings plus assembled, per-event assessments."""
 
@@ -301,6 +353,7 @@ class QualityAssessment(BaseModel):
     missing_information: list[str] = Field(default_factory=list)
     why: str = Field(default="", max_length=8000)
     structural_check: StructuralCheck | None = None
+    event_reviews: list[EventReview] = Field(default_factory=list)
     signed_by: str | None = None
     original_ai_draft_id: str | None = None
     replaces_assessment_id: str | None = None
@@ -332,6 +385,13 @@ class QualityAssessment(BaseModel):
             }
             if set(covered) != expected:
                 raise ValueError("events must cover exactly the deviation and intervention findings")
+        review_ids = [review.event_id for review in self.event_reviews]
+        if len(review_ids) != len(set(review_ids)):
+            raise ValueError("event_reviews must have unique event ids")
+        if self.events:
+            unknown = set(review_ids) - {event.event_id for event in self.events}
+            if unknown:
+                raise ValueError(f"event_reviews reference unknown events: {sorted(unknown)}")
         return self
 
     @computed_field
@@ -341,6 +401,52 @@ class QualityAssessment(BaseModel):
         return has_ungrounded_evidence(self.findings)
 
 
+class CaseSummary(BaseModel):
+    """Small payload for the review worklist; it never carries clinical document text."""
+
+    case_id: str
+    status: Literal["preliminary", "final", "amended"]
+    traffic_light: TrafficLight
+    grade: CDGrade | None = None
+    candidate_set: tuple[CDGrade, ...] = ()
+    cci: float | None = None
+    version: int
+    signed_by: str | None = None
+    finding_count: int = 0
+    event_count: int = 0
+    open_review_count: int = 0
+    missing_information_count: int = 0
+    ungrounded_evidence: bool = False
+
+    @classmethod
+    def from_assessment(cls, assessment: QualityAssessment) -> CaseSummary:
+        reviewed = {review.event_id for review in assessment.event_reviews}
+        open_reviews = (
+            0
+            if assessment.status != "preliminary"
+            else sum(
+                1
+                for event in assessment.events
+                if event_needs_review(event) and event.event_id not in reviewed
+            )
+        )
+        return cls(
+            case_id=assessment.case_id,
+            status=assessment.status,
+            traffic_light=assessment.traffic_light,
+            grade=assessment.grade,
+            candidate_set=assessment.candidate_set,
+            cci=assessment.cci,
+            version=assessment.version,
+            signed_by=assessment.signed_by,
+            finding_count=len(assessment.findings),
+            event_count=len(assessment.events),
+            open_review_count=open_reviews,
+            missing_information_count=len(assessment.missing_information),
+            ungrounded_evidence=assessment.ungrounded_evidence,
+        )
+
+
 __all__ = [
     "EVENT_FINDING_KINDS",
     "GRADE_ORDER",
@@ -348,14 +454,18 @@ __all__ = [
     "AssessmentStatus",
     "CDGrade",
     "CaseAnalysis",
+    "CaseSummary",
     "ClinicalDocument",
     "EventAssessment",
+    "EventReview",
+    "EventReviewDecision",
     "EvidenceSpan",
     "Finding",
     "FindingKind",
     "FindingsOnly",
     "QualityAssessment",
     "TrafficLight",
+    "event_needs_review",
     "grade_rank",
     "has_ungrounded_evidence",
     "overall_grade",

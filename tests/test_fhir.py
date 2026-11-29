@@ -1,7 +1,9 @@
 import unittest
+from datetime import UTC, datetime
 
 from jipiti.fhir import build_assessment_resources, build_case_resources, transaction
-from jipiti.models import CDGrade
+from jipiti.models import CDGrade, EventReview
+from jipiti.store import assessment_from_bundle
 from tests.support import case, draft
 
 
@@ -203,6 +205,61 @@ class FhirAssessmentTests(unittest.TestCase):
         )
         self.assertEqual(provenance["agent"][0]["who"]["reference"], "Practitioner/surgeon")
         self.assertNotIn("AIAST", str(composition.get("meta", {})))
+
+    def test_clinician_event_reviews_round_trip(self):
+        final = draft().model_copy(
+            update={
+                "assessment_id": "CASE-001-qa-v2-final",
+                "version": 2,
+                "status": "final",
+                "traffic_light": "Green",
+                "signed_by": "Practitioner/surgeon",
+                "events": [],
+                "event_reviews": [
+                    EventReview(
+                        event_id="E1",
+                        decision="confirmed",
+                        grade="II",
+                        practitioner="Practitioner/surgeon",
+                        reviewed_at=datetime.now(UTC),
+                    )
+                ],
+            }
+        )
+        resources = build_assessment_resources(final)
+        adverse_event = next(r for r in resources if r["resourceType"] == "AdverseEvent")
+        composition = next(r for r in resources if r["resourceType"] == "Composition")
+        review = next(item for item in composition["extension"] if item["url"] == "urn:jipiti:event-review")
+
+        self.assertEqual(
+            next(field for field in review["extension"] if field["url"] == "event-id")["valueString"],
+            "E1",
+        )
+        self.assertEqual(
+            next(field for field in review["extension"] if field["url"] == "grade")["valueString"],
+            "II",
+        )
+        self.assertFalse(
+            any(item["url"] == "urn:jipiti:finding-triage" for item in adverse_event["extension"])
+        )
+
+        restored = assessment_from_bundle(
+            {
+                "resourceType": "Bundle",
+                "type": "searchset",
+                "entry": [{"resource": resource} for resource in resources],
+            }
+        )
+        self.assertEqual(restored.event_reviews[0].event_id, "E1")
+        self.assertEqual(restored.event_reviews[0].decision.value, "confirmed")
+        self.assertEqual(restored.event_reviews[0].grade, CDGrade.II)
+        self.assertEqual(restored.event_reviews[0].practitioner, "Practitioner/surgeon")
+
+        from fhir.resources.R4B.adverseevent import AdverseEvent
+        from fhir.resources.R4B.composition import Composition
+
+        Composition.model_validate(composition)
+        AdverseEvent.model_validate(adverse_event)
 
 
 if __name__ == "__main__":

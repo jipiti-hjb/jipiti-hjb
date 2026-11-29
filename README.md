@@ -26,6 +26,38 @@ trail.
 
 See `GLOSSARY.md`, `docs/adr/`, and `docs/IMPLEMENTATION_STATUS.md`.
 
+## Review UI
+
+`frontend/` is the clinician worklist and case reader. It is a demo shell, not an
+authentication boundary.
+
+- `Moje případy` lists the latest assessment per case. Search and status filter the worklist;
+  clicking a column header sorts it, and clicking a row opens the case.
+- The case page renders the hospitalization as one clinical document. Each event's
+  verbatim evidence is an inline highlight; clicking it opens the event panel with the
+  AI's rationale, candidate grades, citations, and a clinician decision.
+- The right rail groups findings into complication events. An event is open when its
+  grade is unresolved, its candidate set has more than one grade, or it lists missing
+  information. Open events must be confirmed, dismissed, or marked `needs_information`
+  before sign-off. Context findings never create an event. Each event can be viewed as a
+  causal graph, with findings nested under the findings they reference, or as a flat table.
+- The bottom bar shows the case-level grade (the maximum across events), CCI, review
+  progress, the next open event, and the sign-off action. A final assessment can be
+  amended through the same dialog. Clinician event decisions are persisted with the
+  final Composition; the original AI draft is not modified.
+
+```bash
+cd frontend
+npm ci
+npm run dev
+# http://127.0.0.1:5174/
+```
+
+The dev server proxies `/api` and `/health` to `VITE_API_PROXY_TARGET` (default
+`http://127.0.0.1:8060`). Production builds are static and nginx proxies to `backend:8050`.
+The UI uses the gov.cz design system tokens and accessible controls with a small local
+clinical layer; it does not load external fonts or assets.
+
 ## Local Docker: IRIS FHIR + API + automatic XML ingestion
 
 Requires Docker with Compose support. Configure the local IRIS credential once, then start the
@@ -44,6 +76,7 @@ hardened deployment. Ports intentionally avoid the original hackjakbrno Docker s
 
 | Service | URL |
 | --- | --- |
+| Clinician review UI | http://localhost:5173 |
 | Backend and interactive docs | http://localhost:8060/docs |
 | Health | http://localhost:8060/health |
 | IRIS FHIR R4 | http://localhost:52774/fhir/r4 |
@@ -147,15 +180,18 @@ character offsets. FHIR R4 restricts `AdverseEvent.suspectEntity.instance` to ot
 types, so that field is not abused to model source documents. If a citation still cannot be
 resolved after the model retries, the finding is kept and `ungrounded_evidence` is `true`.
 
-### Read current assessment or immutable history
+### Read current assessment, worklist, or immutable history
 
 ```http
+GET /api/v1/cases
 GET /api/v1/cases/{case_id}
 GET /api/v1/cases/{case_id}/history
 ```
 
-The current representation is reconstructed from FHIR resources. The history is a FHIR search
-bundle with composition versions, included metrics/findings, and provenance records.
+The current representation is reconstructed from FHIR resources. The worklist returns summary
+fields only (`case_id`, status, grade, candidate set, CCI, open review count, and flags) for the
+latest version of each case. The history is a FHIR search bundle with composition versions,
+included metrics/findings, and provenance records.
 
 ### Clinician sign-off
 
@@ -167,7 +203,11 @@ Content-Type: application/json
   "action": "select",
   "practitioner": "Practitioner/surgeon",
   "grade": "IIIa",
-  "comment_cs": "Drenáž v lokální anestézii."
+  "comment_cs": "Drenáž v lokální anestézii.",
+  "event_reviews": [
+    {"event_id": "E1", "decision": "confirmed", "grade": "IIIb", "comment": ""},
+    {"event_id": "E2", "decision": "dismissed", "comment": "Pooperační výživa, nikoli komplikace."}
+  ]
 }
 ```
 
@@ -177,6 +217,10 @@ Actions are `select`, `correct`, and `amend`.
   candidate.
 - `correct` manually resolves Red or changes the grade, requiring `grade`.
 - `amend` revises an already clinician-owned assessment and also requires `grade`.
+- Every open event requires a review. A `confirmed` review may carry an optional `grade`
+  override; `dismissed` and `needs_information` reviews require a comment. Reviews are stamped
+  with the practitioner and time and stored as `urn:jipiti:event-review` extensions on the final
+  Composition; the AI draft stays immutable.
 
 Each action creates a new version, links `Composition.relatesTo: replaces`, retains the original
 AI draft reference, and adds a clinician `Provenance` record. It never mutates the original
