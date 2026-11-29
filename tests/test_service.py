@@ -4,7 +4,7 @@ from types import SimpleNamespace
 from pydantic import ValidationError
 
 from jipiti.decision import DecisionModelUnavailable
-from jipiti.models import CDGrade
+from jipiti.models import CaseSummary, CDGrade
 from jipiti.service import (
     AssessmentService,
     ClinicianSignOff,
@@ -315,6 +315,25 @@ class AssessmentWorkflowTests(unittest.TestCase):
         self.assertEqual(final.event_reviews[0].event_id, "E1")
         self.assertEqual(final.event_reviews[0].practitioner, "Practitioner/surgeon")
         self.assertIsNotNone(final.event_reviews[0].reviewed_at)
+
+    def test_worklist_counts_open_events_not_findings(self):
+        draft = open_event_draft()
+        summary = CaseSummary.from_assessment(draft)
+
+        self.assertEqual(summary.event_count, 1)
+        self.assertEqual(summary.finding_count, 3)
+        self.assertEqual(summary.open_review_count, 1)
+
+        final = revise_assessment(
+            draft,
+            ClinicianSignOff(
+                action="select",
+                practitioner="Practitioner/surgeon",
+                grade="IIIa",
+                event_reviews=[EventReviewInput(event_id="E1", decision="confirmed")],
+            ),
+        )
+        self.assertEqual(CaseSummary.from_assessment(final).open_review_count, 0)
 
     def test_clear_event_does_not_require_a_review(self):
         final = revise_assessment(
