@@ -12,6 +12,7 @@ import re
 import unicodedata
 from collections.abc import Iterable
 
+from .documents import citable_documents
 from .models import ClinicalDocument, EvidenceSpan, FindingsOnly
 
 
@@ -71,11 +72,7 @@ def resolve_findings(documents: Iterable[ClinicalDocument], output: FindingsOnly
     The finding chain itself is validated by `FindingsOnly`; this function only handles
     grounding and day-offset inference.
     """
-    by_id = {
-        document.doc_id: document
-        for document in documents
-        if not document.retrieve_failed and not document.is_duplicate
-    }
+    by_id = {document.doc_id: document for document in citable_documents(documents)}
     errors: list[str] = []
     for finding in output.findings:
         for span in finding.evidence:

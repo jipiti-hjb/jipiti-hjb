@@ -205,7 +205,7 @@ def create_app(
         except ET.ParseError as error:
             raise ValueError("Neplatné XML tělo požadavku.") from error
         assessment = await run_in_threadpool(service.assess, case)
-        await run_in_threadpool(repository.save_assessment, case, assessment)
+        await run_in_threadpool(repository.create_assessment, case, assessment)
         if vector_service is not None:
             try:
                 await run_in_threadpool(vector_service.index_case, case, assessment)
@@ -240,7 +240,7 @@ def create_app(
         validate_fhir_id(case_id, field="case_id")
         previous = repository.get_assessment(case_id)
         revised = revise_assessment(previous, decision)
-        repository.save_assessment(None, revised)
+        repository.save_revision(revised)
         if (
             vector_service is not None
             and hasattr(vector_service, "update_metadata")

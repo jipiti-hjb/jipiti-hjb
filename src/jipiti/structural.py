@@ -20,6 +20,7 @@ import unicodedata
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 
+from .documents import citable_documents
 from .models import ClinicalDocument
 
 GRADE_ORDER = ("0", "I", "II", "IIIa", "IIIb", "IVa", "IVb", "V")
@@ -122,10 +123,8 @@ def structural_grade(documents: Sequence[ClinicalDocument]) -> StructuralResult:
     # 241/500 cases look like IIIa (measured).
     keep = {"INP.Epikriza", "RIS.Nalez", "LAB.Metoda", "OPE.Protokol", "INP.PrijmaciZprava"}
     usable = []
-    for doc in documents:
+    for doc in citable_documents(documents):
         if not (doc.content or "").strip():
-            continue
-        if doc.retrieve_failed or doc.is_duplicate:
             continue
         typ = doc.typ_dokumentu
         day = doc.day_offset

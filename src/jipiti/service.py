@@ -8,6 +8,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field, ValidationError, field_validator
 
 from .decision import DecisionModel, DecisionModelError, DecisionModelUnavailable
+from .documents import citable_documents
 from .grading import cci
 from .models import (
     AssessmentStatus,
@@ -57,11 +58,7 @@ class AssessmentService:
                 "JIPITI_AGENT_KEY a JIPITI_AGENT_MODEL; bez modelu se stupeň nevymýšlí."
             )
         validate_fhir_id(case.episode_id, field="case_id")
-        documents = [
-            document
-            for document in case.documents
-            if not document.retrieve_failed and not document.is_duplicate
-        ]
+        documents = citable_documents(case.documents)
         if not documents:
             raise ValueError("Případ neobsahuje žádné použitelné dokumenty.")
         analysis = self.decision_model.analyze(documents)
