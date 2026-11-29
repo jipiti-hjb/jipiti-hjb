@@ -1,31 +1,32 @@
 """OpenAI-compatible AI second read for surgical complication evidence.
 
-This module deliberately does not change deterministic grading or FHIR state. An external model
+This module deliberately does not change the primary assessment or FHIR state. An external model
 only proposes findings; every quote is resolved against source document text and ungrounded model
 output is discarded. The API token stays server-side and is never returned to the browser.
 
 Set ``JIPITI_AI_BASE_URL`` to an OpenAI-compatible base URL (for example
 ``https://api.openai.com/v1``), ``JIPITI_AI_API_KEY`` and ``JIPITI_AI_MODELS``. Any compatible
-provider can be used; models are compared against the deterministic rule-engine baseline.
+provider can be used; models are compared against the typed-findings baseline.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from datetime import datetime, timezone
 import hashlib
 import json
 import logging
 import os
 import re
 import time
-from typing import Any, Iterable, Sequence
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from typing import Any
 
 import httpx
 from pydantic import BaseModel, Field, field_validator
 
 from .extraction import align_span
-from .models import CDGrade, QualityAssessment
+from .models import CDGrade, FindingKind, QualityAssessment
 
 logger = logging.getLogger(__name__)
 
@@ -118,7 +119,7 @@ class AIConfig:
         return bool(self.base_url.strip())
 
     @classmethod
-    def from_env(cls) -> "AIConfig":
+    def from_env(cls) -> AIConfig:
         models_raw = os.getenv("JIPITI_AI_MODELS", "")
         models = tuple(m.strip() for m in models_raw.split(",") if m.strip())
         default_model = os.getenv("JIPITI_AI_MODEL", "").strip()
@@ -153,13 +154,17 @@ class AIReviewService:
         reviews: list[AIModelReview] = []
         if requested:
             for model in requested:
-                reviews.append(self._review_model(model, case_id=case_id, context=context, assessment=assessment))
+                reviews.append(
+                    self._review_model(model, case_id=case_id, context=context, assessment=assessment)
+                )
         else:
-            reviews.append(AIModelReview(
-                model="(not configured)",
-                source="not-configured",
-                error="Není nastaven JIPITI_AI_MODELS ani model v požadavku.",
-            ))
+            reviews.append(
+                AIModelReview(
+                    model="(not configured)",
+                    source="not-configured",
+                    error="Není nastaven JIPITI_AI_MODELS ani model v požadavku.",
+                )
+            )
 
         if include_baseline:
             baseline = self._baseline(case_id=case_id, assessment=assessment)
@@ -167,7 +172,7 @@ class AIReviewService:
 
         return AIReviewResult(
             case_id=case_id,
-            generated_at=datetime.now(timezone.utc).isoformat(),
+            generated_at=datetime.now(UTC).isoformat(),
             models=reviews,
             provider_configured=self.config.configured,
         )
@@ -221,7 +226,9 @@ class AIReviewService:
                 transport=self.transport,
                 trust_env=False,
             ) as client:
-                response = client.post(_chat_completions_url(self.config.base_url), headers=headers, json=payload)
+                response = client.post(
+                    _chat_completions_url(self.config.base_url), headers=headers, json=payload
+                )
             duration_ms = int((time.monotonic() - started) * 1000)
             if response.status_code >= 400:
                 return AIModelReview(
@@ -247,7 +254,11 @@ class AIReviewService:
             )
         except Exception as error:
             logger.warning("AI review failed for model %s: %s", model, type(error).__name__)
-            detail = str(error)[:300].replace(self.config.api_key, "[REDACTED]") if self.config.api_key else str(error)[:300]
+            detail = (
+                str(error)[:300].replace(self.config.api_key, "[REDACTED]")
+                if self.config.api_key
+                else str(error)[:300]
+            )
             return AIModelReview(
                 model=model,
                 source="openai-compatible",
@@ -257,32 +268,44 @@ class AIReviewService:
 
     def _baseline(self, *, case_id: str, assessment: QualityAssessment) -> AIModelReview:
         started = time.monotonic()
+        baseline_findings = [
+            finding for finding in assessment.findings if finding.kind == FindingKind.DEVIATION
+        ]
+        if not baseline_findings:
+            baseline_findings = [
+                finding for finding in assessment.findings if finding.kind == FindingKind.INTERVENTION
+            ]
         findings: list[AIFinding] = []
-        for event in assessment.events:
-            for span in event.evidence:
-                finding_id = "AI-BASE-" + hashlib.sha256(
-                    f"{event.event_id}|{span.doc_id}|{span.text}".encode("utf-8")
-                ).hexdigest()[:16]
-                findings.append(AIFinding(
-                    finding_id=finding_id,
-                    doc_id=span.doc_id,
-                    day_offset=event.day_offset,
-                    quote=span.text,
-                    label="surgical_complication",
-                    proposed_grade=event.grade,
-                    confidence=1.0,
-                    rationale_cs=event.rule_reason or "Deterministické pravidlo nalezlo komplikaci.",
-                    char_start=span.char_start,
-                    char_end=span.char_end,
-                    grounded=span.grounded,
-                    matched_event_id=event.event_id,
-                ))
+        for finding in baseline_findings:
+            for span in finding.evidence:
+                finding_id = (
+                    "AI-BASE-"
+                    + hashlib.sha256(f"{finding.finding_id}|{span.doc_id}|{span.text}".encode()).hexdigest()[
+                        :16
+                    ]
+                )
+                findings.append(
+                    AIFinding(
+                        finding_id=finding_id,
+                        doc_id=span.doc_id,
+                        day_offset=finding.day_offset or 0,
+                        quote=span.text,
+                        label="surgical_complication",
+                        proposed_grade=assessment.grade,
+                        confidence=1.0,
+                        rationale_cs=finding.why,
+                        char_start=span.char_start,
+                        char_end=span.char_end,
+                        grounded=span.grounded,
+                        matched_event_id=finding.finding_id,
+                    )
+                )
         return AIModelReview(
-            model="deterministic-rule-engine",
-            source="deterministic",
+            model="typed-findings-baseline",
+            source="backend",
             summary_cs=assessment.explanation_cs,
             findings=findings,
-            matched_event_ids=[e.event_id for e in assessment.events],
+            matched_event_ids=[finding.finding_id for finding in baseline_findings],
             duration_ms=int((time.monotonic() - started) * 1000),
         )
 
@@ -299,7 +322,11 @@ def _prompt_documents(documents: Iterable[dict[str, Any]]) -> list[dict[str, Any
     total = 0
     ordered = sorted(
         (d for d in documents if str(d.get("content") or "").strip()),
-        key=lambda d: (int(d.get("day_offset") or 0), str(d.get("time_label") or ""), str(d.get("doc_id") or "")),
+        key=lambda d: (
+            int(d.get("day_offset") or 0),
+            str(d.get("time_label") or ""),
+            str(d.get("doc_id") or ""),
+        ),
     )
     for doc in ordered:
         if len(selected) >= MAX_DOCUMENTS or total >= MAX_TOTAL_CHARS:
@@ -309,12 +336,14 @@ def _prompt_documents(documents: Iterable[dict[str, Any]]) -> list[dict[str, Any
         text = text[: min(MAX_CHARS_PER_DOCUMENT, remaining)]
         if not text:
             continue
-        selected.append({
-            "doc_id": str(doc.get("doc_id") or ""),
-            "day_offset": int(doc.get("day_offset") or 0),
-            "doc_type": str(doc.get("doc_type") or "ClinicalDocument"),
-            "text": text,
-        })
+        selected.append(
+            {
+                "doc_id": str(doc.get("doc_id") or ""),
+                "day_offset": int(doc.get("day_offset") or 0),
+                "doc_type": str(doc.get("doc_type") or "ClinicalDocument"),
+                "text": text,
+            }
+        )
         total += len(text)
     return selected
 
@@ -344,8 +373,8 @@ def _parse_json_object(content: str) -> dict[str, Any]:
         start = text.find("{")
         end = text.rfind("}")
         if start < 0 or end <= start:
-            raise ValueError("AI response is not valid JSON.")
-        value = json.loads(text[start:end + 1])
+            raise ValueError("AI response is not valid JSON.") from None
+        value = json.loads(text[start : end + 1])
     if not isinstance(value, dict):
         raise ValueError("AI response must be a JSON object.")
     return value
@@ -363,7 +392,7 @@ def _ground_findings(
 
     findings: list[AIFinding] = []
     rejected = 0
-    seen: set[tuple[str, str, str]] = set()
+    seen: set[tuple[str, int, str]] = set()
     for raw in raw_findings[:60]:
         if not isinstance(raw, dict):
             rejected += 1
@@ -396,28 +425,31 @@ def _ground_findings(
         except (TypeError, ValueError):
             confidence = 0.5
 
-        matched_event_id = _match_event(assessment, doc_id, span.char_start, span.char_end)
-        finding_id = "AI-" + hashlib.sha256(
-            f"{doc_id}|{span.char_start}|{span.char_end}|{label}".encode("utf-8")
-        ).hexdigest()[:20]
-        findings.append(AIFinding(
-            finding_id=finding_id,
-            doc_id=doc_id,
-            day_offset=int(document.get("day_offset") or 0),
-            quote=span.text,
-            label=label,
-            proposed_grade=grade,
-            confidence=confidence,
-            rationale_cs=str(raw.get("rationale_cs") or "").strip()[:2000],
-            char_start=span.char_start,
-            char_end=span.char_end,
-            grounded=True,
-            matched_event_id=matched_event_id,
-        ))
+        matched_event_id = _match_finding(assessment, doc_id, span.char_start, span.char_end)
+        finding_id = (
+            "AI-"
+            + hashlib.sha256(f"{doc_id}|{span.char_start}|{span.char_end}|{label}".encode()).hexdigest()[:20]
+        )
+        findings.append(
+            AIFinding(
+                finding_id=finding_id,
+                doc_id=doc_id,
+                day_offset=int(document.get("day_offset") or 0),
+                quote=span.text,
+                label=label,
+                proposed_grade=grade,
+                confidence=confidence,
+                rationale_cs=str(raw.get("rationale_cs") or "").strip()[:2000],
+                char_start=span.char_start,
+                char_end=span.char_end,
+                grounded=True,
+                matched_event_id=matched_event_id,
+            )
+        )
     return findings, rejected
 
 
-def _match_event(
+def _match_finding(
     assessment: QualityAssessment,
     doc_id: str,
     start: int | None,
@@ -425,12 +457,12 @@ def _match_event(
 ) -> str | None:
     if start is None or end is None:
         return None
-    for event in assessment.events:
-        for span in event.evidence:
+    for finding in assessment.findings:
+        for span in finding.evidence:
             if span.doc_id != doc_id or span.char_start is None or span.char_end is None:
                 continue
             if max(start, span.char_start) < min(end, span.char_end):
-                return event.event_id
+                return finding.finding_id
     return None
 
 
@@ -451,6 +483,10 @@ def _provider_error(response: httpx.Response, api_key: str = "") -> str:
 
 
 __all__ = [
-    "AIConfig", "AIFinding", "AIModelReview", "AIReviewRequest", "AIReviewResult",
+    "AIConfig",
+    "AIFinding",
+    "AIModelReview",
+    "AIReviewRequest",
+    "AIReviewResult",
     "AIReviewService",
 ]

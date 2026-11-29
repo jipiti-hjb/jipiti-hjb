@@ -1,11 +1,8 @@
-import {
-  computeOverallGradeAndCci,
-  formatDayLabel,
-  gradeRank,
-} from '../domain/scoring';
+import { computeOverallGradeAndCci, formatDayLabel } from '../domain/scoring';
 import type {
   BackendCaseContextDto,
-  BackendComplicationEventDto,
+  BackendEvidenceSpanDto,
+  BackendFindingDto,
   BackendQualityAssessmentDto,
   CandidateOption,
   Case,
@@ -21,7 +18,7 @@ import type {
 const DOC_TYPE_TITLES: Record<string, string> = {
   'INP.ZaverecnaZprava': 'Závěrečná zpráva',
   'INP.Epikriza': 'Epikríza',
-  'INP.PrijmaciZprava': 'Příjmací zpráva',
+  'INP.PrijmaciZprava': 'Přijímací zpráva',
   'INP.HospZprava': 'Hospitalizační zpráva',
   'OPE.Protokol': 'Operační protokol',
   'RIS.Nalez': 'Radiologický nález',
@@ -75,32 +72,17 @@ export function inferWard(docType: string, content: string): string {
   return DOC_TYPE_WARDS[docType] || 'Chirurgická klinika';
 }
 
-function buildOptionsForEvent(event: BackendComplicationEventDto): CandidateOption[] {
-  const candidates =
-    event.candidate_set.length > 0
-      ? event.candidate_set
-      : event.grade
-        ? [event.grade]
-        : (['0', 'I', 'II', 'IIIa', 'IIIb'] as ClavienDindoGrade[]);
-
-  return candidates.map((g) => ({
-    label: GRADE_OPTION_LABELS[g] || `Stupeň ${g}`,
-    grade: g,
-    summary: `${event.deviation.description.slice(0, 80)} (${g})`,
+function buildOptions(
+  candidateSet: readonly ClavienDindoGrade[],
+  fallbackGrade: ClavienDindoGrade,
+): CandidateOption[] {
+  const candidates = candidateSet.length > 0 ? candidateSet : [fallbackGrade];
+  return candidates.map((grade) => ({
+    label: GRADE_OPTION_LABELS[grade] || `Stupeň ${grade}`,
+    grade,
+    summary: grade === '0' ? 'Bez pooperační komplikace' : `Klasifikace ${grade}`,
     sameEvent: true,
   }));
-}
-
-function determineEventTrafficLight(
-  assessmentLight: TrafficLight,
-  event: BackendComplicationEventDto,
-  hasUngrounded: boolean,
-): TrafficLight {
-  if (hasUngrounded) return 'red';
-  if (event.candidate_set.length > 1) return 'yellow';
-  if (assessmentLight === 'red') return 'red';
-  if (assessmentLight === 'yellow') return 'yellow';
-  return 'green';
 }
 
 function tagForTrafficLight(light: TrafficLight): string {
@@ -122,6 +104,55 @@ function isSpanGroundedInContent(span: EvidenceSpan, content: string): boolean {
   return Boolean(span.text && content.includes(span.text));
 }
 
+function findingTrafficLight(
+  assessmentLight: TrafficLight,
+  candidateSet: readonly ClavienDindoGrade[],
+  hasUngrounded: boolean,
+): TrafficLight {
+  if (hasUngrounded) return 'red';
+  if (candidateSet.length > 1) return 'yellow';
+  return assessmentLight;
+}
+
+interface FindingGroup {
+  root: BackendFindingDto;
+  members: BackendFindingDto[];
+}
+
+/**
+ * Group typed findings into one review item per deviation. Interventions that target the
+ * deviation are folded into the same item so the UI's CCI arithmetic does not double-count it.
+ */
+function groupFindings(findings: readonly BackendFindingDto[]): FindingGroup[] {
+  const eventFindings = findings.filter((finding) => finding.kind !== 'context');
+  const deviations = eventFindings.filter((finding) => finding.kind === 'deviation');
+  if (deviations.length > 0) {
+    return deviations.map((root) => ({
+      root,
+      members: eventFindings.filter(
+        (finding) =>
+          finding.finding_id === root.finding_id ||
+          finding.target_finding_ids.includes(root.finding_id),
+      ),
+    }));
+  }
+  return eventFindings.map((root) => ({ root, members: [root] }));
+}
+
+function groupEvidence(group: FindingGroup): BackendEvidenceSpanDto[] {
+  const seen = new Set<string>();
+  const spans: BackendEvidenceSpanDto[] = [];
+  for (const finding of group.members) {
+    for (const span of finding.evidence) {
+      const key = `${span.doc_id}|${span.char_start ?? ''}|${span.char_end ?? ''}|${span.text}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      spans.push(span);
+    }
+  }
+  return spans;
+}
+
 /**
  * Normalize backend QualityAssessment + optional FHIR CaseContext into the
  * clinical review Case model. Handles missing /context gracefully by
@@ -133,60 +164,68 @@ export function adaptBackendCase(
 ): Case {
   const assessmentLight = normalizeTrafficLight(assessmentDto.traffic_light);
   const alreadyFinalized = assessmentDto.status !== 'preliminary';
+  const candidateSet =
+    assessmentDto.candidate_set.length > 0
+      ? assessmentDto.candidate_set
+      : assessmentDto.grade
+        ? [assessmentDto.grade]
+        : (['0'] as ClavienDindoGrade[]);
+  const overallGrade = assessmentDto.grade ?? candidateSet[0] ?? '0';
+  const groups = groupFindings(assessmentDto.findings);
 
-  // 1. Build ClinicalDocuments map from context or synthesize from evidence
   const docsMap = new Map<string, ClinicalDocument>();
 
   if (contextDto && contextDto.documents.length > 0) {
-    for (const d of contextDto.documents) {
-      docsMap.set(d.doc_id, {
-        docId: d.doc_id,
-        dateRaw: d.date_raw,
-        dayOffset: d.day_offset,
-        dayLabel: formatDayLabel(d.day_offset),
-        timeLabel: d.time_label,
-        docType: d.doc_type,
-        docTitle: inferDocTitle(d.doc_type),
-        ward: inferWard(d.doc_type, d.content),
-        content: d.content,
+    for (const doc of contextDto.documents) {
+      docsMap.set(doc.doc_id, {
+        docId: doc.doc_id,
+        dateRaw: doc.date_raw,
+        dayOffset: doc.day_offset,
+        dayLabel: formatDayLabel(doc.day_offset),
+        timeLabel: doc.time_label,
+        docType: doc.doc_type,
+        docTitle: inferDocTitle(doc.doc_type),
+        ward: inferWard(doc.doc_type, doc.content),
+        content: doc.content,
         findings: [],
       });
     }
   } else {
-    // Graceful client-side adaptation when /context endpoint is unavailable
-    for (const ev of assessmentDto.events) {
-      for (const sp of ev.evidence) {
-        if (!sp.doc_id || sp.doc_id === 'unknown') continue;
-        const existing = docsMap.get(sp.doc_id);
+    for (const group of groups) {
+      const dayOffset = group.root.day_offset ?? 0;
+      for (const span of groupEvidence(group)) {
+        if (!span.doc_id) continue;
+        const existing = docsMap.get(span.doc_id);
         if (!existing) {
-          docsMap.set(sp.doc_id, {
-            docId: sp.doc_id,
-            dateRaw: formatDayLabel(ev.day_offset),
-            dayOffset: ev.day_offset,
-            dayLabel: formatDayLabel(ev.day_offset),
+          docsMap.set(span.doc_id, {
+            docId: span.doc_id,
+            dateRaw: formatDayLabel(dayOffset),
+            dayOffset,
+            dayLabel: formatDayLabel(dayOffset),
             timeLabel: '',
             docType: 'ClinicalDocument',
-            docTitle: `Dokument ${sp.doc_id}`,
+            docTitle: `Dokument ${span.doc_id}`,
             ward: 'Chirurgická klinika',
-            content: sp.text,
+            content: span.text,
             findings: [],
           });
-        } else if (!existing.content.includes(sp.text)) {
-          existing.content = `${existing.content}\n\n${sp.text}`;
+        } else if (!existing.content.includes(span.text)) {
+          existing.content = `${existing.content}\n\n${span.text}`;
         }
       }
     }
   }
 
-  // 2. Map backend ComplicationEvents to document-level findings and case-level checks
   const caseChecks: CaseLevelCheck[] = [];
 
-  assessmentDto.events.forEach((ev, evIdx) => {
-    const eventLabel = `Událost ${evIdx + 1} · ${ev.deviation.description.slice(0, 48)}${ev.deviation.description.length > 48 ? '…' : ''}`;
+  groups.forEach((group, groupIndex) => {
+    const eventLabel = `Událost ${groupIndex + 1} · ${group.root.content.slice(0, 48)}${
+      group.root.content.length > 48 ? '…' : ''
+    }`;
     const spansByDoc = new Map<string, EvidenceSpan[]>();
     const ungroundedSpans: EvidenceSpan[] = [];
 
-    for (const rawSpan of ev.evidence) {
+    for (const rawSpan of groupEvidence(group)) {
       const span: EvidenceSpan = {
         docId: rawSpan.doc_id,
         text: rawSpan.text,
@@ -203,80 +242,70 @@ export function adaptBackendCase(
       }
     }
 
-    const eventLight = determineEventTrafficLight(
+    const eventLight = findingTrafficLight(
       assessmentLight,
-      ev,
+      candidateSet,
       ungroundedSpans.length > 0 && spansByDoc.size === 0,
     );
-
-    const options = buildOptionsForEvent(ev);
-    const titleBase = ev.deviation.description;
+    const options = buildOptions(candidateSet, overallGrade);
     const candidatePrefix =
-      ev.candidate_set.length > 1 ? `Candidate Set {${ev.candidate_set.join(', ')}}: ` : '';
+      candidateSet.length > 1 ? `Candidate Set {${candidateSet.join(', ')}}: ` : '';
 
-    // Attach grounded spans to their ClinicalDocuments
     let docBindingIndex = 0;
     for (const [docId, docSpans] of spansByDoc.entries()) {
       const doc = docsMap.get(docId);
       if (!doc) continue;
       const finding: DocumentFinding = {
-        id: `${ev.event_id}__${docId}__${docBindingIndex++}`,
+        id: `${group.root.finding_id}__${docId}__${docBindingIndex++}`,
         trafficLight: eventLight,
         tag: tagForTrafficLight(eventLight),
-        eventId: ev.event_id,
+        eventId: group.root.finding_id,
         eventLabel,
         title:
-          eventLight === 'green' && ev.grade
-            ? `${titleBase} (Clavien-Dindo ${ev.grade})`
-            : `${candidatePrefix}${titleBase}`,
-        footnote: ev.rule_reason || undefined,
+          eventLight === 'green'
+            ? `${group.root.content} (Clavien-Dindo ${overallGrade})`
+            : `${candidatePrefix}${group.root.content}`,
+        footnote: group.root.why || undefined,
         evidenceSpans: docSpans,
-        proposedGrade: ev.grade ?? undefined,
-        proposedSummary: ev.deviation.description,
-        candidateSet: ev.candidate_set,
+        proposedGrade: overallGrade,
+        proposedSummary: group.root.content,
+        candidateSet,
         options: eventLight === 'green' ? undefined : options,
         resolved: alreadyFinalized,
-        finalGrade: alreadyFinalized ? ev.grade : undefined,
-        finalSummary: alreadyFinalized ? ev.deviation.description : undefined,
+        finalGrade: alreadyFinalized ? overallGrade : undefined,
+        finalSummary: alreadyFinalized ? group.root.content : undefined,
       };
       doc.findings.push(finding);
     }
 
-    // Never drop ungrounded spans — surface them in the top Case-level check banner
     if (ungroundedSpans.length > 0) {
       const links = Array.from(spansByDoc.keys())
         .map((id) => {
-          const d = docsMap.get(id);
-          return d ? { docId: id, label: `${d.docTitle}, ${d.dayLabel}` } : null;
+          const doc = docsMap.get(id);
+          return doc ? { docId: id, label: `${doc.docTitle}, ${doc.dayLabel}` } : null;
         })
-        .filter((x): x is { docId: string; label: string } => x !== null);
+        .filter((item): item is { docId: string; label: string } => item !== null);
 
       caseChecks.push({
-        id: `ungrounded_${ev.event_id}`,
+        id: `ungrounded_${group.root.finding_id}`,
         trafficLight: 'red',
         tag: 'Neukotvený důkaz',
-        eventId: ev.event_id,
+        eventId: group.root.finding_id,
         eventLabel,
-        title: `${ev.deviation.description} — citace bez přesného offsetu: „${ungroundedSpans[0]?.text ?? ''}“`,
+        title: `${group.root.content} — citace bez přesného offsetu: „${
+          ungroundedSpans[0]?.text ?? ''
+        }“`,
         links,
         options,
         resolved: alreadyFinalized,
-        finalGrade: alreadyFinalized ? ev.grade : undefined,
-        finalSummary: alreadyFinalized ? ev.deviation.description : undefined,
+        finalGrade: alreadyFinalized ? overallGrade : undefined,
+        finalSummary: alreadyFinalized ? group.root.content : undefined,
       });
     }
   });
 
-  // If the backend assessment has zero complication events AND is non-green (e.g. uncalibrated Red grade 0),
-  // expose a single case-level verification check so the clinician explicitly confirms grade 0 before sign-off.
-  if (assessmentDto.events.length === 0 && !alreadyFinalized) {
-    const candidateGrades: ClavienDindoGrade[] =
-      assessmentDto.candidate_set.length > 0 ? [...assessmentDto.candidate_set] : [assessmentDto.grade];
-    const checkOptions: CandidateOption[] = candidateGrades.map((g) => ({
-      label: GRADE_OPTION_LABELS[g] || `Stupeň ${g}`,
-      grade: g,
-      summary: g === '0' ? 'Bez pooperační komplikace' : `Klasifikace ${g}`,
-    }));
+  // A grade-0 or unresolved case still needs an explicit case-level verification check.
+  if (groups.length === 0 && !alreadyFinalized) {
     caseChecks.push({
       id: `case_assessment_${assessmentDto.assessment_id}`,
       trafficLight: assessmentLight,
@@ -285,12 +314,11 @@ export function adaptBackendCase(
       eventLabel: 'Celopřípadové posouzení',
       title: assessmentDto.explanation_cs,
       links: [],
-      options: checkOptions,
+      options: buildOptions(candidateSet, overallGrade),
       resolved: false,
     });
   }
 
-  // Reverse chronological sort (newest day/time first)
   const documents = [...docsMap.values()].sort(
     (a, b) =>
       b.dayOffset - a.dayOffset ||
@@ -300,15 +328,14 @@ export function adaptBackendCase(
 
   const admitDay =
     contextDto?.admit_day ??
-    (documents.length > 0 ? Math.min(...documents.map((d) => d.dayOffset)) : 0);
+    (documents.length > 0 ? Math.min(...documents.map((doc) => doc.dayOffset)) : 0);
   const dischargeDay =
     contextDto?.discharge_day ??
-    (documents.length > 0 ? Math.max(...documents.map((d) => d.dayOffset)) : 0);
+    (documents.length > 0 ? Math.max(...documents.map((doc) => doc.dayOffset)) : 0);
 
-  const primaryProcedure =
-    contextDto?.operation_titles?.[0]
-      ? `${contextDto.operation_titles[0]}, D+0`
-      : 'Chirurgický výkon, D+0';
+  const primaryProcedure = contextDto?.operation_titles?.[0]
+    ? `${contextDto.operation_titles[0]}, D+0`
+    : 'Chirurgický výkon, D+0';
 
   return {
     caseId: assessmentDto.case_id,
@@ -327,20 +354,21 @@ export function adaptBackendCase(
       status: assessmentDto.status,
       trafficLight: assessmentLight,
       explanationCs: assessmentDto.explanation_cs,
-      grade: assessmentDto.grade,
-      candidateSet: assessmentDto.candidate_set,
-      cci: assessmentDto.cci,
+      grade: overallGrade,
+      candidateSet,
+      cci: assessmentDto.cci ?? 0,
       signedBy: assessmentDto.signed_by,
       originalAiDraftId: assessmentDto.original_ai_draft_id,
       replacesAssessmentId: assessmentDto.replaces_assessment_id,
     },
     source: 'backend',
-    backendEventIds: assessmentDto.events.map((e) => e.event_id),
+    backendEventIds: groups.map((group) => group.root.finding_id),
   };
 }
 
 /**
- * Build a valid backend ClinicianSignOffRequest respecting all jipiti.service.revise_assessment invariants.
+ * Build a valid backend ClinicianSignOffRequest respecting the current
+ * select/correct/amend contract. The backend owns the final grade and CCI.
  */
 export function buildSignOffRequest(
   currentCase: Case,
@@ -350,52 +378,18 @@ export function buildSignOffRequest(
   practitioner = 'Practitioner/surgeon',
 ): ClinicianSignOffRequest {
   const { grade, events } = computeOverallGradeAndCci(documents, caseChecks);
-  const { assessment, backendEventIds } = currentCase;
+  const { assessment } = currentCase;
 
-  // Map resolved grades back to known backend event_ids
-  const eventGrades: Record<string, ClavienDindoGrade> = {};
-  const knownBackendSet = new Set(backendEventIds);
-
-  for (const doc of documents) {
-    for (const f of doc.findings) {
-      if (f.resolved && f.finalGrade && knownBackendSet.has(f.eventId)) {
-        const existing = eventGrades[f.eventId];
-        if (!existing || gradeRank(f.finalGrade) > gradeRank(existing)) {
-          eventGrades[f.eventId] = f.finalGrade;
-        }
-      }
-    }
-  }
-  for (const check of caseChecks) {
-    if (check.resolved && check.finalGrade && knownBackendSet.has(check.eventId)) {
-      const existing = eventGrades[check.eventId];
-      if (!existing || gradeRank(check.finalGrade) > gradeRank(existing)) {
-        eventGrades[check.eventId] = check.finalGrade;
-      }
-    }
-  }
-
-  // Pick valid action according to backend revise_assessment rules
   let action: ClinicianSignOffRequest['action'];
   if (assessment.status !== 'preliminary') {
     action = 'amend';
-  } else if (
-    assessment.trafficLight === 'green' &&
-    grade === assessment.grade &&
-    Object.values(eventGrades).every((g) => g === assessment.grade)
-  ) {
-    action = 'confirm';
-  } else if (
-    assessment.trafficLight === 'yellow' &&
-    assessment.candidateSet.length > 1 &&
-    assessment.candidateSet.includes(grade)
-  ) {
+  } else if (assessment.candidateSet.length > 1 && assessment.candidateSet.includes(grade)) {
     action = 'select';
   } else {
     action = 'correct';
   }
 
-  const eventSummaryParts = events.map((ev) => `${ev.label} (${ev.grade})`);
+  const eventSummaryParts = events.map((event) => `${event.label} (${event.grade})`);
   const baseComment =
     eventSummaryParts.length > 0
       ? `Klinická revize dokončena: ${eventSummaryParts.join('; ')}.`
@@ -407,8 +401,7 @@ export function buildSignOffRequest(
   return {
     action,
     practitioner,
-    grade: action === 'confirm' ? null : grade,
+    grade,
     comment_cs: commentCs,
-    event_grades: eventGrades,
   };
 }

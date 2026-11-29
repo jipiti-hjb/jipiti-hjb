@@ -8,10 +8,11 @@ from __future__ import annotations
 
 import math
 import os
-from contextlib import contextmanager
+from collections.abc import Callable, Generator, Sequence
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass
-from datetime import datetime, timezone
-from typing import Any, Callable, Iterator, Sequence
+from datetime import UTC, datetime
+from typing import Any
 
 from .models import CDGrade
 from .similarity import DEFAULT_EMBED_DIM
@@ -167,10 +168,7 @@ def _validate_digest(digest: str | None) -> str:
 def _validate_grade(grade: str | CDGrade | None) -> str:
     if grade is None:
         return ""
-    if isinstance(grade, CDGrade):
-        g_str = grade.value
-    else:
-        g_str = str(grade)
+    g_str = grade.value if isinstance(grade, CDGrade) else str(grade)
     if len(g_str) > 8:
         raise ValueError(f"grade exceeds maximum length of 8 characters (got {len(g_str)})")
     return g_str
@@ -206,7 +204,7 @@ class IrisVectorStore:
         self.connect_factory = connect_factory
 
     @contextmanager
-    def connection(self) -> Iterator[Any]:
+    def connection(self) -> Generator[Any, None, None]:
         """Provide a DB-API cursor with autocommit=True and cursor-before-conn teardown."""
         conn = None
         cursor = None
@@ -216,10 +214,8 @@ class IrisVectorStore:
             else:
                 conn = self._default_connect(self.config)
 
-            try:
+            with suppress(AttributeError):
                 conn.autocommit = True
-            except AttributeError:
-                pass
 
             cursor = conn.cursor()
             yield cursor
@@ -349,7 +345,7 @@ class IrisVectorStore:
         digest_str = _validate_digest(digest)
 
         if updated_at is None:
-            updated_at_str = datetime.now(timezone.utc).isoformat()
+            updated_at_str = datetime.now(UTC).isoformat()
         else:
             updated_at_str = str(updated_at)
             if len(updated_at_str) > 64:
@@ -417,17 +413,14 @@ class IrisVectorStore:
             row = cursor.fetchone()
             if not row:
                 return 0
-            if isinstance(row, dict):
-                val = next(iter(row.values()), 0)
-            else:
-                val = row[0]
+            val = next(iter(row.values()), 0) if isinstance(row, dict) else row[0]
             return int(val or 0)
 
     def update_metadata(self, case_id: str, grade: str | CDGrade, cci: float) -> None:
         valid_cid = _validate_case_id(case_id)
         grade_str = _validate_grade(grade)
         cci_val = _validate_cci(cci)
-        updated_at = datetime.now(timezone.utc).isoformat()
+        updated_at = datetime.now(UTC).isoformat()
         with self.connection() as cursor:
             cursor.execute(
                 "UPDATE Jipiti.VectorCache SET Grade = ?, CCIScore = ?, UpdatedAt = ? WHERE CaseID = ?",
@@ -466,9 +459,9 @@ class IrisVectorStore:
 IrisVectorCache = IrisVectorStore
 
 __all__ = [
-    "IrisVectorConfig",
-    "VectorMatch",
-    "IrisVectorStore",
     "IrisVectorCache",
+    "IrisVectorConfig",
+    "IrisVectorStore",
+    "VectorMatch",
     "format_vector_param",
 ]

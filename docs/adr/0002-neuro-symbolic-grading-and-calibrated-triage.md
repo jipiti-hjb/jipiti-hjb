@@ -4,6 +4,10 @@ status: accepted
 
 # Neuro-symbolic extraction, dual-pass verification, and low-DOF calibrated triage
 
+> Layer 2 and the calibrated triage in this ADR are superseded by
+> [ADR-0004](0004-typed-findings-and-decision-model.md). The historical split, evidence, and
+> leakage rules remain relevant.
+
 We split retrospective Clavien-Dindo grading into four decoupled layers across a 100-case Dev, 200-case Calibration, and 200-case Blind Test split:
 
 - **Layer 0 (FHIR hygiene)**: Deterministic preprocessing quarantines document sections into `[INDEX_OP]`, `[FAMILY_HISTORY/RA]`, `[POSTOP_*]`, and `[DISCHARGE_SUMMARY]`.
@@ -30,5 +34,5 @@ We evaluated and rejected these alternatives:
   - Without stated anesthesia, ambiguous procedures (`revize`, `drenáž`) emit a `Yellow` `{IIIa, IIIb}` **Candidate Set**.
   - Documented drugless deviations (biochemical leak, subfebrilie) map to `I`, or to a `Yellow` `{0, I}` **Candidate Set** when Pass A and Pass B disagree.
   - Ambiguity **Candidate Sets** compose exactly under `max(events)`.
-- **Post-hoc fuzzy span alignment**: A deterministic step resolves `(doc_id, char_start, char_end)` offsets after extraction. The pipeline never drops ungrounded spans. It keeps them and flags the case as `Yellow` or `Red` instead of calling `ModelRetry`.
+- **Post-hoc fuzzy span alignment**: A deterministic step resolves `(doc_id, char_start, char_end)` offsets after extraction. The pipeline raises `ModelRetry` for an unresolved quote; after the retry cap it keeps the finding, clears the offsets, and flags it as ungrounded instead of dropping it.
 - **Calibration split (`n=200`)**: This split fits a low-DOF correctness model $\hat{q}(x)$ with four specialty-invariant features and 3-cluster conformal prediction (`{0, I}`, `{II, IIIa, IIIb}`, `{IVa, IVb, V}`). The 200-case sample provides tight Clopper-Pearson bounds. Grades `IVa`, `IVb`, and `V` show `Green` only when Pass A and Pass B agree unanimously, all quotes align, and the deterministic safety net agrees. Otherwise, the pipeline forces them to `Red`.

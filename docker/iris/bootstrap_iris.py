@@ -63,7 +63,7 @@ def ensure_fhir_endpoint(
 
 def main() -> int:
     try:
-        import iris
+        import iris  # noqa: F401  # availability probe for the embedded IRIS runtime
     except ImportError as exc:
         print(f"[bootstrap] ERROR: Embedded iris module not available: {exc}", file=sys.stderr)
         return 1
@@ -80,7 +80,7 @@ def main() -> int:
         zn("USER")
         print("[bootstrap] IRIS bootstrap finished successfully.")
         return 0
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001  # IRIS raises JVM exceptions without a Python base class
         print(f"[bootstrap] ERROR during IRIS bootstrap: {exc}", file=sys.stderr)
         return 1
 

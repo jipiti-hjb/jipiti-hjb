@@ -11,7 +11,7 @@ COPY pyproject.toml /app/
 COPY src /app/src
 COPY scripts /app/scripts
 
-RUN pip install --no-cache-dir ".[iris]"
+RUN pip install --no-cache-dir ".[agent,iris]"
 
 # Build the local 384-dim model once, then enforce offline inference at runtime.
 RUN mkdir -p /app/models/fastembed /app/models/huggingface && python -c "\

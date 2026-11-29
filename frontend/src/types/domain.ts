@@ -111,11 +111,10 @@ export interface Case {
 }
 
 export interface ClinicianSignOffRequest {
-  action: 'confirm' | 'select' | 'correct' | 'amend';
+  action: 'select' | 'correct' | 'amend';
   practitioner: string;
-  grade: ClavienDindoGrade | null;
+  grade: ClavienDindoGrade;
   comment_cs: string;
-  event_grades: Record<string, ClavienDindoGrade>;
 }
 
 /** Raw backend Pydantic contracts from jipiti.models & jipiti.store */
@@ -126,24 +125,14 @@ export interface BackendEvidenceSpanDto {
   char_end: number | null;
 }
 
-export interface BackendInterventionDto {
-  description: string;
-  category: 'none' | 'medication' | 'procedure' | 'organ_support' | 'death';
-  anesthesia: 'NONE' | 'UNKNOWN' | 'LA' | 'CA' | 'INTRINSIC';
-  organ_systems: number;
-}
-
-export interface BackendComplicationEventDto {
-  event_id: string;
-  day_offset: number;
-  deviation: { description: string };
-  interventions: BackendInterventionDto[];
+export interface BackendFindingDto {
+  finding_id: string;
+  kind: 'deviation' | 'intervention' | 'context';
+  content: string;
+  why: string;
+  day_offset: number | null;
   evidence: BackendEvidenceSpanDto[];
-  perspective: 'full' | 'masked' | 'both';
-  causal_group: string | null;
-  grade: ClavienDindoGrade | null;
-  candidate_set: ClavienDindoGrade[];
-  rule_reason: string;
+  target_finding_ids: string[];
 }
 
 export interface BackendQualityAssessmentDto {
@@ -153,10 +142,13 @@ export interface BackendQualityAssessmentDto {
   status: AssessmentStatus;
   traffic_light: 'Green' | 'Yellow' | 'Red';
   explanation_cs: string;
-  grade: ClavienDindoGrade;
+  grade: ClavienDindoGrade | null;
   candidate_set: ClavienDindoGrade[];
-  cci: number;
-  events: BackendComplicationEventDto[];
+  cci: number | null;
+  findings: BackendFindingDto[];
+  why: string;
+  missing_information: string[];
+  ungrounded_evidence?: boolean;
   signed_by: string | null;
   original_ai_draft_id: string | null;
   replaces_assessment_id: string | null;

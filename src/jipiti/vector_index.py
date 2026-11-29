@@ -3,14 +3,14 @@
 from __future__ import annotations
 
 import hashlib
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
-from typing import Any, Callable, Protocol, Sequence, runtime_checkable
+from typing import Any, Protocol, runtime_checkable
 from urllib.parse import urlsplit
 
 
 @dataclass
 class IndexSummary:
-
     indexed: int = 0
     failed: int = 0
     skipped: int = 0
@@ -19,8 +19,7 @@ class IndexSummary:
 
 @runtime_checkable
 class Embedder(Protocol):
-    def embed_passage(self, text: str) -> Sequence[float]:
-        ...
+    def embed_passage(self, text: str) -> Sequence[float]: ...
 
 
 @runtime_checkable
@@ -32,8 +31,7 @@ class VectorSink(Protocol):
         grade: str | None,
         cci: float | None,
         digest: str,
-    ) -> Any:
-        ...
+    ) -> Any: ...
 
 
 def compute_digest(text: str) -> str:
@@ -150,7 +148,7 @@ class FhirDocumentSource:
 
             combined = "\n\n".join(parts).strip()
             if self.max_chars and len(combined) > self.max_chars:
-                combined = combined[:self.max_chars]
+                combined = combined[: self.max_chars]
             result[case_id] = combined
 
         return result
@@ -160,7 +158,7 @@ def _to_str(val: Any) -> str | None:
     if val is None:
         return None
     if hasattr(val, "value"):
-        return str(getattr(val, "value"))
+        return str(val.value)
     return str(val)
 
 
@@ -199,9 +197,8 @@ class VectorIndexer:
         if isinstance(result, dict):
             return _to_str(result.get("grade")), _to_float(result.get("cci"))
         if hasattr(result, "grade"):
-            return _to_str(getattr(result, "grade")), _to_float(getattr(result, "cci", None))
+            return _to_str(result.grade), _to_float(getattr(result, "cci", None))
         return _to_str(result), None
-
 
     def index_all(self, case_ids: Sequence[str] | None = None) -> IndexSummary:
         summary = IndexSummary()
@@ -271,6 +268,3 @@ __all__ = [
     "VectorSink",
     "compute_digest",
 ]
-
-
-

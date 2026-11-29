@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import hashlib
-from typing import Any, Protocol, Sequence
+from collections.abc import Sequence
+from typing import Any, Protocol
 
 from .models import QualityAssessment
 
@@ -31,9 +32,7 @@ def clinical_passage(case: Any, max_chars: int = MAX_EMBED_CHARS) -> str:
         (doc for doc in case.documents if (doc.content or "").strip()),
         key=lambda doc: (doc.day_offset, doc.hour_offset, getattr(doc, "index", 0)),
     )
-    text = "\n".join(
-        f"{doc.typ_dokumentu} D{doc.day_offset:+d}: {doc.content}" for doc in documents
-    )
+    text = "\n".join(f"{doc.typ_dokumentu} D{doc.day_offset:+d}: {doc.content}" for doc in documents)
     return text[:max_chars]
 
 
@@ -51,11 +50,11 @@ class CaseVectorService:
         vector = self.embedder.embed_passage(text)
         if len(vector) != 384:
             raise ValueError(f"Expected 384-dim embedding, got {len(vector)}")
+        if assessment.grade is None or assessment.cci is None:
+            return
         # The cache is derived and must not become a second copy of source documents.
         digest = hashlib.sha256(text.strip().encode("utf-8")).hexdigest()
-        self.store.upsert(
-            case.episode_id, vector, assessment.grade.value, assessment.cci, digest
-        )
+        self.store.upsert(case.episode_id, vector, assessment.grade.value, assessment.cci, digest)
 
     def update_metadata(self, case_id: str, grade: str, cci: float) -> None:
         self.store.update_metadata(case_id, grade, cci)
@@ -78,4 +77,4 @@ class CaseVectorService:
         return int(self.store.count())
 
 
-__all__ = ["CaseVectorService", "clinical_passage", "Embedder", "VectorStorePort"]
+__all__ = ["CaseVectorService", "Embedder", "VectorStorePort", "clinical_passage"]

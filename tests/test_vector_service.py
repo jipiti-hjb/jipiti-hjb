@@ -1,7 +1,8 @@
 import unittest
 from types import SimpleNamespace
+from typing import cast
 
-from jipiti.vector_service import CaseVectorService
+from jipiti.vector_service import CaseVectorService, VectorStorePort
 from tests.test_fhir import case, draft
 
 
@@ -24,7 +25,9 @@ class FakeStore:
 
     def nearest(self, case_id, k=5):
         self.nearest_calls.append((case_id, k))
-        return [SimpleNamespace(case_id="CASE-002", similarity=0.91, grade="II", cci=22.3, digest="jiný případ")]
+        return [
+            SimpleNamespace(case_id="CASE-002", similarity=0.91, grade="II", cci=22.3, digest="jiný případ")
+        ]
 
     def count(self):
         return len(self.rows)
@@ -33,7 +36,7 @@ class FakeStore:
 class VectorServiceTests(unittest.TestCase):
     def test_indexes_clinical_text_after_assessment(self):
         embedder, store = FakeEmbedder(), FakeStore()
-        service = CaseVectorService(embedder=embedder, store=store)
+        service = CaseVectorService(embedder=embedder, store=cast(VectorStorePort, store))
 
         service.index_case(case(), draft())
 
@@ -49,7 +52,7 @@ class VectorServiceTests(unittest.TestCase):
 
     def test_similarity_uses_nearest_cache_results(self):
         store = FakeStore()
-        service = CaseVectorService(embedder=FakeEmbedder(), store=store)
+        service = CaseVectorService(embedder=FakeEmbedder(), store=cast(VectorStorePort, store))
 
         result = service.similar("CASE-001", k=3)
 

@@ -11,9 +11,10 @@ from __future__ import annotations
 
 import math
 import os
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Literal, Sequence
+from typing import Any, Literal
 
 DEFAULT_EMBED_MODEL = "intfloat/multilingual-e5-small"
 DEFAULT_EMBED_DIM = 384
@@ -35,7 +36,7 @@ def cosine_similarity(v1: Sequence[float], v2: Sequence[float]) -> float:
     norm1_sq = 0.0
     norm2_sq = 0.0
 
-    for a, b in zip(v1, v2):
+    for a, b in zip(v1, v2, strict=False):
         fa = float(a)
         fb = float(b)
         if not math.isfinite(fa) or not math.isfinite(fb):
@@ -218,6 +219,7 @@ class HnswSimilarityIndex:
         else:
             try:
                 import hnswlib  # type: ignore[import-not-found,import-untyped]
+
                 self._hnswlib = hnswlib
             except ImportError as exc:
                 raise ImportError(
@@ -271,7 +273,7 @@ class HnswSimilarityIndex:
         labels, distances = self._index.knn_query([q_vec], k=min(top_k, len(self._id_to_label)))
 
         results: list[SimilarityMatch] = []
-        for label, dist in zip(labels[0], distances[0]):
+        for label, dist in zip(labels[0], distances[0], strict=False):
             item_id = self._label_to_id[int(label)]
             # Cosine distance in hnswlib is 1.0 - cosine_similarity
             score = 1.0 - float(dist)

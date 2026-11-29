@@ -1,9 +1,9 @@
 # jipiti-hjb
 
 FHIR-native backend for retrospective surgical quality assessment from Czech NIS XML.
-The API grades postoperative complication events using Clavien–Dindo, computes CCI,
-keeps an immutable AI-to-clinician audit trail, and exposes typed contracts for a separate
-frontend implementation.
+A decision model extracts typed findings and returns the Clavien–Dindo grade with its
+reasoning; the API keeps an immutable AI-to-clinician audit trail and exposes typed contracts
+for the included React clinical review frontend.
 
 ## Boundaries
 
@@ -11,14 +11,17 @@ frontend implementation.
 - **Security status:** demo practitioner references only, not authentication. This API is not
   ready for patient data, external exposure, or a hospital pilot without the security follow-up
   in `docs/IMPLEMENTATION_STATUS.md`.
-- **AI status:** a deterministic local reference extractor and rule engine are runnable. An optional
-  OpenAI-compatible AI second read can mark grounded findings and compare models, but never changes
-  the deterministic grade. No claim of trained model performance or clinical validity is made.
-  Without a real calibration artifact, assessment requires clinician review instead of
-  automatic signing.
-- **Zero egress by default:** the core makes only explicitly configured IRIS FHIR HTTP calls. The
-  optional local E5 embedder uses `local_files_only=True`. If an operator explicitly configures
-  `JIPITI_AI_BASE_URL`, only that AI endpoint receives synthetic document text.
+- **AI status:** one Pydantic-AI decision model extracts `deviation`/`intervention`/`context`
+  findings and returns the grade, `why`, and `missing_information`. There is no deterministic
+  rule engine. The model is disabled unless `JIPITI_AGENT_BASE` and `JIPITI_AGENT_KEY` are set;
+  without it the API fails closed with `503`. An optional OpenAI-compatible AI second read can
+  mark grounded findings and compare models, but never changes the primary grade. No claim of
+  trained model performance or clinical validity is made. Without a real calibration artifact,
+  assessment requires clinician review. Document text is untrusted input; prompt injection can
+  steer the output, so clinician review is mandatory.
+- **Egress:** the core makes only explicitly configured IRIS FHIR HTTP calls. The primary
+  decision model sends clinical text to `JIPITI_AGENT_BASE`; the optional AI second read sends
+  text only to `JIPITI_AI_BASE_URL`. The local E5 embedder uses `local_files_only=True`.
 
 See `GLOSSARY.md`, `docs/adr/`, `docs/IMPLEMENTATION_STATUS.md`, the
 [frontend/Docker handoff](docs/FRONTEND_DEMO.md), and the
@@ -32,7 +35,8 @@ complete stack including the idempotent ingestion job:
 ```bash
 cp .env.example .env
 # Edit .env locally: set JIPITI_IRIS_PASSWORD for the IRIS SuperUser account.
-# The unmodified demo image uses its documented initial local credential.
+# Set JIPITI_AGENT_BASE and JIPITI_AGENT_KEY for the decision model; the ingest profile
+# fails closed without them. The unmodified demo image uses its documented initial credential.
 docker compose --profile ingest up --build -d
 ```
 
@@ -75,6 +79,10 @@ pip install -e ".[test]"
 pytest -q
 ```
 
+The tests use a fake decision model for the pipeline and exercise the Pydantic-AI output
+validator without calling a provider. Install `.[test]` to run them; `.[agent]` is the runtime
+extra for the API.
+
 The suite also runs without pytest when runtime dependencies are available:
 
 ```bash
@@ -83,9 +91,11 @@ PYTHONPATH=src python -m unittest discover -s tests -t . -v
 
 ## Run the API
 
-The default is a non-production in-memory **FHIR resource** repository:
+The default is a non-production in-memory **FHIR resource** repository. Install the decision
+model extra before running the API locally:
 
 ```bash
+pip install -e ".[agent]"
 python -m jipiti.api
 # http://127.0.0.1:8050/docs
 ```
@@ -96,8 +106,14 @@ To use IRIS, provide configuration through the environment, never in committed f
 export JIPITI_FHIR_URL=http://localhost:52773/fhir/r4
 export JIPITI_FHIR_USER=...
 export JIPITI_FHIR_PASSWORD=...
+export JIPITI_AGENT_BASE=https://your-approved-provider/v1
+export JIPITI_AGENT_KEY=...
+export JIPITI_AGENT_MODEL=deepseek-flash
 python -m jipiti.api
 ```
+
+The decision-model variables are required for `POST /api/v1/cases/assess`. Without them the
+endpoint returns `503` rather than inventing a grade.
 
 No separate frontend setup is required for Docker: `docker compose up --build -d` starts the React
 review app at http://localhost:5173 and proxies API requests to the backend. For standalone frontend
@@ -118,16 +134,20 @@ X-Case-ID: SYN-DEMO
 The XML adapter follows the prior project's robust `PatientDocuments`/`Operation`/`Document`
 approach. `X-Case-ID` is an optional explicit pseudonymous case identifier (FHIR-safe characters,
 maximum 64); it is required when the XML itself has no `SYN-XXXX` marker. The ingestion service
-sends it from the source filename and verifies that the API returns the same identity. The response is a `QualityAssessment`: preliminary status, overall grade and candidate
-set, CCI, Czech triage explanation, evidence spans, and individual complication events.
-The transaction stores source `Patient`, `Encounter`, `Procedure`, `DocumentReference`, plus
-`Composition`, metric `Observation`, grade ≥ I `AdverseEvent`, and AI `Provenance` resources.
+sends it from the source filename and verifies that the API returns the same identity. The
+response is a `QualityAssessment`: preliminary status, overall grade or candidate set, CCI,
+typed findings, `why`, `missing_information`, and a Czech explanation.
 
-Source evidence uses the `urn:jipiti:evidence-document` extension on `AdverseEvent`, with the
-real `DocumentReference`, verbatim text, and original character offsets. FHIR R4 restricts
-`AdverseEvent.suspectEntity.instance` to other resource types, so that field is not abused to
-model source documents. This has also been submitted to and accepted by the local IRIS FHIR R4
-endpoint during development.
+Each finding is one of three kinds: `deviation`, `intervention`, or `context`. Content is
+freetext. `target_finding_ids` links a finding to earlier findings, so a cascade is an explicit
+DAG. The transaction stores source `Patient`, `Encounter`, `Procedure`, `DocumentReference`, plus
+`Composition`, metric `Observation`, and AI/clinician `Provenance` resources. A `deviation` maps to
+`AdverseEvent`, an `intervention` to `Procedure`, and a `context` finding to `Observation`.
+Finding links use `urn:jipiti:target-finding`; source evidence uses
+`urn:jipiti:evidence-document` with the real `DocumentReference`, verbatim text, and original
+character offsets. FHIR R4 restricts `AdverseEvent.suspectEntity.instance` to other resource
+types, so that field is not abused to model source documents. If a citation still cannot be
+resolved after the model retries, the finding is kept and `ungrounded_evidence` is `true`.
 
 ### Read current assessment or immutable history
 
@@ -137,7 +157,7 @@ GET /api/v1/cases/{case_id}/history
 ```
 
 The current representation is reconstructed from FHIR resources. The history is a FHIR search
-bundle with composition versions, included metrics/events, and provenance records.
+bundle with composition versions, included metrics/findings, and provenance records.
 
 ### Clinician sign-off
 
@@ -149,28 +169,27 @@ Content-Type: application/json
   "action": "select",
   "practitioner": "Practitioner/surgeon",
   "grade": "IIIa",
-  "comment_cs": "Drenáž v lokální anestézii.",
-  "event_grades": {}
+  "comment_cs": "Drenáž v lokální anestézii."
 }
 ```
 
-Actions are `confirm`, `select`, `correct`, and `amend`.
+Actions are `select`, `correct`, and `amend`.
 
-- `confirm` accepts an unambiguous Green draft.
-- `select` requires a grade in the candidate set; ambiguous independent events may require
-  explicit `event_grades` keyed by event id.
+- `select` requires a grade from the overall candidate set, including a singleton unresolved
+  candidate.
 - `correct` manually resolves Red or changes the grade, requiring `grade`.
 - `amend` revises an already clinician-owned assessment and also requires `grade`.
 
 Each action creates a new version, links `Composition.relatesTo: replaces`, retains the original
 AI draft reference, and adds a clinician `Provenance` record. It never mutates the original
-preliminary Composition or deletes the source adjudication trail.
+preliminary Composition or deletes the source adjudication trail. Sign-off clears the draft's
+missing-information list and requires a comment when evidence is ungrounded.
 
 ## AI second read and model comparison
 
 An optional OpenAI-compatible AI layer marks verbatim complication findings and compares up to four
-models against the deterministic rule-engine baseline. It is non-authoritative: it does not change
-the Clavien-Dindo grade, CCI, FHIR resources, or sign-off. Ungrounded or hallucinated quotes are
+models against the typed-findings baseline. It is non-authoritative: it does not change the primary
+Clavien-Dindo grade, CCI, FHIR resources, or sign-off. Ungrounded or hallucinated quotes are
 discarded. The API token stays server-side.
 
 ```http

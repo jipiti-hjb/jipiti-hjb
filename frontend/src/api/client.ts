@@ -160,9 +160,9 @@ export async function runAiReview(
     const models: AiModelReviewResultDto[] = [];
     if (payload.include_baseline) {
       models.push({
-        model: 'deterministic-rule-engine',
-        source: 'baseline',
-        summary_cs: 'Deterministický pravidlový engine (baseline): zachycena perkutánní drenáž abscesu.',
+        model: 'typed-findings-baseline',
+        source: 'backend',
+        summary_cs: 'Typed-findings baseline: zachycena perkutánní drenáž abscesu.',
         findings: [
           {
             finding_id: 'base_f1',

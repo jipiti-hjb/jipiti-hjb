@@ -7,11 +7,12 @@ LocalE5Embedder, and upserts embeddings into IrisVectorStore.
 from __future__ import annotations
 
 import argparse
-from dataclasses import asdict
 import json
 import os
 import sys
-from typing import Any, Callable, Sequence
+from collections.abc import Callable, Sequence
+from dataclasses import asdict
+from typing import Any
 
 import httpx
 
@@ -22,6 +23,7 @@ def get_vector_store_components() -> tuple[type, type]:
     """Lazily import IrisVectorConfig and IrisVectorStore, providing clear error if absent."""
     try:
         from jipiti.vector_store import IrisVectorConfig, IrisVectorStore  # type: ignore[import-not-found]
+
         return IrisVectorConfig, IrisVectorStore
     except ImportError as exc:
         raise RuntimeError(
@@ -32,6 +34,7 @@ def get_vector_store_components() -> tuple[type, type]:
 def get_embedder(model_name: str, cache_dir: str | None = None) -> Any:
     """Lazily import and instantiate LocalE5Embedder."""
     from jipiti.similarity import LocalE5Embedder
+
     return LocalE5Embedder(model_name=model_name, cache_dir=cache_dir)
 
 
@@ -66,17 +69,8 @@ def run_backfill(
     iris_host = iris_host or os.getenv("IRIS_HOST", "localhost")
     iris_port = int(iris_port or os.getenv("IRIS_PORT", "1972"))
     iris_namespace = iris_namespace or os.getenv("IRIS_NAMESPACE", "FHIRSERVER")
-    iris_username = (
-        iris_username
-        or os.getenv("IRIS_USERNAME")
-        or fhir_user
-        or "SuperUser"
-    )
-    iris_password = (
-        iris_password
-        or os.getenv("IRIS_PASSWORD")
-        or fhir_password
-    )
+    iris_username = iris_username or os.getenv("IRIS_USERNAME") or fhir_user or "SuperUser"
+    iris_password = iris_password or os.getenv("IRIS_PASSWORD") or fhir_password
     model_name = model_name or os.getenv("JIPITI_VECTOR_MODEL", "intfloat/multilingual-e5-small")
     model_cache = model_cache or os.getenv("JIPITI_MODEL_CACHE") or os.getenv("FASTEMBED_CACHE_PATH")
 
@@ -155,7 +149,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Backfill vector embeddings from canonical FHIR resources.")
     parser.add_argument("--fhir-url", default=os.getenv("JIPITI_FHIR_URL", "http://localhost:52773/fhir/r4"))
     parser.add_argument("--fhir-user", default=os.getenv("JIPITI_FHIR_USER", os.getenv("FHIR_USER", "")))
-    parser.add_argument("--fhir-password", default=os.getenv("JIPITI_FHIR_PASSWORD", os.getenv("FHIR_PASSWORD", "")))
+    parser.add_argument(
+        "--fhir-password", default=os.getenv("JIPITI_FHIR_PASSWORD", os.getenv("FHIR_PASSWORD", ""))
+    )
     parser.add_argument("--iris-host", default=os.getenv("IRIS_HOST", "localhost"))
     parser.add_argument("--iris-port", type=int, default=int(os.getenv("IRIS_PORT", "1972")))
     parser.add_argument("--iris-namespace", default=os.getenv("IRIS_NAMESPACE", "FHIRSERVER"))

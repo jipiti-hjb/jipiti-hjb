@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import unittest
-from typing import Sequence
+from collections.abc import Sequence
 
 
 class TestVectorIndexProtocolsAndDigest(unittest.TestCase):
@@ -41,7 +41,9 @@ class TestVectorIndexProtocolsAndDigest(unittest.TestCase):
 class TestFhirDocumentSource(unittest.TestCase):
     def test_texts_by_case_single_page(self):
         import base64
+
         import httpx
+
         from jipiti.vector_index import FhirDocumentSource
 
         # Case 1 has 2 docs: OPE protocol earlier, Epikriza later
@@ -112,7 +114,6 @@ class TestFhirDocumentSource(unittest.TestCase):
             self.assertEqual(request.url.path, "/DocumentReference")
             self.assertEqual(request.url.params.get("_count"), "500")
             self.assertIn("application/fhir+json", request.headers.get("accept", ""))
-            import json
             return httpx.Response(200, json=bundle)
 
         client = httpx.Client(transport=httpx.MockTransport(handler), base_url="http://fhir.local")
@@ -138,7 +139,9 @@ class TestFhirDocumentSource(unittest.TestCase):
 
     def test_texts_by_case_pagination_safe_and_same_origin(self):
         import base64
+
         import httpx
+
         from jipiti.vector_index import FhirDocumentSource
 
         def make_doc(doc_id: str, case_id: str, text: str):
@@ -148,12 +151,14 @@ class TestFhirDocumentSource(unittest.TestCase):
                 "subject": {"reference": f"Patient/{case_id}"},
                 "date": "2024-01-01T00:00:00Z",
                 "type": {"text": "Note"},
-                "content": [{
-                    "attachment": {
-                        "contentType": "text/plain",
-                        "data": base64.b64encode(text.encode("utf-8")).decode("ascii"),
+                "content": [
+                    {
+                        "attachment": {
+                            "contentType": "text/plain",
+                            "data": base64.b64encode(text.encode("utf-8")).decode("ascii"),
+                        }
                     }
-                }],
+                ],
             }
 
         page1 = {
@@ -182,6 +187,7 @@ class TestFhirDocumentSource(unittest.TestCase):
 
     def test_pagination_rejects_cross_origin_next_link(self):
         import httpx
+
         from jipiti.vector_index import FhirDocumentSource
 
         bundle = {
@@ -190,7 +196,10 @@ class TestFhirDocumentSource(unittest.TestCase):
             "link": [{"relation": "next", "url": "http://evil-attacker.local/DocumentReference?page=2"}],
             "entry": [],
         }
-        client = httpx.Client(transport=httpx.MockTransport(lambda req: httpx.Response(200, json=bundle)), base_url="http://fhir.local")
+        client = httpx.Client(
+            transport=httpx.MockTransport(lambda req: httpx.Response(200, json=bundle)),
+            base_url="http://fhir.local",
+        )
         source = FhirDocumentSource(client)
         with self.assertRaises(ValueError) as cm:
             source.texts_by_case()
@@ -198,6 +207,7 @@ class TestFhirDocumentSource(unittest.TestCase):
 
     def test_pagination_exceeding_max_pages_raises(self):
         import httpx
+
         from jipiti.vector_index import FhirDocumentSource
 
         bundle = {
@@ -206,7 +216,10 @@ class TestFhirDocumentSource(unittest.TestCase):
             "link": [{"relation": "next", "url": "http://fhir.local/DocumentReference?page=infinite"}],
             "entry": [],
         }
-        client = httpx.Client(transport=httpx.MockTransport(lambda req: httpx.Response(200, json=bundle)), base_url="http://fhir.local")
+        client = httpx.Client(
+            transport=httpx.MockTransport(lambda req: httpx.Response(200, json=bundle)),
+            base_url="http://fhir.local",
+        )
         source = FhirDocumentSource(client, max_pages=3)
         with self.assertRaises(RuntimeError) as cm:
             source.texts_by_case()
@@ -214,38 +227,51 @@ class TestFhirDocumentSource(unittest.TestCase):
 
     def test_capping_to_max_chars(self):
         import base64
+
         import httpx
+
         from jipiti.vector_index import FhirDocumentSource
 
         long_body = "A" * 10000
         bundle = {
             "resourceType": "Bundle",
             "type": "searchset",
-            "entry": [{
-                "resource": {
-                    "resourceType": "DocumentReference",
-                    "id": "doc-long",
-                    "subject": {"reference": "Patient/CASE-LONG"},
-                    "date": "2024-01-01T00:00:00Z",
-                    "type": {"text": "Note"},
-                    "content": [{
-                        "attachment": {
-                            "data": base64.b64encode(long_body.encode("utf-8")).decode("ascii"),
-                        }
-                    }],
+            "entry": [
+                {
+                    "resource": {
+                        "resourceType": "DocumentReference",
+                        "id": "doc-long",
+                        "subject": {"reference": "Patient/CASE-LONG"},
+                        "date": "2024-01-01T00:00:00Z",
+                        "type": {"text": "Note"},
+                        "content": [
+                            {
+                                "attachment": {
+                                    "data": base64.b64encode(long_body.encode("utf-8")).decode("ascii"),
+                                }
+                            }
+                        ],
+                    }
                 }
-            }],
+            ],
         }
-        client = httpx.Client(transport=httpx.MockTransport(lambda req: httpx.Response(200, json=bundle)), base_url="http://fhir.local")
+        client = httpx.Client(
+            transport=httpx.MockTransport(lambda req: httpx.Response(200, json=bundle)),
+            base_url="http://fhir.local",
+        )
         source = FhirDocumentSource(client, max_chars=6000)
         texts = source.texts_by_case()
         self.assertEqual(len(texts["CASE-LONG"]), 6000)
 
     def test_malformed_page_raises(self):
         import httpx
+
         from jipiti.vector_index import FhirDocumentSource
 
-        client = httpx.Client(transport=httpx.MockTransport(lambda req: httpx.Response(200, json={"resourceType": "Patient"})), base_url="http://fhir.local")
+        client = httpx.Client(
+            transport=httpx.MockTransport(lambda req: httpx.Response(200, json={"resourceType": "Patient"})),
+            base_url="http://fhir.local",
+        )
         source = FhirDocumentSource(client)
         with self.assertRaises(ValueError):
             source.texts_by_case()
@@ -301,10 +327,12 @@ class TestVectorIndexer(unittest.TestCase):
     def test_indexer_happy_path(self):
         from jipiti.vector_index import VectorIndexer
 
-        source = FakeSource({
-            "CASE-1": "Clinical text for case 1",
-            "CASE-2": "Clinical text for case 2",
-        })
+        source = FakeSource(
+            {
+                "CASE-1": "Clinical text for case 1",
+                "CASE-2": "Clinical text for case 2",
+            }
+        )
         embedder = FakeEmbedder()
         sink = FakeSink()
         grade_map = {
@@ -335,10 +363,12 @@ class TestVectorIndexer(unittest.TestCase):
     def test_empty_text_is_skipped(self):
         from jipiti.vector_index import VectorIndexer
 
-        source = FakeSource({
-            "CASE-EMPTY": "   \n\t  ",
-            "CASE-VALID": "Valid clinical notes",
-        })
+        source = FakeSource(
+            {
+                "CASE-EMPTY": "   \n\t  ",
+                "CASE-VALID": "Valid clinical notes",
+            }
+        )
         embedder = FakeEmbedder()
         sink = FakeSink()
 
@@ -364,12 +394,14 @@ class TestVectorIndexer(unittest.TestCase):
                 raise ValueError("Grade service timeout")
             return ("I", 8.7)
 
-        source = FakeSource({
-            "CASE-BAD-GRADE": "Some text",
-            "CASE-BAD-EMBED": "Text with FAIL_EMBED",
-            "FAIL_SINK": "Text for failing sink",
-            "CASE-GOOD": "Good case text",
-        })
+        source = FakeSource(
+            {
+                "CASE-BAD-GRADE": "Some text",
+                "CASE-BAD-EMBED": "Text with FAIL_EMBED",
+                "FAIL_SINK": "Text for failing sink",
+                "CASE-GOOD": "Good case text",
+            }
+        )
         embedder = FakeEmbedder()
         sink = FakeSink()
 
@@ -412,13 +444,16 @@ class TestVectorIndexer(unittest.TestCase):
 
     def test_grade_lookup_various_shapes(self):
         from types import SimpleNamespace
+
         from jipiti.vector_index import VectorIndexer
 
-        source = FakeSource({
-            "CASE-DICT": "Doc dict",
-            "CASE-OBJ": "Doc obj",
-            "CASE-NONE": "Doc none",
-        })
+        source = FakeSource(
+            {
+                "CASE-DICT": "Doc dict",
+                "CASE-OBJ": "Doc obj",
+                "CASE-NONE": "Doc none",
+            }
+        )
         embedder = FakeEmbedder()
         sink = FakeSink()
 
@@ -461,8 +496,8 @@ class TestBackfillVectorsScript(unittest.TestCase):
         self.assertIn("backfill", result.stdout.lower())
 
     def test_run_backfill_with_injected_components(self):
-        import sys
         from unittest.mock import MagicMock, patch
+
         import scripts.backfill_vectors as backfill
 
         mock_config_cls = MagicMock()
@@ -479,21 +514,26 @@ class TestBackfillVectorsScript(unittest.TestCase):
             "CASE-2": "Note for case 2",
         }
 
-        with patch.dict("os.environ", {
-            "JIPITI_FHIR_URL": "http://fhir.local",
-            "IRIS_HOST": "iris.local",
-            "IRIS_PORT": "1972",
-            "IRIS_NAMESPACE": "FHIRSERVER",
-            "IRIS_USERNAME": "testuser",
-            "IRIS_PASSWORD": "testpassword",
-        }):
-            with patch("jipiti.vector_index.FhirDocumentSource.texts_by_case", return_value=fake_docs):
-                summary = backfill.run_backfill(
-                    store_factory=mock_store_cls,
-                    config_factory=mock_config_cls,
-                    embedder_factory=mock_embedder_cls,
-                    grade_lookup=lambda cid: ("I", 8.7),
-                )
+        with (
+            patch.dict(
+                "os.environ",
+                {
+                    "JIPITI_FHIR_URL": "http://fhir.local",
+                    "IRIS_HOST": "iris.local",
+                    "IRIS_PORT": "1972",
+                    "IRIS_NAMESPACE": "FHIRSERVER",
+                    "IRIS_USERNAME": "testuser",
+                    "IRIS_PASSWORD": "testpassword",
+                },
+            ),
+            patch("jipiti.vector_index.FhirDocumentSource.texts_by_case", return_value=fake_docs),
+        ):
+            summary = backfill.run_backfill(
+                store_factory=mock_store_cls,
+                config_factory=mock_config_cls,
+                embedder_factory=mock_embedder_cls,
+                grade_lookup=lambda cid: ("I", 8.7),
+            )
 
         self.assertEqual(summary.indexed, 2)
         self.assertEqual(summary.failed, 0)
@@ -502,6 +542,7 @@ class TestBackfillVectorsScript(unittest.TestCase):
     def test_main_missing_vector_store_exits_1_with_error(self):
         import io
         from unittest.mock import patch
+
         import scripts.backfill_vectors as backfill
 
         stderr_capture = io.StringIO()
@@ -514,8 +555,10 @@ class TestBackfillVectorsScript(unittest.TestCase):
 
     def test_end_to_end_backfill_via_mock_transport(self):
         import base64
-        import httpx
         from unittest.mock import MagicMock
+
+        import httpx
+
         import scripts.backfill_vectors as backfill
 
         raw_note = "Závěrečná zpráva pacienta po resekci."
@@ -525,12 +568,14 @@ class TestBackfillVectorsScript(unittest.TestCase):
             "subject": {"reference": "Patient/CASE-E2E-1"},
             "date": "2024-02-01T08:00:00Z",
             "type": {"text": "INP.ZaverecnaZprava"},
-            "content": [{
-                "attachment": {
-                    "contentType": "text/plain",
-                    "data": base64.b64encode(raw_note.encode("utf-8")).decode("ascii"),
+            "content": [
+                {
+                    "attachment": {
+                        "contentType": "text/plain",
+                        "data": base64.b64encode(raw_note.encode("utf-8")).decode("ascii"),
+                    }
                 }
-            }],
+            ],
         }
         bundle = {
             "resourceType": "Bundle",
@@ -567,6 +612,7 @@ class TestBackfillVectorsScript(unittest.TestCase):
 
     def test_malformed_base64_raises_informative_error(self):
         import httpx
+
         from jipiti.vector_index import FhirDocumentSource
 
         doc = {
@@ -575,12 +621,14 @@ class TestBackfillVectorsScript(unittest.TestCase):
             "subject": {"reference": "Patient/CASE-CORRUPT"},
             "date": "2024-02-01T08:00:00Z",
             "type": {"text": "Note"},
-            "content": [{
-                "attachment": {
-                    # Invalid base64 that cannot be decoded
-                    "data": "%%%not-base64%%%",
+            "content": [
+                {
+                    "attachment": {
+                        # Invalid base64 that cannot be decoded
+                        "data": "%%%not-base64%%%",
+                    }
                 }
-            }],
+            ],
         }
         bundle = {
             "resourceType": "Bundle",
@@ -598,6 +646,7 @@ class TestBackfillVectorsScript(unittest.TestCase):
 
     def test_http_error_on_fhir_get_raises(self):
         import httpx
+
         from jipiti.vector_index import FhirDocumentSource
 
         client = httpx.Client(
@@ -611,11 +660,13 @@ class TestBackfillVectorsScript(unittest.TestCase):
     def test_vector_indexer_case_ids_filter(self):
         from jipiti.vector_index import VectorIndexer
 
-        source = FakeSource({
-            "CASE-A": "Text A",
-            "CASE-B": "Text B",
-            "CASE-C": "Text C",
-        })
+        source = FakeSource(
+            {
+                "CASE-A": "Text A",
+                "CASE-B": "Text B",
+                "CASE-C": "Text C",
+            }
+        )
         embedder = FakeEmbedder()
         sink = FakeSink()
         indexer = VectorIndexer(
@@ -629,10 +680,3 @@ class TestBackfillVectorsScript(unittest.TestCase):
         self.assertIn("CASE-B", sink.records)
         self.assertNotIn("CASE-A", sink.records)
         self.assertNotIn("CASE-C", sink.records)
-
-
-
-
-
-
-

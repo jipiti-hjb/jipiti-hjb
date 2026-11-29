@@ -12,19 +12,13 @@ const sampleAssessment: BackendQualityAssessmentDto = {
   grade: 'IIIb',
   candidate_set: ['IIIb'],
   cci: 33.7,
-  events: [
+  findings: [
     {
-      event_id: 'EV-1234567890abcdef',
+      finding_id: 'F1',
+      kind: 'deviation',
+      content: 'Provedena relaparotomie v celkové anestézii s drenáží.',
+      why: 'Intervence v celkové anestezii (CA).',
       day_offset: 5,
-      deviation: { description: 'Provedena relaparotomie v celkové anestézii s drenáží.' },
-      interventions: [
-        {
-          description: 'Provedena relaparotomie v celkové anestézii s drenáží.',
-          category: 'procedure',
-          anesthesia: 'CA',
-          organ_systems: 0,
-        },
-      ],
       evidence: [
         {
           doc_id: 'SYN-DEMO-D002-abcd1234',
@@ -39,13 +33,28 @@ const sampleAssessment: BackendQualityAssessmentDto = {
           char_end: null,
         },
       ],
-      perspective: 'both',
-      causal_group: 'reintervention',
-      grade: 'IIIb',
-      candidate_set: ['IIIb'],
-      rule_reason: 'Intervence v celkové anestézii (CA).',
+      target_finding_ids: [],
+    },
+    {
+      finding_id: 'F2',
+      kind: 'intervention',
+      content: 'Provedena relaparotomie v celkové anestezii s drenáží.',
+      why: 'Terapeutická eskalace v celkové anestezii.',
+      day_offset: 5,
+      evidence: [
+        {
+          doc_id: 'SYN-DEMO-D002-abcd1234',
+          text: 'Provedena relaparotomie v celkové anestezii s drenáží.',
+          char_start: 47,
+          char_end: 101,
+        },
+      ],
+      target_finding_ids: ['F1'],
     },
   ],
+  why: 'Relaparotomie v celkové anestezii odpovídá stupni IIIb.',
+  missing_information: [],
+  ungrounded_evidence: true,
   signed_by: null,
   original_ai_draft_id: null,
   replaces_assessment_id: null,
@@ -107,7 +116,7 @@ describe('Backend response adapter', () => {
     // Grounded finding attached to D+5 document
     const docD5 = adapted.documents.find((d) => d.docId === 'SYN-DEMO-D002-abcd1234');
     expect(docD5?.findings).toHaveLength(1);
-    expect(docD5?.findings[0]?.eventId).toBe('EV-1234567890abcdef');
+    expect(docD5?.findings[0]?.eventId).toBe('F1');
     expect(docD5?.findings[0]?.trafficLight).toBe('red');
 
     // Ungrounded span is elevated to CaseLevelCheck and never dropped
@@ -144,8 +153,8 @@ describe('Backend response adapter', () => {
     const payload = buildSignOffRequest(adapted, resolvedDocs, resolvedChecks, true);
     expect(payload.action).toBe('correct');
     expect(payload.grade).toBe('IIIb');
-    expect(payload.event_grades).toEqual({ 'EV-1234567890abcdef': 'IIIb' });
     expect(payload.comment_cs).toContain('sufix d');
+    expect('event_grades' in payload).toBe(false);
 
     const amendPayload = buildSignOffRequest(
       { ...adapted, assessment: { ...adapted.assessment, status: 'final' } },

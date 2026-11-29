@@ -1,11 +1,16 @@
 import unittest
-from unittest.mock import patch
 
 import httpx
 
 from jipiti.fhir import build_assessment_resources
-from jipiti.store import InMemoryFhirRepository, IrisFhirRepository
-from tests.test_fhir import case, draft
+from jipiti.models import CDGrade, FindingKind
+from jipiti.store import (
+    AssessmentCorrupt,
+    InMemoryFhirRepository,
+    IrisFhirRepository,
+    assessment_from_bundle,
+)
+from tests.support import case, draft
 
 
 class FhirRepositoryTests(unittest.TestCase):
@@ -18,19 +23,123 @@ class FhirRepositoryTests(unittest.TestCase):
         self.assertEqual(restored.assessment_id, "CASE-001-qa-v1-preliminary")
         self.assertEqual(restored.grade, draft().grade)
         self.assertEqual(restored.cci, draft().cci)
-        self.assertEqual(restored.events[0].interventions[0].anesthesia, "CA")
-        self.assertEqual(restored.events[0].evidence[0].char_start, 0)
+        self.assertEqual(restored.why, draft().why)
+        self.assertEqual(len(restored.findings), 3)
+        self.assertEqual(restored.findings[0].kind, FindingKind.DEVIATION)
+        self.assertEqual(restored.findings[1].kind, FindingKind.INTERVENTION)
+        self.assertEqual(restored.findings[2].kind, FindingKind.CONTEXT)
+        self.assertEqual(restored.findings[1].target_finding_ids, ["F1"])
+        self.assertEqual(restored.findings[0].evidence[0].char_start, 0)
         self.assertEqual(restored.explanation_cs, "Chybí kalibrační model.")
 
-    def test_current_version_does_not_leak_old_metrics_or_events(self):
+    def test_ungrounded_evidence_round_trips_as_flagged(self):
+        assessment = draft()
+        for finding in assessment.findings:
+            for span in finding.evidence:
+                span.char_start = None
+                span.char_end = None
+
+        repo = InMemoryFhirRepository()
+        repo.save_assessment(case(), assessment)
+        restored = repo.get_assessment("CASE-001")
+
+        self.assertTrue(restored.ungrounded_evidence)
+        self.assertFalse(restored.findings[0].evidence[0].grounded)
+        self.assertEqual(restored.findings[0].evidence[0].doc_id, "CASE-DOC-001")
+
+    def test_corrupt_fhir_record_raises_a_corrupt_error_not_not_found(self):
+        resources = build_assessment_resources(draft())
+        traffic = next(
+            resource
+            for resource in resources
+            if resource.get("resourceType") == "Observation"
+            and resource.get("code", {}).get("coding", [{}])[0].get("code") == "traffic-light"
+        )
+        traffic.pop("valueCodeableConcept")
+
+        with self.assertRaises(AssessmentCorrupt):
+            assessment_from_bundle(
+                {
+                    "resourceType": "Bundle",
+                    "type": "searchset",
+                    "entry": [{"resource": resource} for resource in resources],
+                }
+            )
+
+    def test_forward_target_in_fhir_is_rejected(self):
+        resources = build_assessment_resources(draft())
+        intervention = next(
+            resource
+            for resource in resources
+            if resource.get("resourceType") == "Procedure"
+            and any(item.get("valueString") == "F2" for item in resource.get("extension", []))
+        )
+        target_extension = next(
+            item for item in intervention["extension"] if item["url"] == "urn:jipiti:target-finding"
+        )
+        target_extension["valueReference"]["reference"] = "Observation/CASE-001-qa-v1-preliminary-F3"
+
+        with self.assertRaises(AssessmentCorrupt):
+            assessment_from_bundle(
+                {
+                    "resourceType": "Bundle",
+                    "type": "searchset",
+                    "entry": [{"resource": resource} for resource in resources],
+                }
+            )
+
+    def test_duplicate_finding_ids_in_fhir_are_rejected(self):
+        resources = build_assessment_resources(draft())
+        intervention = next(
+            resource
+            for resource in resources
+            if resource.get("resourceType") == "Procedure"
+            and any(item.get("valueString") == "F2" for item in resource.get("extension", []))
+        )
+        finding_id_extension = next(
+            item for item in intervention["extension"] if item["url"] == "urn:jipiti:finding-id"
+        )
+        finding_id_extension["valueString"] = "F1"
+
+        with self.assertRaises(AssessmentCorrupt):
+            assessment_from_bundle(
+                {
+                    "resourceType": "Bundle",
+                    "type": "searchset",
+                    "entry": [{"resource": resource} for resource in resources],
+                }
+            )
+
+    def test_unresolved_single_candidate_round_trips(self):
+        assessment = draft().model_copy(
+            update={
+                "grade": None,
+                "candidate_set": (CDGrade.IIIA,),
+                "cci": None,
+                "missing_information": ["anestezie"],
+            }
+        )
+        repo = InMemoryFhirRepository()
+        repo.save_assessment(case(), assessment)
+        restored = repo.get_assessment("CASE-001")
+
+        self.assertIsNone(restored.grade)
+        self.assertEqual(restored.candidate_set, (CDGrade.IIIA,))
+        self.assertEqual(restored.missing_information, ["anestezie"])
+
+    def test_current_version_does_not_leak_old_metrics_or_findings(self):
         from jipiti.service import ClinicianSignOff, revise_assessment
 
         repo = InMemoryFhirRepository()
         original = draft()
         repo.save_assessment(case(), original)
-        repo.save_assessment(None, revise_assessment(original, ClinicianSignOff(
-            action="correct", practitioner="Practitioner/surgeon", grade="IIIa"
-        )))
+        repo.save_assessment(
+            None,
+            revise_assessment(
+                original,
+                ClinicianSignOff(action="correct", practitioner="Practitioner/surgeon", grade="IIIa"),
+            ),
+        )
 
         current = repo.get_assessment("CASE-001")
         history = repo.history("CASE-001")
@@ -38,9 +147,9 @@ class FhirRepositoryTests(unittest.TestCase):
 
         self.assertEqual(current.version, 2)
         self.assertEqual(current.traffic_light, "Green")
-        self.assertEqual(current.grade.value, "IIIa")
-        self.assertEqual(len(current.events), 1)
-        self.assertEqual(current.events[0].grade.value, "IIIa")
+        self.assertEqual(current.grade, CDGrade.IIIA)
+        self.assertEqual(len(current.findings), 3)
+        self.assertEqual(current.cci, 26.2)
         self.assertIn("Device", types)
 
     def test_iris_repository_uses_fhir_http_and_reconstructs_current_version(self):
@@ -52,12 +161,25 @@ class FhirRepositoryTests(unittest.TestCase):
             if request.method == "POST":
                 self.assertEqual(request.url.path.rstrip("/"), "/fhir/r4")
                 self.assertIn(b'"type":"transaction"', request.content)
-                return httpx.Response(200, json={"resourceType": "Bundle", "type": "transaction-response", "entry": []})
+                body = request.content.decode()
+                self.assertIn('"Composition"', body)
+                self.assertIn('"AdverseEvent"', body)
+                self.assertIn('"Provenance"', body)
+                return httpx.Response(
+                    200, json={"resourceType": "Bundle", "type": "transaction-response", "entry": []}
+                )
             self.assertEqual(request.url.path, "/fhir/r4/Composition")
-            return httpx.Response(200, json={
-                "resourceType": "Bundle", "type": "searchset",
-                "entry": [{"resource": resource} for resource in resources],
-            })
+            self.assertEqual(request.url.params.get("identifier"), "urn:jipiti:case|CASE-001")
+            self.assertIn("Composition:entry", request.url.params.get_list("_include"))
+            self.assertEqual(request.url.params.get("_revinclude"), "Provenance:target")
+            return httpx.Response(
+                200,
+                json={
+                    "resourceType": "Bundle",
+                    "type": "searchset",
+                    "entry": [{"resource": resource} for resource in resources],
+                },
+            )
 
         with httpx.Client(transport=httpx.MockTransport(handler), base_url="http://iris/fhir/r4") as client:
             repo = IrisFhirRepository(client)
@@ -66,7 +188,7 @@ class FhirRepositoryTests(unittest.TestCase):
 
         self.assertEqual([request.method for request in requests], ["POST", "GET"])
         self.assertEqual(restored.assessment_id, draft().assessment_id)
-        self.assertEqual(restored.events[0].event_id, draft().events[0].event_id)
+        self.assertEqual(restored.findings[0].finding_id, "F1")
 
 
 if __name__ == "__main__":

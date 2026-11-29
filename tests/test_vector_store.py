@@ -6,14 +6,14 @@ Tested against stdlib unittest and pytest without requiring IRIS driver.
 from __future__ import annotations
 
 import json
-import math
 import os
 import sys
 import unittest
-from typing import Any, Sequence
+from collections.abc import Sequence
+from typing import Any
 
 from jipiti.models import CDGrade
-from jipiti.similarity import DEFAULT_EMBED_DIM, cosine_similarity
+from jipiti.similarity import cosine_similarity
 
 
 class FakeIrisCursor:
@@ -198,9 +198,9 @@ class FakeIrisDB:
 
 # Late-imported under test to verify import structure
 from jipiti.vector_store import (
+    IrisVectorCache,
     IrisVectorConfig,
     IrisVectorStore,
-    IrisVectorCache,
     VectorMatch,
     format_vector_param,
 )
@@ -272,10 +272,9 @@ class TestLazyDriverImport(unittest.TestCase):
                     raise ImportError("No module named 'iris'")
                 return real_import(name, *args, **kwargs)
 
-            builtins.__import__ = failing_import
-            with self.assertRaises(ImportError) as ctx:
-                with store.connection():
-                    pass
+            builtins.__import__ = failing_import  # ty: ignore[invalid-assignment]
+            with self.assertRaises(ImportError) as ctx, store.connection():
+                pass
             self.assertIn("iris driver is required", str(ctx.exception))
         finally:
             builtins.__import__ = real_import
@@ -290,7 +289,10 @@ class TestConnectionLifecycleAndAutocommit(unittest.TestCase):
 
     def test_context_manager_sets_autocommit_and_closes_cursor_before_conn(self):
         with self.store.connection() as cursor:
-            cursor.execute("SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE UPPER(TABLE_SCHEMA) = ? AND UPPER(TABLE_NAME) = ?", ["JIPITI", "VECTORCACHE"])
+            cursor.execute(
+                "SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE UPPER(TABLE_SCHEMA) = ? AND UPPER(TABLE_NAME) = ?",
+                ["JIPITI", "VECTORCACHE"],
+            )
             _ = cursor.fetchone()
 
         self.assertIn("cursor_open", self.db.events)
@@ -303,9 +305,8 @@ class TestConnectionLifecycleAndAutocommit(unittest.TestCase):
         self.assertLess(c_close_idx, conn_close_idx, "Cursor must close before connection")
 
     def test_teardown_happens_on_exception(self):
-        with self.assertRaises(RuntimeError):
-            with self.store.connection() as cursor:
-                raise RuntimeError("Operation failure")
+        with self.assertRaises(RuntimeError), self.store.connection():
+            raise RuntimeError("Operation failure")
 
         self.assertIn("cursor_close", self.db.events)
         self.assertIn("conn_close", self.db.events)
@@ -325,7 +326,13 @@ class TestEnsureSchemaIdempotence(unittest.TestCase):
         # Check queries executed
         executed_sqls = [q[0].upper() for q in self.db.queries]
         self.assertTrue(any("CREATE TABLE JIPITI.VECTORCACHE" in q for q in executed_sqls))
-        self.assertTrue(any("CREATE INDEX VECTORHNSWIDX ON TABLE JIPITI.VECTORCACHE (EMBEDDING) AS HNSW(DISTANCE='COSINE', M=16, EFCONSTRUCTION=200)" in q for q in executed_sqls))
+        self.assertTrue(
+            any(
+                "CREATE INDEX VECTORHNSWIDX ON TABLE JIPITI.VECTORCACHE (EMBEDDING) AS HNSW(DISTANCE='COSINE', M=16, EFCONSTRUCTION=200)"
+                in q
+                for q in executed_sqls
+            )
+        )
 
         # Second call should detect existing table and index
         self.db.queries.clear()
@@ -411,7 +418,9 @@ class TestUpsertValidationAndContract(unittest.TestCase):
 
         sqls = [q[0].upper() for q in self.db.queries]
         self.assertTrue(any("DELETE FROM JIPITI.VECTORCACHE WHERE CASEID = ?" in q for q in sqls))
-        self.assertTrue(any("INSERT INTO JIPITI.VECTORCACHE" in q and "TO_VECTOR(?, DOUBLE)" in q for q in sqls))
+        self.assertTrue(
+            any("INSERT INTO JIPITI.VECTORCACHE" in q and "TO_VECTOR(?, DOUBLE)" in q for q in sqls)
+        )
 
 
 class TestSearchAndNearest(unittest.TestCase):
@@ -475,7 +484,11 @@ class TestSearchAndNearest(unittest.TestCase):
 
         # Verify SQL contract uses novel self join
         clean_sqls = [q[0].upper() for q in self.db.queries]
-        nearest_sql = [q for q in clean_sqls if "FROM JIPITI.VECTORCACHE C," in q or "FROM JIPITI.VECTORCACHE C JOIN" in q][0]
+        nearest_sql = next(
+            q
+            for q in clean_sqls
+            if "FROM JIPITI.VECTORCACHE C," in q or "FROM JIPITI.VECTORCACHE C JOIN" in q
+        )
         self.assertIn("SELECT TOP ?", nearest_sql)
         self.assertIn("C.CASEID <> ?", nearest_sql)
         self.assertIn("VECTOR_COSINE(C.EMBEDDING, Q.EMBEDDING)", nearest_sql)

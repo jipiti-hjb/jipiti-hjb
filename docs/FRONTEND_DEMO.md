@@ -1,7 +1,7 @@
 # Frontend demo handoff: Docker + API
 
-This guide is for the frontend developer running the backend and IRIS locally, then connecting a
-browser frontend to the running API. No frontend source is included in this repository.
+This guide is for the frontend developer running the backend and IRIS locally, then connecting the
+React frontend to the running API. The frontend source is included in `frontend/`.
 
 ## 1. Prerequisites
 
@@ -194,18 +194,19 @@ Key response fields:
 - `version`
 - `status`: `preliminary`, `final`, or `amended`
 - `traffic_light`: `Green`, `Yellow`, or `Red`
-- `grade`: `0`, `I`, `II`, `IIIa`, `IIIb`, `IVa`, `IVb`, or `V`
+- `grade`: `0`, `I`, `II`, `IIIa`, `IIIb`, `IVa`, `IVb`, or `V`, or `null` when unresolved
 - `candidate_set`
 - `cci`
 - `explanation_cs`
-- `correctness_probability` (may be `null`)
-- `events[]`
-  - `event_id`
-  - `day_offset`
-  - `deviation.description`
-  - `interventions[]`
+- `findings[]`
+  - `finding_id`
+  - `kind`: `deviation`, `intervention`, or `context`
+  - `content`, `why`, `day_offset`
   - `evidence[]` (`doc_id`, text, character offsets)
-  - `grade`, `candidate_set`, `rule_reason`
+  - `target_finding_ids[]`
+- `why`
+- `missing_information[]`
+- `ungrounded_evidence`
 - `signed_by`
 - `original_ai_draft_id`
 - `replaces_assessment_id`
@@ -259,17 +260,15 @@ Example manual correction:
   "action": "correct",
   "practitioner": "Practitioner/demo-surgeon",
   "grade": "IIIa",
-  "comment_cs": "Klinická revize po kontrole dokumentace.",
-  "event_grades": {}
+  "comment_cs": "Klinická revize po kontrole dokumentace."
 }
 ```
 
 Actions:
 
-- `confirm`: accepts an unambiguous Green draft; cannot confirm Yellow/Red
-- `select`: selects a grade from `candidate_set`
-- `correct`: manual grade correction, requires `grade`
-- `amend`: revises clinically owned final assessment, requires `grade`
+- `select`: selects a grade from `candidate_set`, including a singleton unresolved candidate
+- `correct`: manually resolves Red or changes the grade, requires `grade`
+- `amend`: revises an already clinician-owned assessment, requires `grade`
 
 The response is the new final/amended assessment. Existing history is preserved.
 
@@ -292,7 +291,7 @@ X-Case-ID: MY-SYNTHETIC-CASE
 2. **Evidence:** event cards with verbatim snippets; highlight offsets if source-document retrieval
    is added later.
 3. **Similar cases:** show case ID, similarity percentage, grade, and CCI.
-4. **Clinician review:** correct/select/confirm and immediately refresh current assessment/history.
+4. **Clinician review:** select/correct/amend and immediately refresh current assessment/history.
 5. **Audit:** show preliminary AI versus final clinician record and provenance.
 
 ## 11. Common failures

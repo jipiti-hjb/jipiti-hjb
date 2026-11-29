@@ -1,16 +1,14 @@
 """Unit tests for jipiti.similarity."""
 
-import math
 import os
 import unittest
 from unittest.mock import MagicMock
 
 from jipiti.similarity import (
-    cosine_similarity,
-    SimilarityMatch,
-    SimilarityIndex,
-    LocalE5Embedder,
     HnswSimilarityIndex,
+    LocalE5Embedder,
+    SimilarityIndex,
+    cosine_similarity,
 )
 
 

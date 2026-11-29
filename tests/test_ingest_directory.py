@@ -18,7 +18,9 @@ class StartupIngestionTests(unittest.TestCase):
             def handler(request):
                 requests.append((request.method, request.url.path))
                 if request.method == "GET":
-                    return httpx.Response(404 if "CASE-001" in request.url.path else 200, json={"case_id": "CASE-002"})
+                    return httpx.Response(
+                        404 if "CASE-001" in request.url.path else 200, json={"case_id": "CASE-002"}
+                    )
                 if request.url.path.endswith("/assess"):
                     self.assertEqual(request.content, b"<PatientDocuments />")
                     self.assertEqual(request.headers["X-Case-ID"], "CASE-001")

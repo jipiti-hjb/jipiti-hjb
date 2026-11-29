@@ -1,7 +1,7 @@
 # AI second read and model comparison
 
 The AI layer is a **non-authoritative second read**. It marks complication findings in source
-documents and compares multiple OpenAI-compatible models against the deterministic rule engine.
+documents and compares multiple OpenAI-compatible models against the typed-findings baseline.
 It never changes the Clavien-Dindo grade, CCI, FHIR assessment, or sign-off state.
 
 ## What is implemented
@@ -10,7 +10,7 @@ It never changes the Clavien-Dindo grade, CCI, FHIR assessment, or sign-off stat
 - Any compatible provider and model names (up to four models per comparison)
 - Verbatim evidence marking: every model quote is resolved against the original document text
 - Hallucinated or ungrounded quotes are rejected and counted
-- Deterministic rule-engine baseline shown alongside external models
+- Typed-findings baseline shown alongside external models
 - Per-model latency, token usage, matched-event count, and provider errors
 - Server-side API token, never returned by the API or bundled into the frontend
 - Graceful offline behavior: with no provider configured, the baseline remains available
@@ -95,8 +95,8 @@ The response contains one entry per model:
   "provider_configured": true,
   "models": [
     {
-      "model": "deterministic-rule-engine",
-      "source": "deterministic",
+      "model": "typed-findings-baseline",
+      "source": "backend",
       "findings": [
         {
           "finding_id": "AI-BASE-...",
@@ -138,10 +138,10 @@ verbatim quotes.
 
 After the response:
 
-1. The server resolves each quote with the same span aligner used by deterministic extraction.
+1. The server resolves each quote with the same span aligner used by the primary assessment pipeline.
 2. Quotes that cannot be found verbatim are dropped and counted in `rejected_ungrounded`.
 3. Returned grades are validated against the Clavien-Dindo enum.
-4. Findings overlapping a deterministic event receive its `matched_event_id`.
+4. Findings overlapping a typed finding receive its `matched_event_id` (the finding id).
 5. The AI result is returned to the UI only; it is not written into FHIR.
 
 ## UI behavior
@@ -161,5 +161,5 @@ The frontend panel lets the clinician:
   to that provider.
 - The API has no authentication and is loopback-only. Do not expose it.
 - AI findings do not constitute a diagnosis or clinical validation.
-- The deterministic grade remains authoritative until a clinician signs off.
+- The primary decision-model grade remains authoritative until a clinician signs off.
 - A real token must never be committed. `.env` is ignored by Git.

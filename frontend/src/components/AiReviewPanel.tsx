@@ -212,7 +212,7 @@ interface ModelComparisonCardProps {
 
 function ModelComparisonCard({ modelResult, onOpenDoc }: ModelComparisonCardProps) {
   const isBaseline =
-    modelResult.source === 'baseline' || modelResult.model === 'deterministic-rule-engine';
+    modelResult.source === 'backend' || modelResult.model === 'typed-findings-baseline';
 
   return (
     <article

@@ -30,8 +30,8 @@ describe('AiReviewPanel', () => {
       note_cs: 'Paralelní vyhodnocení modelů dokončeno.',
       models: [
         {
-          model: 'deterministic-rule-engine',
-          source: 'baseline',
+          model: 'typed-findings-baseline',
+          source: 'backend',
           summary_cs: 'Baseline pravidlový engine zachytil 1 komplikaci.',
           findings: [
             {
@@ -120,7 +120,7 @@ describe('AiReviewPanel', () => {
     await screen.findByTestId('ai-review-results');
 
     // Both baseline and GPT-4o cards are rendered side by side
-    const baselineCard = screen.getByTestId('model-card-deterministic-rule-engine');
+    const baselineCard = screen.getByTestId('model-card-typed-findings-baseline');
     const gptCard = screen.getByTestId('model-card-gpt-4o');
     expect(baselineCard).toBeInTheDocument();
     expect(gptCard).toBeInTheDocument();
@@ -162,8 +162,8 @@ describe('AiReviewPanel', () => {
       note_cs: 'Vyhodnocení dokončeno s částečnou chybou.',
       models: [
         {
-          model: 'deterministic-rule-engine',
-          source: 'baseline',
+          model: 'typed-findings-baseline',
+          source: 'backend',
           summary_cs: 'Deterministická baseline je k dispozici.',
           findings: [
             {
@@ -227,7 +227,7 @@ describe('AiReviewPanel', () => {
     await screen.findByTestId('ai-review-results');
 
     // Baseline is STILL visible and functional
-    const baselineCard = screen.getByTestId('model-card-deterministic-rule-engine');
+    const baselineCard = screen.getByTestId('model-card-typed-findings-baseline');
     expect(baselineCard).toBeInTheDocument();
     expect(baselineCard).toHaveTextContent('Deterministická pravidla (Baseline)');
     expect(baselineCard).toHaveTextContent('CT drenáž v LA');
@@ -281,8 +281,8 @@ describe('AiReviewPanel', () => {
       note_cs: '',
       models: [
         {
-          model: 'deterministic-rule-engine',
-          source: 'baseline',
+          model: 'typed-findings-baseline',
+          source: 'backend',
           summary_cs: 'Pravidlová baseline.',
           findings: [
             {
