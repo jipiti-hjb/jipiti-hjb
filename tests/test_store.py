@@ -16,7 +16,7 @@ from tests.support import case, draft
 class FhirRepositoryTests(unittest.TestCase):
     def test_memory_repository_round_trips_from_fhir_resources(self):
         repo = InMemoryFhirRepository()
-        repo.save_assessment(case(), draft())
+        repo.create_assessment(case(), draft())
 
         restored = repo.get_assessment("CASE-001")
 
@@ -47,7 +47,7 @@ class FhirRepositoryTests(unittest.TestCase):
                 span.char_end = None
 
         repo = InMemoryFhirRepository()
-        repo.save_assessment(case(), assessment)
+        repo.create_assessment(case(), assessment)
         restored = repo.get_assessment("CASE-001")
 
         self.assertTrue(restored.ungrounded_evidence)
@@ -127,7 +127,7 @@ class FhirRepositoryTests(unittest.TestCase):
             }
         )
         repo = InMemoryFhirRepository()
-        repo.save_assessment(case(), assessment)
+        repo.create_assessment(case(), assessment)
         restored = repo.get_assessment("CASE-001")
 
         self.assertIsNone(restored.grade)
@@ -139,9 +139,8 @@ class FhirRepositoryTests(unittest.TestCase):
 
         repo = InMemoryFhirRepository()
         original = draft()
-        repo.save_assessment(case(), original)
-        repo.save_assessment(
-            None,
+        repo.create_assessment(case(), original)
+        repo.save_revision(
             revise_assessment(
                 original,
                 ClinicianSignOff(action="correct", practitioner="Practitioner/surgeon", grade="IIIa"),
@@ -164,9 +163,8 @@ class FhirRepositoryTests(unittest.TestCase):
 
         original = draft()
         repo = InMemoryFhirRepository()
-        repo.save_assessment(case(), original)
-        repo.save_assessment(
-            None,
+        repo.create_assessment(case(), original)
+        repo.save_revision(
             revise_assessment(
                 original,
                 ClinicianSignOff(action="correct", practitioner="Practitioner/surgeon", grade="IIIa"),
@@ -202,8 +200,8 @@ class FhirRepositoryTests(unittest.TestCase):
         first = draft().model_copy(update={"assessment_id": "CASE-001-qa-aaaaaaaa-preliminary"})
         second = draft().model_copy(update={"assessment_id": "CASE-001-qa-bbbbbbbb-preliminary"})
         repo = InMemoryFhirRepository()
-        repo.save_assessment(case(), second)
-        repo.save_assessment(None, first)
+        repo.create_assessment(case(), second)
+        repo.save_revision(first)
         repo.resources[("Composition", first.assessment_id)]["date"] = "2026-01-01T00:00:00Z"
         repo.resources[("Composition", second.assessment_id)]["date"] = "2026-06-01T00:00:00Z"
 
@@ -242,7 +240,7 @@ class FhirRepositoryTests(unittest.TestCase):
 
         with httpx.Client(transport=httpx.MockTransport(handler), base_url="http://iris/fhir/r4") as client:
             repo = IrisFhirRepository(client)
-            repo.save_assessment(case(), draft())
+            repo.create_assessment(case(), draft())
             restored = repo.get_assessment("CASE-001")
 
         self.assertEqual([request.method for request in requests], ["POST", "GET"])

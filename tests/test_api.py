@@ -67,7 +67,7 @@ class ApiTests(unittest.TestCase):
         self.assertIn("Revize", context["documents"][0]["content"])
 
     def test_signoff_response_is_owned_by_clinician(self):
-        self.repo.save_assessment(None, draft())
+        self.repo.save_revision(draft())
         response = self.client.post(
             "/api/v1/cases/CASE-001/sign-off",
             json={
@@ -162,7 +162,7 @@ class ApiTests(unittest.TestCase):
         self.assertNotIn("secret", response.text)
 
     def test_confirm_is_rejected_by_the_signoff_contract(self):
-        self.repo.save_assessment(None, draft())
+        self.repo.save_revision(draft())
         response = self.client.post(
             "/api/v1/cases/CASE-001/sign-off",
             json={"action": "confirm", "practitioner": "Practitioner/surgeon"},

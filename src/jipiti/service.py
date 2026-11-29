@@ -8,16 +8,17 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field, ValidationError, field_validator
 
 from .decision import DecisionModel, DecisionModelError, DecisionModelUnavailable
+from .documents import citable_documents
 from .grading import cci
 from .models import (
     AssessmentStatus,
     CDGrade,
     QualityAssessment,
-    grade_rank,
     has_ungrounded_evidence,
-    overall_grade,
     validate_fhir_id,
 )
+from .reconciliation import reconcile
+from .structural import structural_grade
 
 
 class ClinicianSignOff(BaseModel):
@@ -57,39 +58,21 @@ class AssessmentService:
                 "JIPITI_AGENT_KEY a JIPITI_AGENT_MODEL; bez modelu se stupeň nevymýšlí."
             )
         validate_fhir_id(case.episode_id, field="case_id")
-        documents = [
-            document
-            for document in case.documents
-            if not getattr(document, "retrieve_failed", False)
-            and not getattr(document, "is_duplicate", False)
-        ]
+        documents = citable_documents(case.documents)
         if not documents:
             raise ValueError("Případ neobsahuje žádné použitelné dokumenty.")
         analysis = self.decision_model.analyze(documents)
         events = analysis.events
-        case_grade = overall_grade(events)
-        missing = sorted({item for event in events for item in event.assessment.missing_information})
-        resolved_grades = [event.assessment.grade for event in events if event.assessment.grade]
-        # Candidate set: union of per-event candidate sets when any event is ambiguous.
-        ambiguous = any(
-            event.assessment.grade is None or len(event.assessment.candidate_grades) > 1 for event in events
-        )
-        if ambiguous:
-            candidates = tuple(
-                sorted(
-                    {c for event in events for c in event.assessment.candidate_grades},
-                    key=grade_rank,
-                )
-            )
-        else:
-            candidates = (case_grade,)
-        unresolved = any(event.assessment.grade is None for event in events)
-        traffic = "Yellow" if ambiguous or missing else "Red"
+        structural = structural_grade(documents)
+        reconciled = reconcile(analysis=analysis, structural=structural)
+
         ungrounded = has_ungrounded_evidence(analysis.findings)
         # Put hard warnings first so a very long model rationale cannot truncate them.
         explanation = []
-        if missing:
-            explanation.append("Chybí: " + "; ".join(missing))
+        if reconciled.structural_note_cs:
+            explanation.append(reconciled.structural_note_cs)
+        if reconciled.missing_information:
+            explanation.append("Chybí: " + "; ".join(reconciled.missing_information))
         if ungrounded:
             explanation.append("Některé citace nebylo možné ověřit; zjištění jsou označena jako neukotvená.")
         if len(events) > 1:
@@ -98,7 +81,7 @@ class AssessmentService:
                 for event in events
             )
             explanation.append(f"Eventy: {summary}. Celkový stupeň je maximum přes eventy.")
-        if traffic == "Yellow":
+        if reconciled.traffic_light == "Yellow":
             explanation.append(
                 "Vyberte jednu z kandidátních hodnot po doplnění chybějícího klinického rozlišovacího údaje."
             )
@@ -119,14 +102,15 @@ class AssessmentService:
                 assessment_id=assessment_id(case.episode_id, 1, "preliminary", draft_key=draft_key),
                 case_id=case.episode_id,
                 status="preliminary",
-                traffic_light=traffic,
+                traffic_light=reconciled.traffic_light,
                 explanation_cs=" ".join(explanation),
-                grade=case_grade if not unresolved else None,
-                candidate_set=candidates,
-                cci=cci(resolved_grades) if resolved_grades else None,
+                grade=reconciled.grade,
+                candidate_set=reconciled.candidates,
+                cci=cci(reconciled.resolved_grades) if reconciled.resolved_grades else None,
                 findings=analysis.findings,
                 events=events,
-                missing_information=missing,
+                missing_information=list(reconciled.missing_information),
+                structural_check=reconciled.structural_check,
             )
         except ValidationError as error:
             raise DecisionModelError("Model output could not form a valid Quality Assessment.") from error

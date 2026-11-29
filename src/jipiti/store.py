@@ -380,7 +380,8 @@ def case_context_from_bundle(case_id: str, bundle: dict[str, Any]) -> dict[str, 
 
 
 class AssessmentRepository(Protocol):
-    def save_assessment(self, case: Any | None, assessment: QualityAssessment) -> None: ...
+    def create_assessment(self, case: Any, assessment: QualityAssessment) -> None: ...
+    def save_revision(self, assessment: QualityAssessment) -> None: ...
     def get_assessment(self, case_id: str) -> QualityAssessment: ...
     def history(self, case_id: str) -> dict[str, Any]: ...
     def get_case_context(self, case_id: str) -> dict[str, Any]: ...
@@ -392,10 +393,13 @@ class InMemoryFhirRepository:
     def __init__(self):
         self.resources: dict[tuple[str, str], dict[str, Any]] = {}
 
-    def save_assessment(self, case: Any | None, assessment: QualityAssessment) -> None:
-        resources = build_assessment_resources(assessment)
-        if case is not None:
-            resources = build_case_resources(case) + resources
+    def create_assessment(self, case: Any, assessment: QualityAssessment) -> None:
+        self._save(build_case_resources(case) + build_assessment_resources(assessment))
+
+    def save_revision(self, assessment: QualityAssessment) -> None:
+        self._save(build_assessment_resources(assessment))
+
+    def _save(self, resources: list[dict[str, Any]]) -> None:
         for resource in resources:
             self.resources[(resource["resourceType"], resource["id"])] = deepcopy(resource)
 
@@ -459,11 +463,11 @@ class IrisFhirRepository:
     def __init__(self, client: httpx.Client):
         self.gateway = IrisFhirGateway(client.base_url.__str__(), client=client)
 
-    def save_assessment(self, case: Any | None, assessment: QualityAssessment) -> None:
-        resources = build_assessment_resources(assessment)
-        if case is not None:
-            resources = build_case_resources(case) + resources
-        self.gateway.save(resources)
+    def create_assessment(self, case: Any, assessment: QualityAssessment) -> None:
+        self.gateway.save(build_case_resources(case) + build_assessment_resources(assessment))
+
+    def save_revision(self, assessment: QualityAssessment) -> None:
+        self.gateway.save(build_assessment_resources(assessment))
 
     def history(self, case_id: str) -> dict[str, Any]:
         return self.gateway.history(case_id)
