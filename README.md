@@ -2,8 +2,7 @@
 
 FHIR-native backend for retrospective surgical quality assessment from Czech NIS XML.
 A decision model extracts typed findings and returns the Clavien–Dindo grade with its
-reasoning; the API keeps an immutable AI-to-clinician audit trail and exposes typed contracts
-for the included React clinical review frontend.
+reasoning; the API keeps an immutable AI-to-clinician audit trail.
 
 ## Boundaries
 
@@ -14,18 +13,15 @@ for the included React clinical review frontend.
 - **AI status:** one Pydantic-AI decision model extracts `deviation`/`intervention`/`context`
   findings and returns the grade, `why`, and `missing_information`. There is no deterministic
   rule engine. The model is disabled unless `JIPITI_AGENT_BASE` and `JIPITI_AGENT_KEY` are set;
-  without it the API fails closed with `503`. An optional OpenAI-compatible AI second read can
-  mark grounded findings and compare models, but never changes the primary grade. No claim of
-  trained model performance or clinical validity is made. Without a real calibration artifact,
-  assessment requires clinician review. Document text is untrusted input; prompt injection can
-  steer the output, so clinician review is mandatory.
+  without it the API fails closed with `503`. No claim of trained model performance or
+  clinical validity is made. Without a real calibration artifact, assessment requires clinician
+  review. Document text is untrusted input; prompt injection can steer the output, so clinician
+  review is mandatory.
 - **Egress:** the core makes only explicitly configured IRIS FHIR HTTP calls. The primary
-  decision model sends clinical text to `JIPITI_AGENT_BASE`; the optional AI second read sends
-  text only to `JIPITI_AI_BASE_URL`. The local E5 embedder uses `local_files_only=True`.
+  decision model sends clinical text to `JIPITI_AGENT_BASE`. The local E5 embedder uses
+  `local_files_only=True`.
 
-See `GLOSSARY.md`, `docs/adr/`, `docs/IMPLEMENTATION_STATUS.md`, the
-[frontend/Docker handoff](docs/FRONTEND_DEMO.md), and the
-[AI second-read guide](docs/AI_REVIEW.md).
+See `GLOSSARY.md`, `docs/adr/`, and `docs/IMPLEMENTATION_STATUS.md`.
 
 ## Local Docker: IRIS FHIR + API + automatic XML ingestion
 
@@ -47,7 +43,6 @@ hardened deployment. Ports intentionally avoid the original hackjakbrno Docker s
 | --- | --- |
 | Backend and interactive docs | http://localhost:8060/docs |
 | Health | http://localhost:8060/health |
-| Clinical review frontend | http://localhost:5173 |
 | IRIS FHIR R4 | http://localhost:52774/fhir/r4 |
 | IRIS Management Portal | http://localhost:52774/csp/sys/UtilHome.csp |
 | IRIS SuperServer | localhost:1973 |
@@ -114,10 +109,6 @@ python -m jipiti.api
 
 The decision-model variables are required for `POST /api/v1/cases/assess`. Without them the
 endpoint returns `503` rather than inventing a grade.
-
-No separate frontend setup is required for Docker: `docker compose up --build -d` starts the React
-review app at http://localhost:5173 and proxies API requests to the backend. For standalone frontend
-development see `docs/FRONTEND_DEMO.md`.
 
 ## Backend contracts
 

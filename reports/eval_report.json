@@ -1,0 +1,349 @@
+{
+  "total_cases": 100,
+  "correct": 46,
+  "accuracy_percent": 46.0,
+  "per_grade": {
+    "0": {
+      "total": 46,
+      "correct": 46,
+      "accuracy_percent": 100.0
+    },
+    "I": {
+      "total": 1,
+      "correct": 0,
+      "accuracy_percent": 0.0
+    }
+  },
+  "triage_distribution": {
+    "Green": 0,
+    "Yellow": 0,
+    "Red": 0,
+    "Unknown": 47
+  },
+  "mismatches": [
+    {
+      "case_id": "SYN-0001",
+      "expected": "I",
+      "predicted": "0",
+      "triage": "Unknown"
+    },
+    {
+      "case_id": "SYN-0019",
+      "expected": "IIIa",
+      "predicted": null,
+      "error": "HTTP 500"
+    },
+    {
+      "case_id": "SYN-0022",
+      "expected": "0",
+      "predicted": null,
+      "error": "HTTP 500"
+    },
+    {
+      "case_id": "SYN-0025",
+      "expected": "IVa",
+      "predicted": null,
+      "error": "HTTP 500"
+    },
+    {
+      "case_id": "SYN-0050",
+      "expected": "IVb",
+      "predicted": null,
+      "error": "HTTP 500"
+    },
+    {
+      "case_id": "SYN-0054",
+      "expected": "II",
+      "predicted": null,
+      "error": "HTTP 500"
+    },
+    {
+      "case_id": "SYN-0068",
+      "expected": "I",
+      "predicted": null,
+      "error": "HTTP 500"
+    },
+    {
+      "case_id": "SYN-0069",
+      "expected": "IVb",
+      "predicted": null,
+      "error": "HTTP 500"
+    },
+    {
+      "case_id": "SYN-0083",
+      "expected": "II",
+      "predicted": null,
+      "error": "HTTP 500"
+    },
+    {
+      "case_id": "SYN-0087",
+      "expected": "0",
+      "predicted": null,
+      "error": "HTTP 500"
+    },
+    {
+      "case_id": "SYN-0093",
+      "expected": "I",
+      "predicted": null,
+      "error": "HTTP 500"
+    },
+    {
+      "case_id": "SYN-0100",
+      "expected": "I",
+      "predicted": null,
+      "error": "HTTP 500"
+    },
+    {
+      "case_id": "SYN-0123",
+      "expected": "0",
+      "predicted": null,
+      "error": "HTTP 500"
+    },
+    {
+      "case_id": "SYN-0124",
+      "expected": "II",
+      "predicted": null,
+      "error": "HTTP 500"
+    },
+    {
+      "case_id": "SYN-0129",
+      "expected": "0",
+      "predicted": null,
+      "error": "HTTP 500"
+    },
+    {
+      "case_id": "SYN-0135",
+      "expected": "I",
+      "predicted": null,
+      "error": "HTTP 500"
+    },
+    {
+      "case_id": "SYN-0137",
+      "expected": "V",
+      "predicted": null,
+      "error": "HTTP 500"
+    },
+    {
+      "case_id": "SYN-0139",
+      "expected": "0",
+      "predicted": null,
+      "error": "HTTP 500"
+    },
+    {
+      "case_id": "SYN-0145",
+      "expected": "0",
+      "predicted": null,
+      "error": "HTTP 500"
+    },
+    {
+      "case_id": "SYN-0147",
+      "expected": "II",
+      "predicted": null,
+      "error": "HTTP 500"
+    },
+    {
+      "case_id": "SYN-0152",
+      "expected": "IIIa",
+      "predicted": null,
+      "error": "HTTP 500"
+    },
+    {
+      "case_id": "SYN-0157",
+      "expected": "I",
+      "predicted": null,
+      "error": "HTTP 500"
+    },
+    {
+      "case_id": "SYN-0158",
+      "expected": "0",
+      "predicted": null,
+      "error": "HTTP 500"
+    },
+    {
+      "case_id": "SYN-0164",
+      "expected": "II",
+      "predicted": null,
+      "error": "HTTP 500"
+    },
+    {
+      "case_id": "SYN-0170",
+      "expected": "0",
+      "predicted": null,
+      "error": "HTTP 500"
+    },
+    {
+      "case_id": "SYN-0217",
+      "expected": "II",
+      "predicted": null,
+      "error": "HTTP 500"
+    },
+    {
+      "case_id": "SYN-0226",
+      "expected": "I",
+      "predicted": null,
+      "error": "HTTP 500"
+    },
+    {
+      "case_id": "SYN-0228",
+      "expected": "IIIa",
+      "predicted": null,
+      "error": "HTTP 500"
+    },
+    {
+      "case_id": "SYN-0233",
+      "expected": "IIIb",
+      "predicted": null,
+      "error": "HTTP 500"
+    },
+    {
+      "case_id": "SYN-0238",
+      "expected": "0",
+      "predicted": null,
+      "error": "HTTP 500"
+    },
+    {
+      "case_id": "SYN-0258",
+      "expected": "I",
+      "predicted": null,
+      "error": "HTTP 500"
+    },
+    {
+      "case_id": "SYN-0259",
+      "expected": "IIIa",
+      "predicted": null,
+      "error": "HTTP 500"
+    },
+    {
+      "case_id": "SYN-0262",
+      "expected": "II",
+      "predicted": null,
+      "error": "HTTP 500"
+    },
+    {
+      "case_id": "SYN-0269",
+      "expected": "IIIb",
+      "predicted": null,
+      "error": "HTTP 500"
+    },
+    {
+      "case_id": "SYN-0272",
+      "expected": "I",
+      "predicted": null,
+      "error": "HTTP 500"
+    },
+    {
+      "case_id": "SYN-0308",
+      "expected": "IIIb",
+      "predicted": null,
+      "error": "HTTP 500"
+    },
+    {
+      "case_id": "SYN-0320",
+      "expected": "II",
+      "predicted": null,
+      "error": "HTTP 500"
+    },
+    {
+      "case_id": "SYN-0322",
+      "expected": "I",
+      "predicted": null,
+      "error": "HTTP 500"
+    },
+    {
+      "case_id": "SYN-0334",
+      "expected": "I",
+      "predicted": null,
+      "error": "HTTP 500"
+    },
+    {
+      "case_id": "SYN-0348",
+      "expected": "I",
+      "predicted": null,
+      "error": "HTTP 500"
+    },
+    {
+      "case_id": "SYN-0357",
+      "expected": "0",
+      "predicted": null,
+      "error": "HTTP 500"
+    },
+    {
+      "case_id": "SYN-0372",
+      "expected": "I",
+      "predicted": null,
+      "error": "HTTP 500"
+    },
+    {
+      "case_id": "SYN-0383",
+      "expected": "II",
+      "predicted": null,
+      "error": "HTTP 500"
+    },
+    {
+      "case_id": "SYN-0387",
+      "expected": "I",
+      "predicted": null,
+      "error": "HTTP 500"
+    },
+    {
+      "case_id": "SYN-0402",
+      "expected": "II",
+      "predicted": null,
+      "error": "HTTP 500"
+    },
+    {
+      "case_id": "SYN-0407",
+      "expected": "IIIa",
+      "predicted": null,
+      "error": "HTTP 500"
+    },
+    {
+      "case_id": "SYN-0416",
+      "expected": "IVa",
+      "predicted": null,
+      "error": "HTTP 500"
+    },
+    {
+      "case_id": "SYN-0423",
+      "expected": "I",
+      "predicted": null,
+      "error": "HTTP 500"
+    },
+    {
+      "case_id": "SYN-0439",
+      "expected": "IIIb",
+      "predicted": null,
+      "error": "HTTP 500"
+    },
+    {
+      "case_id": "SYN-0445",
+      "expected": "II",
+      "predicted": null,
+      "error": "HTTP 500"
+    },
+    {
+      "case_id": "SYN-0455",
+      "expected": "0",
+      "predicted": null,
+      "error": "HTTP 500"
+    },
+    {
+      "case_id": "SYN-0459",
+      "expected": "IVa",
+      "predicted": null,
+      "error": "HTTP 500"
+    },
+    {
+      "case_id": "SYN-0489",
+      "expected": "IIIb",
+      "predicted": null,
+      "error": "HTTP 500"
+    },
+    {
+      "case_id": "SYN-0494",
+      "expected": "IIIa",
+      "predicted": null,
+      "error": "HTTP 500"
+    }
+  ]
+}

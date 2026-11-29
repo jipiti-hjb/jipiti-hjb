@@ -62,11 +62,6 @@ services:
       JIPITI_AGENT_MODEL: ${JIPITI_AGENT_MODEL:-deepseek-flash}
       JIPITI_AGENT_TIMEOUT_SECONDS: ${JIPITI_AGENT_TIMEOUT_SECONDS:-120}
       JIPITI_CORS_ORIGINS: ${JIPITI_CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000,http://localhost:3050,http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,http://127.0.0.1:5174}
-      JIPITI_AI_BASE_URL: ${JIPITI_AI_BASE_URL:-}
-      JIPITI_AI_API_KEY: ${JIPITI_AI_API_KEY:-}
-      JIPITI_AI_MODELS: ${JIPITI_AI_MODELS:-}
-      JIPITI_AI_MODEL: ${JIPITI_AI_MODEL:-}
-      JIPITI_AI_TIMEOUT_SECONDS: ${JIPITI_AI_TIMEOUT_SECONDS:-90}
       JIPITI_VECTOR_ENABLED: "1"
       IRIS_HOST: iris-fhir
       IRIS_PORT: "1972"
@@ -110,20 +105,6 @@ services:
       JIPITI_MODEL_CACHE: /app/models/fastembed
     volumes:
       - ./data/cases:/data/cases:ro
-    networks:
-      - jipiti-net
-
-  frontend:
-    container_name: jipiti-frontend
-    build:
-      context: ./frontend
-      dockerfile: Dockerfile
-    image: jipiti-frontend:latest
-    ports:
-      - "127.0.0.1:5173:80"
-    depends_on:
-      backend:
-        condition: service_healthy
     networks:
       - jipiti-net
 
