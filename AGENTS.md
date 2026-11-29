@@ -100,7 +100,7 @@ Never print, commit, or log secret values. `.env` is ignored by git.
 - FHIR mapping: deviation -> `AdverseEvent`, intervention -> `Procedure`, context ->
   `Observation`; links use `urn:jipiti:target-finding`; evidence uses
   `urn:jipiti:evidence-document`. Event grouping reconstructs deterministically from findings
-  after a FHIR round-trip (`_events_from_findings`).
+  after a FHIR round-trip (`assemble_events`).
 - The configured DeepSeek reasoning model rejects native JSON-schema output and forced
   tool choice. The adapter uses `PromptedOutput` for both stages. Keep the same `FindingsOnly`
   and `Assessment` schemas and the evidence validator if the provider changes.
