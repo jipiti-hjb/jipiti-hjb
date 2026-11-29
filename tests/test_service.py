@@ -6,7 +6,7 @@ from pydantic import ValidationError
 from jipiti.decision import DecisionModelUnavailable
 from jipiti.models import CDGrade
 from jipiti.service import AssessmentService, ClinicianSignOff, assessment_id, revise_assessment
-from tests.support import Document, FakeDecisionModel, analysis_for
+from tests.support import Document, FakeDecisionModel, analysis_for, multi_event_analysis
 
 
 def parsed_case(content="Dnes provedena revize v celkové anestézii."):
@@ -34,6 +34,17 @@ class AssessmentWorkflowTests(unittest.TestCase):
         self.assertEqual(result.findings[1].target_finding_ids, ["F1"])
         self.assertTrue(result.findings[0].evidence[0].grounded)
         self.assertFalse(result.ungrounded_evidence)
+
+    def test_multi_event_case_uses_max_grade_and_multi_event_cci(self):
+        case = parsed_case("Dnes provedena revize v celkové anestézii.")
+        model = FakeDecisionModel(multi_event_analysis())
+        result = AssessmentService(decision_model=model).assess(case)
+
+        self.assertEqual(result.grade, CDGrade.IIIA)
+        self.assertEqual(len(result.events), 2)
+        # CCI over IIIa + I is Slankamenac arithmetic, not a single-grade value.
+        self.assertAlmostEqual(result.cci, 27.6, places=1)
+        self.assertIn("maximum přes eventy", result.explanation_cs)
 
     def test_ungrounded_evidence_is_kept_and_flagged(self):
         case = parsed_case("Dnes provedena revize v celkové anestézii.")

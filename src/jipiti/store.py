@@ -13,7 +13,14 @@ import httpx
 from pydantic import ValidationError
 
 from .fhir import ANCHOR, CASE_SYSTEM, IrisFhirGateway, build_assessment_resources, build_case_resources
-from .models import CDGrade, EvidenceSpan, Finding, FindingKind, QualityAssessment
+from .models import (
+    CDGrade,
+    EvidenceSpan,
+    Finding,
+    FindingKind,
+    QualityAssessment,
+    assemble_events,
+)
 
 
 class AssessmentNotFound(LookupError):
@@ -190,6 +197,7 @@ def _assessment_from_bundle(bundle: dict[str, Any]) -> QualityAssessment:
         candidate_set=candidates,
         cci=cci_value,
         findings=findings,
+        events=assemble_events(findings),
         why=(first("assessment-why") or {}).get("valueString", ""),
         missing_information=missing,
         signed_by=None if author == "Device/cdc-ai-pipeline" else author,

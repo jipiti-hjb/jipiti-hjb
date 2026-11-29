@@ -31,6 +31,9 @@ class FhirRepositoryTests(unittest.TestCase):
         self.assertEqual(restored.findings[1].target_finding_ids, ["F1"])
         self.assertEqual(restored.findings[0].evidence[0].char_start, 0)
         self.assertEqual(restored.explanation_cs, "Chybí kalibrační model.")
+        # Event grouping reconstructs deterministically from the stored findings.
+        self.assertEqual(len(restored.events), 1)
+        self.assertEqual(restored.events[0].finding_ids, ["F1", "F2"])
 
     def test_ungrounded_evidence_round_trips_as_flagged(self):
         assessment = draft()

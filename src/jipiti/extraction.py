@@ -13,7 +13,7 @@ import unicodedata
 from collections.abc import Iterable
 from typing import Any
 
-from .models import DocumentAnalysis, EvidenceSpan
+from .models import EvidenceSpan, FindingsOnly
 
 
 class EvidenceError(ValueError):
@@ -66,10 +66,10 @@ def align_span(doc_id: str, content: str, quote: str) -> EvidenceSpan:
     return EvidenceSpan(doc_id=doc_id, text=content[start:end], char_start=start, char_end=end)
 
 
-def resolve_analysis(documents: Iterable[Any], analysis: DocumentAnalysis) -> DocumentAnalysis:
+def resolve_findings(documents: Iterable[Any], output: FindingsOnly) -> FindingsOnly:
     """Fill exact offsets and reject citations that do not occur in the source text.
 
-    The finding chain itself is validated by `DocumentAnalysis`; this function only handles
+    The finding chain itself is validated by `FindingsOnly`; this function only handles
     grounding and day-offset inference.
     """
     by_id = {
@@ -78,7 +78,7 @@ def resolve_analysis(documents: Iterable[Any], analysis: DocumentAnalysis) -> Do
         if not getattr(document, "retrieve_failed", False) and not getattr(document, "is_duplicate", False)
     }
     errors: list[str] = []
-    for finding in analysis.findings:
+    for finding in output.findings:
         for span in finding.evidence:
             document = by_id.get(span.doc_id)
             if document is None:
@@ -106,7 +106,7 @@ def resolve_analysis(documents: Iterable[Any], analysis: DocumentAnalysis) -> Do
                 finding.day_offset = document.day_offset
     if errors:
         raise EvidenceError(errors)
-    return analysis
+    return output
 
 
-__all__ = ["EvidenceError", "align_span", "fold", "resolve_analysis"]
+__all__ = ["EvidenceError", "align_span", "fold", "resolve_findings"]
